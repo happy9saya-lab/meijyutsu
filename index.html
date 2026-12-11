@@ -450,7 +450,7 @@
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <label class="inline-flex items-center gap-1.5 font-bold">
             <span>📅 運勢を見る年：</span>
-            <input id="inp-target-year" type="number" min="1900" max="2100" value="2026"
+            <input id="inp-target-year" type="number" min="1900" max="2100" value="2027"
               class="app-input w-20 px-2 py-1 rounded-lg font-mono text-center font-bold" />
           </label>
           <label class="inline-flex items-center gap-1.5 cursor-pointer px-2.5 py-1 rounded-lg bg-[var(--content)] border border-[var(--card-border)]">
@@ -1864,7 +1864,7 @@ return BUREAU_MAP[el];
 }
 function computeZiWei(correctedTime, fourPillars, {
 gender = "female",
-targetYear = 2026,
+targetYear = 2027,
 leapMonthMode = "same",       // "same" | "split15" | "next"
 lateZiNextDay = false,
 gengKuiYue = "chouwei",       // "chouwei" (丑未) | "yinwu" (寅午)
@@ -2510,7 +2510,7 @@ stars.push({ name: "華蓋", desc: "芸術・研究・哲学・精神世界な�
 }
 return stars;
 }
-function computeShiChu(fourPillars, { gender = "female", targetYear = 2026, timeUnknown = false } = {}) {
+function computeShiChu(fourPillars, { gender = "female", targetYear = 2027, timeUnknown = false } = {}) {
 const { year, month, day, hour, daysSinceTerm, daysUntilNextTerm, activeTerm, nextTerm, baziYear } = fourPillars;
 const dayStemIdx = day.stemIdx;
 const pillars = [
@@ -2853,7 +2853,7 @@ res.push(`${labelPair}：害（繊細な配慮が活きる関係）`);
 }
 return res;
 }
-function computeSanMei(fourPillars, { targetYear = 2026 } = {}) {
+function computeSanMei(fourPillars, { targetYear = 2027 } = {}) {
 const { year, month, day } = fourPillars;
 const dayStemIdx = day.stemIdx;
 const north = JUDAI_MAP[getTenGod(dayStemIdx, year.stemIdx)];
@@ -3127,7 +3127,7 @@ const deg = Math.floor(d);
 const min = Math.floor((d - deg) * 60);
 return `${deg}°${String(min).padStart(2, "0")}'`;
 }
-function computeVedic(ephem, birthYear, birthMonth, birthDay, { targetYear = 2026, timeUnknown = false } = {}) {
+function computeVedic(ephem, birthYear, birthMonth, birthDay, { targetYear = 2027, timeUnknown = false } = {}) {
 const ayanamsa = ephem.ayanamsa;
 const lagnaLon = normDeg(ephem.angles.asc - ayanamsa);
 const lagnaSignIdx = Math.floor(lagnaLon / 30);
@@ -3727,7 +3727,7 @@ v = String(v).split("").reduce((a, c) => a + Number(c), 0);
 }
 return v;
 }
-function computeSuri(fullName, fourPillars, { year = null, month = null, day = null, targetYear = 2026, customStrokes = {}, strokeSystem = "new" } = {}) {
+function computeSuri(fullName, fourPillars, { year = null, month = null, day = null, targetYear = 2027, customStrokes = {}, strokeSystem = "new" } = {}) {
 const cleaned = (fullName || "").trim();
 const parts = cleaned.split(/[\s　]+/).filter(Boolean);
 let surname = "", given = "";
@@ -4458,7 +4458,7 @@ oppositeSexStar,
 innenAnalysis
 };
 }
-function computeMikkyo(year, month, day, { targetYear = 2026, ephem = null, gender = "female" } = {}) {
+function computeMikkyo(year, month, day, { targetYear = 2027, ephem = null, gender = "female" } = {}) {
 const lunar = gregorianToLunar(year, month, day);
 const startIdx = LUNAR_MONTH_START_MANSION[lunar.lunarMonth];
 const mansionIdx = (startIdx + lunar.lunarDay - 1) % 27;
@@ -4604,7 +4604,7 @@ if (dist < span) return h + 1;
 }
 return 1;
 }
-function computeWestern(ephem, lat, lon, { targetYear = 2026, timeUnknown = false, houseSystem = "placidus", birthYear = null } = {}) {
+function computeWestern(ephem, lat, lon, { targetYear = 2027, timeUnknown = false, houseSystem = "placidus", birthYear = null } = {}) {
 const asc = ephem.angles.asc;
 const mc = ephem.angles.mc;
 const ascSignIdx = Math.floor(asc / 30);
@@ -4939,7 +4939,7 @@ personality,
 personalityInfo: LIFE_PATH_INFO[personality] || LIFE_PATH_INFO[reduceKabbalah(personality, false)]
 };
 }
-function computeKabbalah(year, month, day, { targetYear = 2026, romajiName = "", yomi = "" } = {}) {
+function computeKabbalah(year, month, day, { targetYear = 2027, romajiName = "", yomi = "" } = {}) {
 const digitsStr = `${year}${String(month).padStart(2, "0")}${String(day).padStart(2, "0")}`;
 const rawSum = digitsStr.split("").reduce((a, c) => a + Number(c), 0);
 const lifePath = reduceKabbalah(rawSum, true);
@@ -5122,7 +5122,7 @@ else if (tA === tB && kinA !== kinB) rels.push(`同じ銀河の音（音${tA}同
 else if (Math.abs(tA - tB) === 1) rels.push(`連番の音（音${tA}×音${tB}：バトンを渡すように協力しやすい連携関係）`);
 return rels;
 }
-function computeMaya(year, month, day, { targetYear = 2026 } = {}) {
+function computeMaya(year, month, day, { targetYear = 2027 } = {}) {
 const { kin, isHunabKu } = dateToDreamspellKIN(year, month, day);
 const classicalKin = dateToClassicalKIN(year, month, day);
 const sealIdx = (kin - 1) % 20;
@@ -5468,7 +5468,7 @@ const SHICHIHENGE_MAP = {
 11: 5  // 実×実 → 止（直情一途な実行力が気品と審美眼へ転化）
 };
 function computeTengen(correctedTime, birthFourPillars, options = {}) {
-const { targetYear = 2026, lateZiNextDay = false, basisMode = "conception", gender = "female", shichisei = null } = options;
+const { targetYear = 2027, lateZiNextDay = false, basisMode = "conception", gender = "female", shichisei = null } = options;
 const conceptionJD = correctedTime.effectiveJD - 265;
 const conceptionJST = jdToJST(conceptionJD + ((correctedTime.tzOffset ?? 9) - 9) / 24);
 const conceptionCorrected = {
@@ -8876,7 +8876,7 @@ city = "旭川市",
 timeUnknown = false
 } = input;
 const {
-targetYear = 2026,
+targetYear = 2027,
 useTrueSolarTime = true,
 useDST = true,
 lateZiNextDay = false,
@@ -9160,7 +9160,7 @@ result.matchedCount = 3;
 }
 return result;
 }
-function buildShiChuFromImageData(data, targetYear = 2026) {
+function buildShiChuFromImageData(data, targetYear = 2027) {
 const year = makeGanZhiObj(data.yearGZ) || makeGanZhiObj("庚午");
 const month = makeGanZhiObj(data.monthGZ) || makeGanZhiObj("壬午");
 const day = makeGanZhiObj(data.dayGZ) || makeGanZhiObj("辛亥");
@@ -9315,7 +9315,7 @@ data.matchedPalaces++;
 }
 return data;
 }
-function buildZiWeiFromImageData(data, targetYear = 2026) {
+function buildZiWeiFromImageData(data, targetYear = 2027) {
 const mingIdx = Math.max(0, BRANCHES.indexOf(data.mingBranch || "丑"));
 const yearStemIdx = Math.max(0, STEMS.indexOf(data.yearStem || "庚"));
 const bureau = IMG_ZW_BUREAUS[data.bureauName] || IMG_ZW_BUREAUS["火六局"];
@@ -9574,7 +9574,7 @@ detectedBirth: birth,
 matchedCount
 };
 }
-function buildVedicFromImageData(data, targetYear = 2026) {
+function buildVedicFromImageData(data, targetYear = 2027) {
 const y = Number(data.birthYear) || 1990;
 const mo = Number(data.birthMonth) || 6;
 const d = Number(data.birthDay) || 15;
@@ -9662,7 +9662,7 @@ break;
 }
 return { bodies, detectedBirth: birth, matchedCount };
 }
-function buildWesternFromImageData(data, targetYear = 2026, lat = 35.6895, lon = 139.6917) {
+function buildWesternFromImageData(data, targetYear = 2027, lat = 35.6895, lon = 139.6917) {
 const b = data.bodies;
 const toLon = (entry) => normDeg((entry?.signIdx ?? 0) * 30 + (Number(entry?.deg) || 0));
 const planets = {};
@@ -10943,7 +10943,7 @@ retrograde: retInp ? retInp.checked : false
 }
 }
 function runImageReading(kind, slot, state) {
-const ty = state.settings.targetYear || 2026;
+const ty = state.settings.targetYear || 2027;
 if (kind === "shichu") {
 slot.result = buildShiChuFromImageData(slot.data, ty);
 } else if (kind === "ziwei") {
@@ -11425,7 +11425,7 @@ ctx.globalAlpha = 1;
 const cards = [
 "1. 父方から受け継いだもの（父母宮・太陽）",
 "7. 自化と串聯が意味することと対策（質不滅・反背）",
-"19. 直近5年間ごとの恋愛運・結婚運（2026〜2030）"
+"19. 直近5年間ごとの恋愛運・結婚運（2027〜2031）"
 ];
 const scrollOffset = localT > 4.5 ? tvEaseOut((localT - 4.5) / 2.2) * 14 : 0;
 cards.forEach((title, idx) => {
@@ -12076,7 +12076,7 @@ const state = {
 input: { ...DEFAULT_INPUT },
 isSample: true,
 settings: {
-targetYear: 2026,
+targetYear: 2027,
 useTrueSolarTime: true,
 useDST: true,
 lateZiNextDay: false,
@@ -12281,9 +12281,11 @@ updateExportCountBadge();
 function formatPlainRichHtml(text) {
 return esc(toneText(text)).replace(/【([^】]{1,28})】/g, '<span class="inline-tag">【$1】</span>');
 }
-function renderSectionsHtml(sections) {
+const DIVINATION_TAB_IDS = new Set(["ziwei", "shichu", "sanmei", "vedic", "suri", "mikkyo", "western", "kabbalah", "maya", "tengen"]);
+function renderSectionsHtml(sections, options = {}) {
+const hideToc = options.hideToc !== undefined ? options.hideToc : DIVINATION_TAB_IDS.has(state.activeTab);
 const totalChars = sections.reduce((sum, s) => sum + (s.title?.length || 0) + (s.plain?.length || 0), 0);
-const tocHtml = sections.length >= 6 ? `
+const tocHtml = (!hideToc && sections.length >= 6) ? `
     <details class="app-card rounded-2xl overflow-hidden" style="border-color:color-mix(in srgb, var(--tab-accent, var(--primary)) 32%, var(--card-border));">
       <summary class="px-4 py-3 text-xs font-bold cursor-pointer select-none flex flex-wrap items-center justify-between gap-2"
         style="background:color-mix(in srgb, var(--tab-accent, var(--primary)) 10%, var(--card)); color:var(--foreground);">
@@ -12293,7 +12295,7 @@ const tocHtml = sections.length >= 6 ? `
       </summary>
       <div class="px-3.5 pb-3.5 pt-2.5 border-t border-[var(--card-border)] flex flex-wrap gap-1.5">
         ${sections.map(s => `
-<a href="#sec-item-${s.num}" class="px-2.5 py-1 rounded-xl border text-xs text-[var(--foreground)] hover:opacity-85 transition"
+<a href="#sec-item-${s.num}" data-jump-target="sec-item-${s.num}" class="toc-jump-link px-2.5 py-1 rounded-xl border text-xs text-[var(--foreground)] hover:opacity-85 transition"
   style="${s.specialty ? "border-color:color-mix(in srgb, var(--tab-accent, var(--primary)) 48%, var(--border)); background:color-mix(in srgb, var(--tab-accent, var(--primary)) 10%, var(--content));" : "border-color:var(--border); background:var(--content);"}">
 <strong style="color:var(--tab-accent, var(--primary));">${s.num}.</strong>${s.specialty ? ` <span style="color:var(--tab-accent, var(--primary));">★</span>` : ""} ${esc(toneText(s.title))}
 </a>
@@ -12306,7 +12308,10 @@ return `<div class="space-y-3">${tocHtml}` + sections.map(s => `
       <h4 class="text-sm lg:text-[15px] font-bold text-[var(--foreground)] flex flex-wrap items-center gap-2 pb-1.5 border-b border-[var(--card-border)]">
         <span class="section-num-badge inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-bold shrink-0">${s.num}</span>
         <span class="leading-snug">${esc(toneText(s.title))}</span>
-        ${s.specialty ? `<span class="ml-auto text-[10.5px] px-2 py-0.5 rounded-full font-bold shrink-0" style="background:color-mix(in srgb, var(--tab-accent, var(--primary)) 16%, var(--card)); color:var(--tab-accent, var(--primary)); border:1px solid color-mix(in srgb, var(--tab-accent, var(--primary)) 35%, transparent);">★ ${esc(s.specialtyTag || "この占術の得意分野")}</span>` : ""}
+        <span class="ml-auto flex items-center gap-1.5 shrink-0">
+          ${s.specialty ? `<span class="text-[10.5px] px-2 py-0.5 rounded-full font-bold" style="background:color-mix(in srgb, var(--tab-accent, var(--primary)) 16%, var(--card)); color:var(--tab-accent, var(--primary)); border:1px solid color-mix(in srgb, var(--tab-accent, var(--primary)) 35%, transparent);">★ ${esc(s.specialtyTag || "この占術の得意分野")}</span>` : ""}
+          <a href="#tab-top-jump-nav" data-jump-target="tab-top-jump-nav" class="toc-jump-link text-[10.5px] px-2 py-0.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] font-semibold transition">↑ 目次</a>
+        </span>
       </h4>
       <p class="text-xs sm:text-sm lg:text-[14.5px] text-[var(--foreground)] leading-[1.88] whitespace-pre-line">${formatPlainRichHtml(s.plain)}</p>
       ${state.showMemo && s.memo ? `
@@ -13652,7 +13657,7 @@ const compat = state.compatibility;
 const item = compat && compat.byId ? compat.byId[tabId] : null;
 if (!item) return "";
 return `
-    <section data-tab-compat="${esc(tabId)}" class="mb-4 p-4 rounded-2xl border-2 bg-[var(--card)] space-y-2.5"
+    <section id="tab-compat-card" data-tab-compat="${esc(tabId)}" class="scroll-mt-20 mb-4 p-4 rounded-2xl border-2 bg-[var(--card)] space-y-2.5"
       style="border-color:color-mix(in srgb, var(--tab-accent, var(--primary)) 60%, var(--card-border)); box-shadow:0 6px 18px -10px color-mix(in srgb, var(--tab-accent, var(--primary)) 35%, transparent);">
       <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
         <div class="min-w-0">
@@ -13895,7 +13900,7 @@ return `
 <div class="font-bold text-[var(--foreground)]">📅 鑑定履歴ログ（リピート顧客カルテ）</div>
 <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
 <input type="date" id="hist-date-${p.id}" value="${todayStr}" class="px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs text-[var(--foreground)]" />
-<input type="text" id="hist-theme-${p.id}" placeholder="相談テーマ（例：2026年総合・転職）" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs text-[var(--foreground)]" />
+<input type="text" id="hist-theme-${p.id}" placeholder="相談テーマ（例：2027年総合・転職）" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs text-[var(--foreground)]" />
 </div>
 <div class="flex gap-1.5">
 <input type="text" id="hist-note-${p.id}" placeholder="お伝えした要点・次回フォローメモ" class="flex-1 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-xs text-[var(--foreground)]" />
@@ -14067,10 +14072,56 @@ ${state.partnerEnabled && state.compatibility ? `
     </div>
   `;
 const tabCompatHtml = state.compatibility ? renderTabCompatibilityCard(state.activeTab) : "";
-panel.innerHTML = bannerHtml + tabCompatHtml + html;
+const topJumpHtml = renderTabTopJumpNav(state.activeTab, !!tabCompatHtml);
+const contentHtml = DIVINATION_TAB_IDS.has(state.activeTab)
+? `<div id="tab-chart-area" class="scroll-mt-20">${html}</div>`
+: html;
+panel.innerHTML = bannerHtml + topJumpHtml + tabCompatHtml + contentHtml;
 bindDynamicEvents(panel);
 }
+function renderTabTopJumpNav(tabId, hasCompat) {
+if (!DIVINATION_TAB_IDS.has(tabId)) return "";
+const sections = state.reading?.[tabId]?.reportSections;
+if (!Array.isArray(sections) || sections.length === 0) return "";
+const totalChars = sections.reduce((sum, s) => sum + (s.title?.length || 0) + (s.plain?.length || 0), 0);
+return `
+    <details id="tab-top-jump-nav" open class="app-card scroll-mt-20 rounded-2xl overflow-hidden mb-4"
+      style="border-color:color-mix(in srgb, var(--tab-accent, var(--primary)) 40%, var(--card-border));">
+      <summary class="px-4 py-3 text-xs font-bold cursor-pointer select-none flex flex-wrap items-center justify-between gap-2"
+        style="background:color-mix(in srgb, var(--tab-accent, var(--primary)) 12%, var(--card)); color:var(--foreground);">
+        <span class="flex items-center gap-1.5"><span style="color:var(--tab-accent, var(--primary));">📑</span><span>鑑定項目ジャンプ目次（全${sections.length}項目・タップで即移動）</span></span>
+        <span class="font-mono text-xs px-2 py-0.5 rounded-full font-bold"
+          style="background:color-mix(in srgb, var(--tab-accent, var(--primary)) 18%, var(--card)); color:var(--foreground);">約${totalChars.toLocaleString()}文字</span>
+      </summary>
+      <div class="px-3.5 pb-3.5 pt-2.5 border-t border-[var(--card-border)] space-y-2">
+        <div class="flex flex-wrap gap-1.5">
+          ${hasCompat ? `<a href="#tab-compat-card" data-jump-target="tab-compat-card" class="toc-jump-link px-2.5 py-1 rounded-xl border text-xs font-bold text-[var(--foreground)] hover:opacity-85 transition" style="border-color:color-mix(in srgb, var(--chart-4) 55%, var(--border)); background:color-mix(in srgb, var(--chart-4) 12%, var(--content));">💕 相性鑑定へ</a>` : ""}
+          <a href="#tab-chart-area" data-jump-target="tab-chart-area" class="toc-jump-link px-2.5 py-1 rounded-xl border text-xs font-bold text-[var(--foreground)] hover:opacity-85 transition" style="border-color:color-mix(in srgb, var(--tab-accent, var(--primary)) 45%, var(--border)); background:color-mix(in srgb, var(--tab-accent, var(--primary)) 10%, var(--content));">📊 命盤・チャートへ</a>
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          ${sections.map(s => `
+<a href="#sec-item-${s.num}" data-jump-target="sec-item-${s.num}" class="toc-jump-link px-2.5 py-1 rounded-xl border text-xs text-[var(--foreground)] hover:opacity-85 transition"
+  style="${s.specialty ? "border-color:color-mix(in srgb, var(--tab-accent, var(--primary)) 48%, var(--border)); background:color-mix(in srgb, var(--tab-accent, var(--primary)) 10%, var(--content));" : "border-color:var(--border); background:var(--content);"}">
+<strong style="color:var(--tab-accent, var(--primary));">${s.num}.</strong>${s.specialty ? ` <span style="color:var(--tab-accent, var(--primary));">★</span>` : ""} ${esc(toneText(s.title))}
+</a>
+`).join("")}
+        </div>
+      </div>
+    </details>
+  `;
+}
 function bindDynamicEvents(panel) {
+panel.querySelectorAll(".toc-jump-link").forEach(link => {
+link.addEventListener("click", (e) => {
+const targetId = link.dataset.jumpTarget || (link.getAttribute("href") || "").replace(/^#/, "");
+if (!targetId) return;
+const targetEl = document.getElementById(targetId);
+if (targetEl) {
+e.preventDefault();
+targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+});
+});
 if (panel.querySelector("[data-image-tab-root]")) {
 bindImageTabEvents(panel, state, {
 renderMainPanel,
