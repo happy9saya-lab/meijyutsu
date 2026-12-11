@@ -6025,6 +6025,7 @@ const summaryPlain = [
 return { cards, summaryPlain };
 }
 function computeCompatibility(selfAll, partnerAll, selfName, partnerName) {
+const clampScore = (v) => Math.min(98, Math.max(55, Math.round(v)));
 const elOrder = ["木", "火", "土", "金", "水"];
 const elRelation = (eA, eB) => {
 const i1 = elOrder.indexOf(eA), i2 = elOrder.indexOf(eB);
@@ -6036,70 +6037,155 @@ if (d === 4) return { type: "相生（相手が自分を生かす）", bonus: 11
 if (d === 2) return { type: "相剋（リード型）", bonus: 1, desc: `${eA}が${eB}を磨く相剋で、刺激と成長をもたらす一方、言い方の柔らかさが調和の鍵` };
 return { type: "相剋（学び型）", bonus: 1, desc: `${eB}が${eA}を鍛える相剋で、異なる視点から器が広がる一方、相手のペースを尊重する余白が大切` };
 };
+const isBranchShigo = (a, b) => [[0,1],[2,11],[3,10],[4,9],[5,8],[6,7]].some(([x,y]) => (x===a&&y===b)||(x===b&&y===a));
+const isBranchSango = (a, b) => { const d = Math.abs(a - b); return d === 4 || d === 8; };
+const isBranchChu = (a, b) => Math.abs(a - b) === 6;
+
+// 1. 紫微斗数
 const sMingP = selfAll.ziwei.palaces[selfAll.ziwei.mingIdx];
 const pMingP = partnerAll.ziwei.palaces[partnerAll.ziwei.mingIdx];
 const sSpouseP = selfAll.ziwei.palaces[(selfAll.ziwei.mingIdx + 10) % 12];
 const pSpouseP = partnerAll.ziwei.palaces[(partnerAll.ziwei.mingIdx + 10) % 12];
+const sFudeP = selfAll.ziwei.palaces[(selfAll.ziwei.mingIdx + 2) % 12];
+const pFudeP = partnerAll.ziwei.palaces[(partnerAll.ziwei.mingIdx + 2) % 12];
 const sNatalLu = selfAll.ziwei.natalSihua?.[0];
+const sNatalKe = selfAll.ziwei.natalSihua?.[2];
+const sNatalJi = selfAll.ziwei.natalSihua?.[3];
 const pNatalLu = partnerAll.ziwei.natalSihua?.[0];
+const pNatalJi = partnerAll.ziwei.natalSihua?.[3];
+const sMingFly = selfAll.ziwei.flyingTable?.[selfAll.ziwei.mingIdx];
+const pMingFly = partnerAll.ziwei.flyingTable?.[partnerAll.ziwei.mingIdx];
 const sMingMatchSpouse = sMingP.branchIdx === pSpouseP.branchIdx || pMingP.branchIdx === sSpouseP.branchIdx;
-const sMingSango = Math.abs(sMingP.branchIdx - pMingP.branchIdx) % 4 === 0;
-let ziweiScore = sMingP.branchIdx === pMingP.branchIdx ? 86 : sMingSango ? 88 : 80;
-if (sMingMatchSpouse) ziweiScore = Math.min(96, ziweiScore + 8);
+const sMingSango = isBranchSango(sMingP.branchIdx, pMingP.branchIdx);
+const sMingSame = sMingP.branchIdx === pMingP.branchIdx;
+const sMingChu = isBranchChu(sMingP.branchIdx, pMingP.branchIdx);
+const fudeHarm = sFudeP.branchIdx === pFudeP.branchIdx || isBranchSango(sFudeP.branchIdx, pFudeP.branchIdx) || isBranchShigo(sFudeP.branchIdx, pFudeP.branchIdx);
+const sFlyLuOnPartner = sMingFly?.flights?.[0]?.destIdx >= 0 ? (partnerAll.ziwei.palaces[sMingFly.flights[0].destIdx]?.name || "—") : "—";
+const pFlyLuOnSelf = pMingFly?.flights?.[0]?.destIdx >= 0 ? (selfAll.ziwei.palaces[pMingFly.flights[0].destIdx]?.name || "—") : "—";
+const sFlyJiOnPartner = sMingFly?.flights?.[3]?.destIdx >= 0 ? (partnerAll.ziwei.palaces[sMingFly.flights[3].destIdx]?.name || "—") : "—";
+let ziweiScore = sMingSame ? 86 : sMingSango ? 89 : sMingChu ? 78 : 81;
+if (sMingMatchSpouse) ziweiScore += 7;
+if (fudeHarm) ziweiScore += 3;
+ziweiScore = clampScore(ziweiScore);
+const ziweiSub = {
+love: clampScore(ziweiScore + (sMingMatchSpouse ? 6 : 0)),
+work: clampScore(ziweiScore + (sMingSango ? 4 : -1)),
+talk: clampScore(ziweiScore + (fudeHarm ? 5 : 0)),
+long: clampScore(ziweiScore + (sMingChu ? -4 : 2))
+};
 const ziweiPoints = [
-`命宮の響き合い：${selfName}さん「${sMingP.ganzhi}（${sMingP.mainStars.join("・") || "借星"}）」× ${partnerName}さん「${pMingP.ganzhi}（${pMingP.mainStars.join("・") || "借星"}）」${sMingSango ? "（三合の好調和）" : ""}`,
-`夫妻宮の縁：${selfName}さんの夫妻宮「${sSpouseP.ganzhi}（${sSpouseP.mainStars.join("・") || "借星"}）」／ ${partnerName}さんの夫妻宮「${pSpouseP.ganzhi}（${pSpouseP.mainStars.join("・") || "借星"}）」${sMingMatchSpouse ? " — 相手の命宮と夫妻宮が重なる強いご縁" : ""}`,
-`生年化禄の喜び：${selfName}さんは「${sNatalLu?.palaceName || "—"}」、${partnerName}さんは「${pNatalLu?.palaceName || "—"}」に福分が集まりやすい配置`
+`命宮の響き合い：${selfName}さん「${sMingP.ganzhi}（${sMingP.mainStars.join("・") || "借星"}）」× ${partnerName}さん「${pMingP.ganzhi}（${pMingP.mainStars.join("・") || "借星"}）」— ${sMingSame ? "同宮配置で気質や価値観が似やすい鏡の関係" : sMingSango ? "三合の好調和で自然体で協力し合える配置" : sMingChu ? "対宮配置で自分にない魅力に強く惹かれ合う刺激縁" : "異なる角度から補い合い視野を広げられる配置"}`,
+`夫妻宮×命宮の縁：${selfName}さんの夫妻宮「${sSpouseP.ganzhi}（${sSpouseP.mainStars.join("・") || "借星"}）」／ ${partnerName}さんの夫妻宮「${pSpouseP.ganzhi}（${pSpouseP.mainStars.join("・") || "借星"}）」${sMingMatchSpouse ? " — 相手の命宮と夫妻宮が重なる強い宿命縁！" : " — 互いの理想のパートナー像を言葉で共有するほど絆が深まる配置"}`,
+`飛星（宮干化禄）の好意ライン：${selfName}さんの命宮化禄は${partnerName}さんの「${sFlyLuOnPartner}」を照らし、${partnerName}さんの命宮化禄は${selfName}さんの「${pFlyLuOnSelf}」へ喜びを運ぶ配置`,
+`生年四化（禄・忌）の共鳴：${selfName}さんは化禄「${sNatalLu?.palaceName || "—"}」・化忌「${sNatalJi?.palaceName || "—"}」、${partnerName}さんは化禄「${pNatalLu?.palaceName || "—"}」・化忌「${pNatalJi?.palaceName || "—"}」`,
+`福徳宮（精神的安らぎ）の相性：${selfName}さん「${sFudeP.mainStars.join("・") || "借星"}」× ${partnerName}さん「${pFudeP.mainStars.join("・") || "借星"}」${fudeHarm ? "（心の休息ペースが合いやすく安心感が高い）" : "（休日の過ごし方や趣味の違いを尊重すると心地よい）"}`
 ];
-const ziweiNote = `${selfName}さんの命宮（${sMingP.ganzhi}・${sMingP.mainStars.join("・") || "借星"}）と${partnerName}さんの命宮（${pMingP.ganzhi}・${pMingP.mainStars.join("・") || "借星"}）の組み合わせです。${sMingMatchSpouse ? "互いの命宮と夫妻宮が重なり合う特別な縁を持ち、" : ""}互いの得意領域を認め合うことで信頼が深く育ちます。`;
+const ziweiNote = `${selfName}さんの命宮（${sMingP.ganzhi}・${sMingP.mainStars.join("・") || "借星"}）と${partnerName}さんの命宮（${pMingP.ganzhi}・${pMingP.mainStars.join("・") || "借星"}）のクロス鑑定です。${sMingMatchSpouse ? "互いの命宮と夫妻宮が重なり合う特別なご縁を持ち、" : ""}${selfName}さんの命宮化禄が相手の「${sFlyLuOnPartner}」を温かく照らすため、一緒にいることで相手の長所や運気を引き出し合える関係性です。`;
+const ziweiStrength = `互いの命宮主星の誇りを認め合い、${selfName}さんの化禄宮「${sNatalLu?.palaceName || "—"}」と${partnerName}さんの化禄宮「${pNatalLu?.palaceName || "—"}」にまつわる体験を共有すると、愛と信用が自然に循環します。`;
+const ziweiCaution = `${selfName}さんの命宮化忌は相手の「${sFlyJiOnPartner}」へ向かうため、この領域では無意識に心配やこだわりが強まりやすい傾向。相手のやり方に口を出しすぎず、生年化科「${sNatalKe?.palaceName || "—"}」の穏やかな対話を心がけると衝突を防げます。`;
+const ziweiScenes = {
+love: `${sMingMatchSpouse ? "結婚・長期パートナーとして非常に縁が深く、自然体で寄り添える関係。" : "互いの夫妻宮が求める愛情表現を言葉にして確認し合うほど、信頼とロマンスが長続きします。"}`,
+work: `${sMingSango ? "三合の相乗効果で共同プロジェクトや役割分担がスムーズに機能する好チーム。" : "得意な宮（専門領域）を明確に分けて任せ合うことで高い成果を生みます。"}`
+};
 const ziweiAdvice = `相手の命宮主星が象徴する「誇りやこだわり」をまず肯定し、${selfName}さんの化禄宮（${sNatalLu?.palaceName || "—"}）にまつわる楽しみを共有すると愛と信頼が循環します。`;
+
+// 2. 四柱推命
 const sDay = selfAll.shichu.pillars[2].gz;
 const pDay = partnerAll.shichu.pillars[2].gz;
 const stemPair = Math.abs(sDay.stemIdx - pDay.stemIdx);
 const isKango = stemPair === 5;
 const scElRel = elRelation(sDay.element, pDay.element);
-let shichuScore = 76;
+let shichuScore = 75;
 const shichuNotes = [];
 if (isKango) {
-shichuScore += 16;
+shichuScore += 15;
 shichuNotes.push(`日干「${sDay.stem}×${pDay.stem}」が干合（強く惹かれ合い一体化しやすい最良の縁）`);
 } else {
 shichuScore += scElRel.bonus;
 shichuNotes.push(`日干五行が${scElRel.type}（${scElRel.desc}）`);
 }
-const bDiff = Math.abs(sDay.branchIdx - pDay.branchIdx);
-const shigo = [[0,1],[2,11],[3,10],[4,9],[5,8],[6,7]].some(([a,b]) => (a===sDay.branchIdx&&b===pDay.branchIdx)||(a===pDay.branchIdx&&b===sDay.branchIdx));
-const sanGo = bDiff === 4 || bDiff === 8;
+const shigo = isBranchShigo(sDay.branchIdx, pDay.branchIdx);
+const sanGo = isBranchSango(sDay.branchIdx, pDay.branchIdx);
+const bChu = isBranchChu(sDay.branchIdx, pDay.branchIdx);
 let branchNote = "日支は穏やかな中立配置で、無理なく自然な距離感を保ちやすい組み合わせ";
-if (shigo) { shichuScore += 8; branchNote = "日支が支合（生活リズムや居心地の良さが高まりやすい）"; }
+if (shigo) { shichuScore += 8; branchNote = "日支が支合（生活リズムや居心地の良さが高まりやすく結婚向き）"; }
 else if (sanGo) { shichuScore += 6; branchNote = "日支が三合半会（目標や価値観を共有すると大きく発展しやすい）"; }
-else if (bDiff === 6) { shichuScore -= 4; branchNote = "日支が対冲（率直な対話と程よい距離感が調和の鍵）"; }
+else if (bChu) { shichuScore -= 5; branchNote = "日支が対冲（率直な対話と程よい距離感が調和の鍵）"; }
 shichuNotes.push(branchNote);
-shichuScore = Math.min(98, Math.max(58, shichuScore));
+const partnerHelpsSelfYong = selfAll.shichu.yongShen.includes(pDay.element);
+const selfHelpsPartnerYong = partnerAll.shichu.yongShen.includes(sDay.element);
+if (partnerHelpsSelfYong) shichuScore += 4;
+if (selfHelpsPartnerYong) shichuScore += 4;
+shichuScore = clampScore(shichuScore);
+const yongMatchText = (partnerHelpsSelfYong && selfHelpsPartnerYong)
+? `双方の日主が互いの喜神を満たす「相互開運（ベストパートナー）」の希少な組み合わせ！`
+: partnerHelpsSelfYong
+? `${partnerName}さんの日主「${pDay.element}」が${selfName}さんの喜神（${selfAll.shichu.yongShen.join("・")}）に一致し、そばにいるだけで運気を底上げしてくれる存在`
+: selfHelpsPartnerYong
+? `${selfName}さんの日主「${sDay.element}」が${partnerName}さんの喜神（${partnerAll.shichu.yongShen.join("・")}）に一致し、${selfName}さんが相手の支え・開運役になる関係`
+: `互いの喜神（${selfName}さん：${selfAll.shichu.yongShen.join("・")} ／ ${partnerName}さん：${partnerAll.shichu.yongShen.join("・")}）を生活環境や共通の趣味で補い合うと安定`;
+const sameKW = selfAll.shichu.kongWang.join("") === partnerAll.shichu.kongWang.join("");
+const shichuSub = {
+love: clampScore(shichuScore + (isKango ? 6 : 0) + (shigo ? 5 : bChu ? -5 : 0)),
+work: clampScore(shichuScore + (sanGo ? 5 : 0) + (partnerHelpsSelfYong || selfHelpsPartnerYong ? 3 : 0)),
+talk: clampScore(shichuScore + (bChu ? -4 : 2)),
+long: clampScore(shichuScore + (partnerHelpsSelfYong && selfHelpsPartnerYong ? 6 : shigo ? 4 : 0))
+};
 const shichuPoints = [
-`日柱ペア：${selfName}さん「${sDay.label}（${sDay.element}）」× ${partnerName}さん「${pDay.label}（${pDay.element}）」`,
-`日干の結びつき：${isKango ? "干合（魂の引き合い）" : scElRel.type}`,
-`日支の生活相性：${branchNote}`
+`日柱ペア：${selfName}さん「${sDay.label}（${sDay.element}・${selfAll.shichu.strengthLabel}）」× ${partnerName}さん「${pDay.label}（${pDay.element}・${partnerAll.shichu.strengthLabel}）」`,
+`日干の結びつき：${isKango ? "干合（強く惹かれ合い一つに溶け合う魂の引き合い）" : `${scElRel.type} — ${scElRel.desc}`}`,
+`日支（配偶者宮）の生活相性：${branchNote}`,
+`喜神・用神の開運補完：${yongMatchText}`,
+`中心星（月支元命）の役割分担：${selfName}さん「${selfAll.shichu.centerStar}」× ${partnerName}さん「${partnerAll.shichu.centerStar}」`,
+`空亡・大運の歩調：${sameKW ? "同じ空亡（" + selfAll.shichu.kongWang.join("・") + "）を共有し価値観のツボが似やすい" : `異なる空亡（${selfAll.shichu.kongWang.join("")} × ${partnerAll.shichu.kongWang.join("")}）で不調期を補い合える`} ／ 現在大運は「${selfAll.shichu.activeDaYun.gz.label} × ${partnerAll.shichu.activeDaYun.gz.label}」`
 ];
-const shichuAdvice = `${selfName}さんの喜神「${selfAll.shichu.yongShen.join("・")}」と${partnerName}さんの日主「${pDay.element}」の関わりを意識し、${bDiff === 6 ? "結論を急がず一拍おいて話し合う習慣" : "日々の感謝を短い言葉で伝え合う習慣"}を持つと運気が安定します。`;
+const shichuStrength = `${isKango || shigo ? "日柱の結びつきが強く、言葉が少なくても空気感や生活のテンポが噛み合いやすいのが最大の強み。" : "互いの中心星（" + selfAll.shichu.centerStar + "×" + partnerAll.shichu.centerStar + "）の強みを持ち寄ることで、一人では届かない成果を生み出せます。"}${partnerHelpsSelfYong || selfHelpsPartnerYong ? "さらに喜神の補完が働くため、一緒に過ごすほど運気が整います。" : ""}`;
+const shichuCaution = `${bChu ? "日支が対冲のため、疲れているときに正論でぶつかりやすい傾向があります。大切な話し合いは感情が落ち着いてから行うと安心です。" : "五行の偏りが強い時期は、どちらかが我慢を抱え込まないよう定期的に役割分担を見直すのが予防策になります。"}`;
+const shichuScenes = {
+love: `${shigo || isKango ? "結婚・同居の相性が非常に高く、日々の暮らしを重ねるほど愛情と信頼が深まります。" : "互いの生活リズムや金銭感覚のルールを最初に共有しておくと穏やかな結婚運が育ちます。"}`,
+work: `${selfAll.shichu.centerStar}（${selfName}さん）と${partnerAll.shichu.centerStar}（${partnerName}さん）で「企画・推進」と「調整・実務」を分担すると抜群の相乗効果が出ます。`
+};
+const shichuAdvice = `${selfName}さんの喜神「${selfAll.shichu.yongShen.join("・")}」と${partnerName}さんの日主「${pDay.element}」の関わりを意識し、${bChu ? "結論を急がず一拍おいて話し合う習慣" : "日々の感謝を短い言葉で伝え合う習慣"}を持つと運気が安定します。`;
+
+// 3. 算命学
 const sSM = selfAll.sanmei, pSM = partnerAll.sanmei;
 const smElRel = elRelation(sSM.yosen.center.element, pSM.yosen.center.element);
 const sameTCS = sSM.tenchusatsu.name === pSM.tenchusatsu.name;
 const sAngles = (sSM.uchuPoints || []).map(u => Math.floor(u.angleDeg / 90));
 const pAngles = (pSM.uchuPoints || []).map(u => Math.floor(u.angleDeg / 90));
 const sharedQuads = [...new Set(sAngles.filter(q => pAngles.includes(q)))].length;
-let sanmeiScore = 76 + Math.round(smElRel.bonus * 0.8) + (sharedQuads >= 2 ? 7 : sharedQuads === 1 ? 4 : 0) + (sameTCS ? 4 : 2);
+const westRel = elRelation(sSM.yosen.west.element, pSM.yosen.west.element);
+const eastRel = elRelation(sSM.yosen.east.element, pSM.yosen.east.element);
+const energyDiff = Math.abs(sSM.yosen.totalEnergy - pSM.yosen.totalEnergy);
+let sanmeiScore = 75 + Math.round(smElRel.bonus * 0.8) + (sharedQuads >= 2 ? 7 : sharedQuads === 1 ? 4 : 0) + (sameTCS ? 4 : 2) + (energyDiff <= 5 ? 3 : 0);
 if (isKango) sanmeiScore += 5;
-sanmeiScore = Math.min(97, Math.max(60, sanmeiScore));
+sanmeiScore = clampScore(sanmeiScore);
+const sanmeiSub = {
+love: clampScore(sanmeiScore + Math.round(westRel.bonus * 0.4) + (sharedQuads >= 2 ? 4 : 0)),
+work: clampScore(sanmeiScore + Math.round(eastRel.bonus * 0.5)),
+talk: clampScore(sanmeiScore + (sameTCS ? 4 : 1)),
+long: clampScore(sanmeiScore + (energyDiff <= 5 ? 4 : -1))
+};
 const sanmeiPoints = [
-`陽占主星：${selfName}さん「${sSM.yosen.center.name}（${sSM.yosen.center.element}）」× ${partnerName}さん「${pSM.yosen.center.name}（${pSM.yosen.center.element}）」— ${smElRel.type}`,
-`宇宙盤の行動領域：共通象限 ${sharedQuads}領域（${sharedQuads >= 2 ? "自然に行動圏や価値観が重なりやすく一緒に過ごしやすい" : sharedQuads === 1 ? "ほどよい共通点と個別の自由領域を両立できる" : "異なる行動圏を持つため視野を広げ合える"}）`,
+`陽占主星（胸・本質）：${selfName}さん「${sSM.yosen.center.name}（${sSM.yosen.center.element}）」× ${partnerName}さん「${pSM.yosen.center.name}（${pSM.yosen.center.element}）」— ${smElRel.type}`,
+`宇宙盤の行動領域：共通象限 ${sharedQuads}領域（${sharedQuads >= 2 ? "自然に行動圏や価値観が重なりやすく一緒に過ごしやすい" : sharedQuads === 1 ? "ほどよい共通点と個別の自由領域を両立できるバランス型" : "異なる行動圏を持つため視野を広げ合える刺激型"}）`,
+`家庭観（西の星）の調和：${selfName}さん「${sSM.yosen.west.name}」× ${partnerName}さん「${pSM.yosen.west.name}」— ${westRel.type}`,
+`社会・仕事観（東の星）の調和：${selfName}さん「${sSM.yosen.east.name}」× ${partnerName}さん「${pSM.yosen.east.name}」— ${eastRel.type}`,
+`十二大従星エネルギー量：${selfName}さん ${sSM.yosen.totalEnergy}点 × ${partnerName}さん ${pSM.yosen.totalEnergy}点（差${energyDiff}点：${energyDiff <= 5 ? "体力・活動量のテンポが近く一緒に動きやすい" : "活動量に差があるため、休むペースや予定の詰め方を尊重し合うと快適"}）`,
 `天中殺の組合わせ：${sSM.tenchusatsu.name} × ${pSM.tenchusatsu.name}${sameTCS ? "（同じ天中殺同士で本質的な安心感を共有しやすい）" : "（運気の谷がずれるため、一方が揺れる時期にもう一方が支えになれる補完関係）"}`
 ];
-const sanmeiDetail = `${selfName}さんの主星「${sSM.yosen.center.name}」と${partnerName}さんの主星「${pSM.yosen.center.name}」は${smElRel.type}の関係にあり、宇宙盤の行動領域は${sharedQuads}象限で重なります。${sameTCS ? "同じ天中殺を共有するため波長が合いやすく、" : "異なる天中殺同士で運気の波を補い合えるため、"}互いの「東（社会）」と「西（家庭）」の役割分担を明確にするほど安定します。`;
+const sanmeiDetail = `${selfName}さんの主星「${sSM.yosen.center.name}」と${partnerName}さんの主星「${pSM.yosen.center.name}」は${smElRel.type}の関係にあり、宇宙盤の行動領域は${sharedQuads}象限で重なります。エネルギー総量は${sSM.yosen.totalEnergy}点×${pSM.yosen.totalEnergy}点で、${sameTCS ? "同じ天中殺を共有するため波長が合いやすく、" : "異なる天中殺同士で運気の波を補い合えるため、"}互いの「東（社会）」と「西（家庭）」の役割分担を明確にするほど安定します。`;
+const sanmeiStrength = `宇宙盤の重なり（${sharedQuads}象限）と${sameTCS ? "同天中殺の共鳴感" : "異天中殺の相互フォロー力"}により、人生の節目でも支え合える粘り強いパートナーシップを築けます。`;
+const sanmeiCaution = `${energyDiff > 5 ? "十二大従星のエネルギー量に差（" + energyDiff + "点）があるため、行動量が多い側が相手を急かさない配慮が大切。" : "距離が近くなりすぎると甘えが出やすいため、互いの南（未来・趣味）の自由時間を守ることが円満の秘訣です。"}`;
+const sanmeiScenes = {
+love: `西の星「${sSM.yosen.west.name} × ${pSM.yosen.west.name}」が${westRel.type}。家庭内の心地よさの基準を最初にすり合わせると穏やかに続きます。`,
+work: `東の星「${sSM.yosen.east.name} × ${pSM.yosen.east.name}」が${eastRel.type}。役割を分担して専門領域を任せ合うと成果が伸びます。`
+};
 const sanmeiAdvice = `家庭の星（西：${sSM.yosen.west.name} × ${pSM.yosen.west.name}）が求める居心地を尊重し、相手が休みたいペースに干渉しすぎないことが長く続く秘訣です。`;
+
+// 4. インド占星術
 const sV = selfAll.vedic, pV = partnerAll.vedic;
-const moonDist = ((pV.moonG.signIdx - sV.moonG.signIdx) + 12) % 12 + 1; // 1..12
+const moonDist = ((pV.moonG.signIdx - sV.moonG.signIdx) + 12) % 12 + 1;
 const bhakootGood = [1, 3, 4, 5, 7, 9, 10, 11].includes(moonDist);
 const bhakootLabel = moonDist === 1 ? "同星座（1-1：深い共感）"
 : (moonDist === 5 || moonDist === 9) ? "トリコーナ（5-9：最良の精神調和）"
@@ -6112,101 +6198,253 @@ const nakDist = ((pV.moonG.nakshatra.idx - sV.moonG.nakshatra.idx) + 27) % 27;
 const taraNum = (nakDist % 9) + 1;
 const taraNames = ["ジャンマ（同質）", "サンパット（繁栄・吉）", "ヴィパット（試練）", "クシェーマ（安心・吉）", "プラティヤリ（調整）", "サーダカ（成就・大吉）", "ヴァダ（慎重）", "ミトラ（親友・吉）", "パラマミトラ（最良の友・大吉）"];
 const taraGood = [2, 4, 6, 8, 9].includes(taraNum);
-let vedicScore = 74 + (bhakootGood ? 10 : -2) + (taraGood ? 9 : 2) + (sV.lagnaSign.element === pV.lagnaSign.element ? 4 : 1);
-vedicScore = Math.min(97, Math.max(58, vedicScore));
+const d9Dist = ((pV.lagnaD9Sign.idx - sV.lagnaD9Sign.idx) + 12) % 12 + 1;
+const d9Good = [1, 3, 4, 5, 7, 9, 10, 11].includes(d9Dist);
+const sameDosha = sV.healthSection?.primaryDosha === pV.healthSection?.primaryDosha;
+const sVenV = sV.grahas.find(g => g.key === "venus"), pMarV = pV.grahas.find(g => g.key === "mars");
+let vedicScore = 74 + (bhakootGood ? 10 : -2) + (taraGood ? 9 : 2) + (d9Good ? 4 : 0) + (sV.lagnaSign.element === pV.lagnaSign.element ? 3 : 1);
+vedicScore = clampScore(vedicScore);
+const vedicSub = {
+love: clampScore(vedicScore + (d9Good ? 5 : -2)),
+work: clampScore(vedicScore + ([3, 10, 11].includes(moonDist) ? 5 : 0)),
+talk: clampScore(vedicScore + (taraGood ? 5 : -2)),
+long: clampScore(vedicScore + (bhakootGood ? 4 : -2))
+};
 const vedicPoints = [
 `月のラーシ相性（バクート）：${sV.moonG.sign.ja} × ${pV.moonG.sign.ja} — ${bhakootLabel}`,
 `ナクシャトラ相性（ターラー・バラ）：${sV.moonG.nakshatra.name} × ${pV.moonG.nakshatra.name} — 「${taraNames[taraNum - 1]}」`,
-`ラグナと体質調和：${sV.lagnaSign.ja}（${sV.lagnaSign.dosha}）× ${pV.lagnaSign.ja}（${pV.lagnaSign.dosha}）`
+`D9（ナヴァムシャ・結婚本質図）の調和：${sV.lagnaD9Sign.ja} × ${pV.lagnaD9Sign.ja}（${d9Good ? "後半生や結婚生活の精神的成熟が自然に重なる良配置" : "結婚後の役割分担を意識的に設計すると安定する配置"}）`,
+`金星×火星の愛情共鳴：${selfName}さん金星「${sVenV?.sign?.ja || "—"}」× ${partnerName}さん火星「${pMarV?.sign?.ja || "—"}」`,
+`アーユルヴェーダ体質（ドーシャ）相性：${sV.healthSection?.primaryDosha || sV.lagnaSign.dosha} × ${pV.healthSection?.primaryDosha || pV.lagnaSign.dosha}（${sameDosha ? "食や生活リズムが似やすく心地よい反面、偏りの増幅に注意" : "異なる体質で生活のバランスを補い合える好相性"}）`,
+`現在のダシャー期比較：${selfName}さん「${sV.activeMaha.lord}−${sV.activeAntar.lord}期」× ${partnerName}さん「${pV.activeMaha.lord}−${pV.activeAntar.lord}期」`
 ];
-const vedicDetail = `心の相性を示す恒星式の月星座は「${sV.moonG.sign.ja} × ${pV.moonG.sign.ja}」で${bhakootLabel}、月のナクシャトラ関係（ターラー・バラ）は「${taraNames[taraNum - 1]}」を示します。${bhakootGood && taraGood ? "精神的な安心感と実生活の協力が自然に噛み合いやすい良縁です。" : "互いの感受性の違いを丁寧に対話で補うことで、深い魂の成長と揺るぎない絆に変わります。"}`;
+const vedicDetail = `インド占星術の結婚相性（クータ法）の要である月のラーシ関係は「${sV.moonG.sign.ja} × ${pV.moonG.sign.ja}」で${bhakootLabel}、ナクシャトラ関係（ターラー・バラ）は「${taraNames[taraNum - 1]}」、さらに結婚の本質を映すD9上昇宮は「${sV.lagnaD9Sign.ja} × ${pV.lagnaD9Sign.ja}」です。${bhakootGood && taraGood ? "精神的な安心感と実生活の協力が自然に噛み合いやすい良縁です。" : "互いの感受性の違いを丁寧に対話で補うことで、深い魂の成長と揺るぎない絆に変わります。"}`;
+const vedicStrength = `月のナクシャトラ（${sV.moonG.nakshatra.name} × ${pV.moonG.nakshatra.name}）とD9の結びつきにより、表面的な好みを超えた精神的信頼を育てやすいのが強みです。`;
+const vedicCaution = `${!bhakootGood ? "月星座が6-8または2-12配置のため、感情の受け止め方にズレが生じやすい傾向があります。「言わなくても分かる」を前提にせず丁寧に言語化することが予防策です。" : "ダシャーの切り替わり時期は互いの優先テーマが変わりやすいため、年1回は将来像をすり合わせると安心です。"}`;
+const vedicScenes = {
+love: `D9上昇宮「${sV.lagnaD9Sign.ja} × ${pV.lagnaD9Sign.ja}」が示す通り、${d9Good ? "時間をかけて愛と信頼が成熟する長期結婚向きの好縁です。" : "互いの理想像を尊重し現実的な生活ルールを整えるほど安定した愛が育ちます。"}`,
+work: `ラグナ「${sV.lagnaSign.ja} × ${pV.lagnaSign.ja}」の組み合わせは、得意な専門領域を明確に分けることで高い実務力を発揮します。`
+};
 const vedicAdvice = `お互いの月ナクシャトラの性質（${sV.moonG.nakshatra.name}／${pV.moonG.nakshatra.name}）を尊重し、食事・睡眠など生活リズム（ドーシャ）の心地よさを合わせると関係が穏やかに整います。`;
+
+// 5. 数理占術・九星
 const sSu = selfAll.suri, pSu = partnerAll.suri;
 const kyuseiRel = elRelation(sSu.honmei.el, pSu.honmei.el);
+const getsuRel = elRelation(sSu.getsumei.el, pSu.getsumei.el);
 const sN = sSu.threePillars?.soNissu?.num || sSu.honmei.num;
 const pN = pSu.threePillars?.soNissu?.num || pSu.honmei.num;
+const sMeiN = sSu.threePillars?.meisu?.num || sSu.honmei.num;
+const pMeiN = pSu.threePillars?.meisu?.num || pSu.honmei.num;
 const isKatoGokyoku = [[1,6],[2,7],[3,8],[4,9]].some(([a,b]) => (a===sN&&b===pN)||(a===pN&&b===sN));
 const sameSeries = sSu.threePillars?.soNissu?.series && sSu.threePillars.soNissu.series === pSu.threePillars?.soNissu?.series;
-let suriScore = 76 + kyuseiRel.bonus + (isKatoGokyoku ? 9 : sameSeries ? 5 : 2);
-suriScore = Math.min(97, Math.max(60, suriScore));
+let suriScore = 75 + kyuseiRel.bonus + Math.round(getsuRel.bonus * 0.35) + (isKatoGokyoku ? 8 : sameSeries ? 5 : 2);
+suriScore = clampScore(suriScore);
+const suriSub = {
+love: clampScore(suriScore + Math.round(getsuRel.bonus * 0.4)),
+work: clampScore(suriScore + (isKatoGokyoku ? 6 : 1)),
+talk: clampScore(suriScore + (sameSeries ? 5 : 0)),
+long: clampScore(suriScore + (kyuseiRel.bonus >= 7 ? 4 : -1))
+};
 const suriPoints = [
-`九星本命星：${sSu.honmei.name}（${sSu.honmei.el}）× ${pSu.honmei.name}（${pSu.honmei.el}）— ${kyuseiRel.type}`,
-`先天数（△総日数）：${sN}（${sSu.threePillars?.soNissu?.title || "—"}）× ${pN}（${pSu.threePillars?.soNissu?.title || "—"}）${isKatoGokyoku ? " — 河図合局（1-6/2-7/3-8/4-9）の強い補完縁" : sameSeries ? " — 同系列（" + sSu.threePillars.soNissu.series + "）で波長が一致" : ""}`,
-`九星月命星：${sSu.getsumei.name} × ${pSu.getsumei.name}（内面や家族間のペースに影響）`
+`九星本命星（社会・本質）：${sSu.honmei.name}（${sSu.honmei.el}）× ${pSu.honmei.name}（${pSu.honmei.el}）— ${kyuseiRel.type}`,
+`九星月命星（内面・家庭ペース）：${sSu.getsumei.name}（${sSu.getsumei.el}）× ${pSu.getsumei.name}（${pSu.getsumei.el}）— ${getsuRel.type}`,
+`先天数（△総日数）の数理共鳴：△${sN}（${sSu.threePillars?.soNissu?.title || "—"}）× △${pN}（${pSu.threePillars?.soNissu?.title || "—"}）${isKatoGokyoku ? " — 河図合局（1-6/2-7/3-8/4-9）の強い補完縁！" : sameSeries ? " — 同系列（" + sSu.threePillars.soNissu.series + "）で波長が一致" : " — 異なる数理の視点で視野が広がる縁"}`,
+`社会行動数（〇名数）の仕事相性：〇${sMeiN}（${sSu.threePillars?.meisu?.title || "—"}）× 〇${pMeiN}（${pSu.threePillars?.meisu?.title || "—"}）`,
+`姓名総格の運勢トーン：${selfName}さん総格${sSu.gokaku?.so?.num || "—"}画（${sSu.gokaku?.so?.luck || "—"}）× ${partnerName}さん総格${pSu.gokaku?.so?.num || "—"}画（${pSu.gokaku?.so?.luck || "—"}）`
 ];
-const suriDetail = `九星気学の本命星は「${sSu.honmei.name} × ${pSu.honmei.name}」で${kyuseiRel.type}（${kyuseiRel.desc}）。数理三柱の先天数（△${sN} × △${pN}）では${isKatoGokyoku ? "河図合局が成立しており、互いの欠けを補い大きな成果を生む縁" : sameSeries ? "同じ数理系列に属するため直感的に通じ合いやすい縁" : "異なる数理の視点を持ち寄ることで視野が広がる縁"}です。`;
+const suriDetail = `九星気学の本命星は「${sSu.honmei.name} × ${pSu.honmei.name}」で${kyuseiRel.type}、内面を映す月命星は「${sSu.getsumei.name} × ${pSu.getsumei.name}」で${getsuRel.type}を示します。さらに数理三柱の先天数（△${sN} × △${pN}）では${isKatoGokyoku ? "河図合局が成立しており、互いの欠けを補い大きな成果を生む縁" : sameSeries ? "同じ数理系列に属するため直感的に通じ合いやすい縁" : "異なる数理の視点を持ち寄ることで視野が広がる縁"}です。`;
+const suriStrength = `${isKatoGokyoku ? "河図合局の強い補完作用により、一人では乗り越えにくい課題も二人で組むと驚くほどスムーズに解決できます。" : "本命星と月命星の二層バランスを活かすことで、公私ともに無理のない安定関係を築けます。"}`;
+const suriCaution = `${kyuseiRel.type.includes("相剋") ? "本命星が相剋のため、意見が分かれたときに正しさを競い合いやすい傾向。結論を急がず月命星の心地よさを優先すると和らぎます。" : "八方塞がり年や暗剣殺方位での大型決断は避け、二人で吉方位を共有すると運気が安定します。"}`;
+const suriScenes = {
+love: `月命星が「${getsuRel.type}」のため、${getsuRel.bonus >= 7 ? "日常の小さな気遣いや家庭のテンポが自然と合いやすい好相性です。" : "プライベートのこだわりを早めに伝え合うほど居心地が良くなります。"}`,
+work: `〇名数（${sMeiN} × ${pMeiN}）の役割分担を意識し、得意分野の決定権を分け合うと実績が伸びます。`
+};
 const suriAdvice = `本命星の吉方位やラッキーカラーを共有するほか、大きな約束や契約は互いの月命星（${sSu.getsumei.name}・${pSu.getsumei.name}）が落ち着く時期に話し合うと円滑です。`;
+
+// 6. 密教占星術（宿曜・七政四余）
 const sukuyo = getSukuyoCompatibility(selfAll.mikkyo.mansionIdx, partnerAll.mikkyo.mansionIdx);
+const sGroup = selfAll.mikkyo.mansion.group, pGroup = partnerAll.mikkyo.mansion.group;
+const sameMGroup = sGroup === pGroup;
+const sSS = selfAll.mikkyo.shichisei, pSS = partnerAll.mikkyo.shichisei;
+const mikkyoSub = {
+love: clampScore(sukuyo.score + (sukuyo.type.includes("栄・親") || sukuyo.type.includes("業・胎") ? 5 : sukuyo.type.includes("安・壊") ? -3 : 0)),
+work: clampScore(sukuyo.score + (sukuyo.type.includes("危・成") || sukuyo.type.includes("栄・親") ? 6 : 0)),
+talk: clampScore(sukuyo.score + (sukuyo.type.includes("友・衰") || sameMGroup ? 5 : 0)),
+long: clampScore(sukuyo.score + (sukuyo.distance === "中距離" ? 5 : sukuyo.distance === "近距離" ? 2 : 0))
+};
 const mikkyoPoints = [
-`本命宿ペア：${selfAll.mikkyo.mansion.name}（${selfAll.mikkyo.mansion.group}）× ${partnerAll.mikkyo.mansion.name}（${partnerAll.mikkyo.mansion.group}）`,
-`三九の秘法：${sukuyo.type}（${sukuyo.distance}距離）— 古典宿曜で最も重視される縁の距離感`,
-`距離の活かし方：${sukuyo.distance === "近距離" ? "縁が濃くすぐ距離が縮まる反面、一人の時間も意識すると長続き" : sukuyo.distance === "中距離" ? "公私ともにバランスが良く、長く安定した協力関係を築きやすい" : "縁は穏やかながら、会うほどに新鮮な刺激と成長を得られる関係"}`
+`本命宿ペア：${selfAll.mikkyo.mansion.name}（${sGroup}）× ${partnerAll.mikkyo.mansion.name}（${pGroup}）`,
+`三九の秘法：${sukuyo.type}（${sukuyo.distance}）— 古典宿曜で最も重視される宿命的関係性`,
+`距離感の活かし方（${sukuyo.distance}）：${sukuyo.distance === "近距離" ? "縁が濃く出会ってすぐ距離が縮まる反面、依存を避け一人の時間も意識すると長続き" : sukuyo.distance === "中距離" ? "公私ともにバランスが最も良く、結婚・ビジネスともに長期安定しやすい理想距離" : "縁は穏やかながら、会うほどに新鮮な視点と成長を得られる爽やかな関係"}`,
+`七宿分類の気質相性：${sGroup} × ${pGroup}（${sameMGroup ? "同じ分類同士で物事の捉え方や美意識が似やすい" : "異なる分類の組み合わせで互いの死角を補い合える"}）`,
+`七政四余の命宮比較：${sSS ? `${selfName}さん「${sSS.mingBranch}宮（命主:${sSS.mingLord}）」× ${partnerName}さん「${pSS?.mingBranch || "—"}宮（命主:${pSS?.mingLord || "—"}）」` : "出生時刻を入力すると七政四余の命宮比較も精密に表示されます"}`,
+`今年の宿曜サイクル：${selfName}さん「${selfAll.mikkyo.annualRel.type}」× ${partnerName}さん「${partnerAll.mikkyo.annualRel.type}」`
 ];
+const mikkyoDetail = `宿曜占星術の三九の秘法では、${selfAll.mikkyo.mansion.name}と${partnerAll.mikkyo.mansion.name}は【${sukuyo.type}（${sukuyo.distance}）】にあたります。${sukuyo.desc} ${sukuyo.distance === "中距離" ? "中距離の縁は近すぎず遠すぎない絶妙な調和を保ちやすく、長期的な信頼関係に非常に向いています。" : sukuyo.distance === "近距離" ? "近距離の縁は引き合う力が強く影響も大きいため、感謝と言葉の礼節を保つほど最大の吉縁へ育ちます。" : "遠距離の縁は束縛が少ないぶん、共通の目的や楽しみを意識的に共有すると絆が深まります。"}`;
+const mikkyoStrength = `「${sukuyo.type}」が本来持つご縁の役割を素直に活かすことで、他には代えがたい特別な信頼感と引き立てが生まれます。`;
+const mikkyoCaution = `${sukuyo.type.includes("安・壊") ? "安・壊は惹かれ合う力が強い反面、感情がぶつかると極端になりやすい配置。凌犯期間や疲れている日の議論は避けるのが鉄則です。" : "凌犯期間中は吉凶が反転しやすいため、二人の大切な契約や入籍日・引越し日は凌犯期間を外して選ぶと安心です。"}`;
+const mikkyoScenes = {
+love: `${sukuyo.type.includes("栄・親") || sukuyo.type.includes("業・胎") ? "結婚・生涯の伴侶として最高クラスのご縁。穏やかな愛が自然に育ちます。" : sukuyo.type.includes("友・衰") ? "恋人・親友のように楽しく語り合える関係。現実面の約束事を明文化すると結婚運も盤石。" : "刺激と学びの大きい関係。互いの領分を尊重することで深い絆に昇華します。"}`,
+work: `${sukuyo.type.includes("危・成") || sukuyo.type.includes("栄・親") ? "ビジネス・共同事業で大きな成果を出しやすい抜群の協力相性です。" : "得意な役割を明確に分け、報告・連絡のルールを整えると円滑に機能します。"}`
+};
 const mikkyoAdvice = `「${sukuyo.type}（${sukuyo.distance}）」の性質を前提に、相手に自分の常識を押しつけず「縁の役割」として受け止めると、宿曜の吉徳が最大限に開きます。`;
+
+// 7. 西洋占星術
 const sSun = selfAll.western.planets[0], pSun = partnerAll.western.planets[0];
 const sMoon = selfAll.western.planets[1], pMoon = partnerAll.western.planets[1];
-const sVenus = selfAll.western.planets[3], pMars = partnerAll.western.planets[4];
+const sMerc = selfAll.western.planets[2], pMerc = partnerAll.western.planets[2];
+const sVenus = selfAll.western.planets[3], pVenus = partnerAll.western.planets[3];
+const sMars = selfAll.western.planets[4], pMars = partnerAll.western.planets[4];
+const sJupW = selfAll.western.planets[5], pSatW = partnerAll.western.planets[6];
 const synNotes = [];
-let westScore = 75;
+let westScore = 74;
 const checkSyn = (a, b, label) => {
 const sep = Math.abs(diffDeg(a.lon, b.lon));
-if (sep <= 8) { westScore += 9; synNotes.push(`${label}が合（0°）：非常に強い一体感`); }
-else if (Math.abs(sep - 120) <= 7) { westScore += 10; synNotes.push(`${label}がトライン（120°）：自然体で調和`); }
-else if (Math.abs(sep - 60) <= 6) { westScore += 7; synNotes.push(`${label}がセクスタイル（60°）：協力しやすい好相性`); }
-else if (Math.abs(sep - 180) <= 7) { westScore += 4; synNotes.push(`${label}がオポジション（180°）：補い合い惹かれ合う関係`); }
+if (sep <= 8) { westScore += 8; synNotes.push(`${label}が合（0°）：非常に強い一体感と引き合い`); }
+else if (Math.abs(sep - 120) <= 7) { westScore += 9; synNotes.push(`${label}がトライン（120°）：自然体で流れるような調和`); }
+else if (Math.abs(sep - 60) <= 6) { westScore += 6; synNotes.push(`${label}がセクスタイル（60°）：協力しやすい好相性`); }
+else if (Math.abs(sep - 180) <= 7) { westScore += 4; synNotes.push(`${label}がオポジション（180°）：補い合い強く惹かれ合う軸`); }
 else if (Math.abs(sep - 90) <= 6) { westScore -= 2; synNotes.push(`${label}がスクエア（90°）：違いを言葉にして擦り合わせると成長`); }
 };
 checkSyn(sSun, pMoon, "自分の太陽×相手の月");
 checkSyn(sMoon, pSun, "自分の月×相手の太陽");
 checkSyn(sMoon, pMoon, "月同士");
 checkSyn(sVenus, pMars, "自分の金星×相手の火星");
+checkSyn(sMars, pVenus, "自分の火星×相手の金星");
+checkSyn(sMerc, pMerc, "水星同士（会話）");
+checkSyn(sJupW, pSatW, "木星×土星（長期縁）");
 if (synNotes.length === 0) synNotes.push(`太陽（${sSun.sign.ja}×${pSun.sign.ja}）・月（${sMoon.sign.ja}×${pMoon.sign.ja}）の穏やかな組み合わせで、相手のペースを尊重するほど心地よい関係になります。`);
-westScore = Math.min(98, Math.max(60, westScore));
+westScore = clampScore(westScore);
+const sTopElW = Object.entries(selfAll.western.elements || {}).sort((a,b) => b[1]-a[1])[0]?.[0] || "火";
+const pTopElW = Object.entries(partnerAll.western.elements || {}).sort((a,b) => b[1]-a[1])[0]?.[0] || "地";
+const westSub = {
+love: clampScore(westScore + (synNotes.some(n => n.includes("金星") && !n.includes("スクエア")) ? 5 : 0)),
+work: clampScore(westScore + (synNotes.some(n => n.includes("水星") || n.includes("太陽")) ? 4 : 0)),
+talk: clampScore(westScore + (sMerc.sign.el === pMerc.sign.el ? 6 : 0)),
+long: clampScore(westScore + (synNotes.some(n => n.includes("月") && !n.includes("スクエア")) ? 5 : 0))
+};
 const westPoints = [
 `太陽×月（人生と安心感）：${selfName}さん 太陽${sSun.sign.ja}・月${sMoon.sign.ja} ／ ${partnerName}さん 太陽${pSun.sign.ja}・月${pMoon.sign.ja}`,
-`愛情と情熱（金星×火星）：${selfName}さん 金星${sVenus.sign.ja} × ${partnerName}さん 火星${pMars.sign.ja}`,
-`主要シナストリー：${synNotes.slice(0, 2).join(" ／ ")}`
+`愛情と情熱（金星×火星）：${selfName}さん金星${sVenus.sign.ja}×${partnerName}さん火星${pMars.sign.ja} ／ ${selfName}さん火星${sMars.sign.ja}×${partnerName}さん金星${pVenus.sign.ja}`,
+`会話・思考テンポ（水星同士）：${sMerc.sign.ja}（${sMerc.sign.el}）× ${pMerc.sign.ja}（${pMerc.sign.el}）${sMerc.sign.el === pMerc.sign.el ? "（同じ元素で言葉のテンポがぴったり）" : "（異なる視点で会話に発見が生まれる）"}`,
+`4元素の補完バランス：${selfName}さん優勢「${sTopElW}」× ${partnerName}さん優勢「${pTopElW}」（${sTopElW === pTopElW ? "価値観が似て共鳴しやすい" : "互いに足りない元素を補い合える好バランス"}）`,
+`検出された主要シナストリー：${synNotes.slice(0, 3).join(" ／ ")}`
 ];
+const westDetail = `西洋占星術のシナストリー（二重円相性）では、${synNotes.slice(0, 3).join("。")}。さらに4元素の主軸が「${sTopElW} × ${pTopElW}」の組み合わせとなっており、${sTopElW === pTopElW ? "感性や行動スピードが近くストレスの少ない関係" : "自分にない強みを相手が自然に補ってくれる立体的な関係"}を築けます。`;
+const westStrength = `月星座（${sMoon.sign.ja} × ${pMoon.sign.ja}）の安心感と、金星・火星の引き合いを活かすことで、心の拠り所とときめきを両立できるのが魅力です。`;
+const westCaution = `${synNotes.some(n => n.includes("スクエア")) ? "スクエア（90°）のアスペクトは刺激と成長をもたらす反面、意地を張ると平行線になりやすい点に注意。感情と事実を分けて対話すると一気に好転します。" : "穏やかな配置ゆえにマンネリを防ぐ工夫として、新しい体験や学びを一緒に楽しむと関係が輝き続けます。"}`;
+const westScenes = {
+love: `金星と火星・月同士の響き合いを大切に、日常の小さなスキンシップや感謝の言葉を重ねるほど深い愛情が育ちます。`,
+work: `水星（${sMerc.sign.ja} × ${pMerc.sign.ja}）の思考スタイルを活かし、アイデア出しと実行管理を分担すると高い成果が出ます。`
+};
 const westAdvice = `普段の安心感を司る月星座（${sMoon.sign.ja} × ${pMoon.sign.ja}）の心地よさを言葉で共有し、すれ違いが起きたときは「感情」と「事実」を分けて話すと調和が戻ります。`;
+
+// 8. カバラ数秘術
 const sLP = selfAll.kabbalah.lifePath, pLP = partnerAll.kabbalah.lifePath;
+const sBD = selfAll.kabbalah.birthdayNum, pBD = partnerAll.kabbalah.birthdayNum;
+const sPil = selfAll.kabbalah.treeBodyInfo?.pillar || "均衡の柱";
+const pPil = partnerAll.kabbalah.treeBodyInfo?.pillar || "均衡の柱";
 const kDiff = Math.abs(sLP - pLP);
-const kabScore = kDiff === 0 ? 86 : ([1, 2, 3].includes(kDiff % 9) ? 84 : 78);
+const sumLP = ((sLP + pLP - 1) % 9) + 1;
+const kabScore = clampScore(kDiff === 0 ? 86 : ([1, 2, 3].includes(kDiff % 9) ? 85 : 79) + (sPil !== pPil ? 3 : 1));
+const kabSub = {
+love: clampScore(kabScore + ([2, 6, 9].includes(sumLP) ? 5 : 0)),
+work: clampScore(kabScore + ([1, 4, 8].includes(sumLP) ? 5 : 0)),
+talk: clampScore(kabScore + (kDiff === 0 || [3, 5].includes(sumLP) ? 4 : 0)),
+long: clampScore(kabScore + (sPil !== pPil ? 4 : 2))
+};
+const sNN = selfAll.kabbalah.nameNumbers, pNN = partnerAll.kabbalah.nameNumbers;
 const kabPoints = [
 `誕生数（ライフパス）：${sLP}（${selfAll.kabbalah.lifePathInfo.title}）× ${pLP}（${partnerAll.kabbalah.lifePathInfo.title}）`,
-`今年の運気サイクル：パーソナルイヤー ${selfAll.kabbalah.personalYear} × ${partnerAll.kabbalah.personalYear}`,
-`役割分担の鍵：${kDiff === 0 ? "同じ使命数同士で理解が速い反面、譲り合いのルール作りが鍵" : "異なる数字の資質を持ち寄ることで互いの死角を補える好ペア"}`
+`二人の統合数（合算還元）：「${sumLP}」— 一緒にいることで生まれる共通のテーマ・役割を象徴`,
+`生命の樹・三本の柱の調和：${sPil} × ${pPil}（${sPil === pPil ? "同じ柱に属しペースや判断軸が一致しやすい" : "異なる柱同士で『与える力・整える力・調和する力』を補完し合える好バランス"}）`,
+`バースデーナンバー（日常の武器）：${sBD} × ${pBD}`,
+`今年の運気サイクル（PY）：${selfAll.kabbalah.personalYear}（${selfAll.kabbalah.pyInfo.name}）× ${partnerAll.kabbalah.personalYear}（${partnerAll.kabbalah.pyInfo.name}）`,
+...(sNN && pNN ? [`名前数秘（ディスティニー／ソウル）：D${sNN.destiny}×D${pNN.destiny} ／ S${sNN.soul}×S${pNN.soul}`] : [])
 ];
-const kabDetail = `「${selfAll.kabbalah.lifePathInfo.title}（${sLP}）」と「${partnerAll.kabbalah.lifePathInfo.title}（${pLP}）」の組み合わせ。今年のパーソナルイヤーは「${selfAll.kabbalah.personalYear} × ${partnerAll.kabbalah.personalYear}」にあり、役割分担を言語化すると抜群のチームワークになります。`;
+const kabDetail = `誕生数「${sLP}（${selfAll.kabbalah.lifePathInfo.title}）」と「${pLP}（${partnerAll.kabbalah.lifePathInfo.title}）」の組み合わせは、生命の樹では「${sPil} × ${pPil}」の調和を描きます。今年のパーソナルイヤーは「${selfAll.kabbalah.personalYear} × ${partnerAll.kabbalah.personalYear}」にあり、${selfAll.kabbalah.personalYear === partnerAll.kabbalah.personalYear ? "同じ運気サイクルを並走する息の合いやすい時期" : "異なる運気の波を補い合いながら支え合える時期"}です。`;
+const kabStrength = `${kDiff === 0 ? "同じ誕生数同士のため、言葉にしなくても目的意識や美意識を瞬時に理解し合える共鳴力が強み。" : "異なる誕生数と柱の資質を持ち寄ることで、互いの死角を美しくカバーできるチームワークが強みです。"}`;
+const kabCaution = `パーソナルイヤーが異なる年は「攻めたい側」と「整えたい側」でタイミングのズレが生じやすいため、相手の今年の周期テーマを尊重するとすれ違いを防げます。`;
+const kabScenes = {
+love: `相手の誕生数が大切にする本質（${partnerAll.kabbalah.lifePathInfo.title}）を言葉で承認するほど、深い安心感と愛情が育ちます。`,
+work: `誕生数（使命）とバースデーナンバー（実務力）の役割分担を言語化すると、高い実行力を発揮できます。`
+};
 const kabAdvice = `相手の誕生数が大切にする価値観（${partnerAll.kabbalah.lifePathInfo.title}）を言葉で承認すると、信頼が一気に深まります。`;
+
+// 9. マヤ暦
 const mayaRels = getMayaRelation(selfAll.maya.kin, partnerAll.maya.kin);
-const mayaScore = mayaRels.length >= 2 ? 94 : mayaRels.length === 1 ? 87 : 76;
+const wsRels = getMayaRelation(
+((selfAll.maya.wavespell.num - 1) + 1),
+((partnerAll.maya.wavespell.num - 1) + 1)
+);
+const toneSum = selfAll.maya.tone.num + partnerAll.maya.tone.num;
+const isCompTone = toneSum === 14;
+const sameTone = selfAll.maya.tone.num === partnerAll.maya.tone.num;
+const sameWS = selfAll.maya.wavespell.name === partnerAll.maya.wavespell.name;
+const mayaScore = clampScore((mayaRels.length >= 2 ? 93 : mayaRels.length === 1 ? 87 : 77) + (isCompTone ? 5 : sameTone ? 3 : 0) + (sameWS ? 4 : 0));
+const mayaSub = {
+love: clampScore(mayaScore + (mayaRels.some(r => r.includes("類似") || r.includes("神秘") || r.includes("鏡")) ? 5 : 0)),
+work: clampScore(mayaScore + (isCompTone || mayaRels.some(r => r.includes("ガイド") || r.includes("反対")) ? 5 : 0)),
+talk: clampScore(mayaScore + (sameWS ? 5 : 0)),
+long: clampScore(mayaScore + (isCompTone ? 4 : 1))
+};
 const mayaPoints = [
 `KINペア：KIN ${selfAll.maya.kin}（${selfAll.maya.seal.name}・音${selfAll.maya.tone.num}）× KIN ${partnerAll.maya.kin}（${partnerAll.maya.seal.name}・音${partnerAll.maya.tone.num}）`,
-`ウェイブスペル（潜在意識）：${selfAll.maya.wavespell.name} × ${partnerAll.maya.wavespell.name}`,
-`関係性判定：${mayaRels.length > 0 ? mayaRels.join(" ／ ") : "特定の4関係に縛られない自由で軽やかなご縁"}`
+`関係性判定：${mayaRels.length > 0 ? mayaRels.join(" ／ ") : "特定の4関係に縛られない自由で軽やかなご縁"}`,
+`ウェイブスペル（潜在意識）：${selfAll.maya.wavespell.name} × ${partnerAll.maya.wavespell.name}${sameWS ? "（同じ潜在意識を共有する深い魂の仲間！）" : ""}`,
+`銀河の音の共鳴：音${selfAll.maya.tone.num} × 音${partnerAll.maya.tone.num}（合計${toneSum}：${isCompTone ? "補完の音［合計14］！互いの欠けを完璧に埋め合う最高の相乗ペア" : sameTone ? "同じ音同士で行動リズムや役割意識が一致しやすい" : "異なる音の役割を持ち寄って立体的に協力できる組み合わせ"}）`,
+`52年ライフサイクル比較：${selfName}さん「${selfAll.maya.lifecycle52.era.name}${selfAll.maya.lifecycle52.yearInEra}年目」× ${partnerName}さん「${partnerAll.maya.lifecycle52.era.name}${partnerAll.maya.lifecycle52.yearInEra}年目」`,
+`出生城＆黒KINバランス：${selfAll.maya.castle.name.split("（")[0]} × ${partnerAll.maya.castle.name.split("（")[0]}（黒KIN：${selfAll.maya.isBlackKin ? "あり" : "通常"} × ${partnerAll.maya.isBlackKin ? "あり" : "通常"}）`
 ];
 const mayaDetail = mayaRels.length > 0
-? `${mayaRels.join(" ／ ")}。${selfAll.maya.seal.name}と${partnerAll.maya.seal.name}の響き合いにより、出会うだけで互いに気づきとシンクロが起きやすい特別な縁です。`
-: `${selfAll.maya.seal.name}と${partnerAll.maya.seal.name}。特定の関係性に縛られない自由な縁だからこそ、互いの紋章の個性を尊重し合うほど伸びやかに協力できます。`;
+? `マヤ暦で【${mayaRels.join(" ／ ")}】が成立する特別な共鳴縁です。${selfAll.maya.seal.name}と${partnerAll.maya.seal.name}の響き合いに加え、${isCompTone ? "銀河の音が合計14の「補完関係」にあるため、二人で組むと驚くほどシンクロニシティが加速します。" : "互いのウェイブスペル（潜在意識）の喜びを分かち合うことで、自然体で運気が引き上がります。"}`
+: `${selfAll.maya.seal.name}と${partnerAll.maya.seal.name}の自由で伸びやかな組み合わせです。特定の関係性に縛られないぶん先入観がなく、${isCompTone ? "銀河の音の補完関係（合計14）を活かすことで抜群の協力体制が築けます。" : "互いの紋章の個性を尊重し合うほど軽やかにシンクロが増えていきます。"}`;
+const mayaStrength = `${isCompTone ? "銀河の音の補完関係（合計14）により、片方の弱点をもう片方が自然にカバーできる最強の相乗力が魅力です。" : "互いの太陽の紋章とウェイブスペルの長所を認め合うほど、思いがけない偶然の一致（シンクロ）が増えていきます。"}`;
+const mayaCaution = `${mayaRels.some(r => r.includes("反対")) ? "反対KINの要素があるため、価値観の違いに最初は驚くことがあります。相手を否定せず「新しい世界を見せてくれる先生」と捉えると器が一気に広がります。" : "52年サイクルの時代色が異なる場合は、拡大期と内省期のペースの違いを温かく見守り合うことが大切です。"}`;
+const mayaScenes = {
+love: `互いのウェイブスペル（${selfAll.maya.wavespell.name}・${partnerAll.maya.wavespell.name}）が喜ぶデートや体験を一緒に楽しむと愛情が深まります。`,
+work: `音${selfAll.maya.tone.num}（${selfAll.maya.tone.keyword}）と音${partnerAll.maya.tone.num}（${partnerAll.maya.tone.keyword}）の役割分担を活かすとプロジェクトが加速します。`
+};
 const mayaAdvice = `互いのウェイブスペル（${selfAll.maya.wavespell.name}・${partnerAll.maya.wavespell.name}）が喜ぶテーマを一緒に体験すると、シンクロニシティが増え関係が活性化します。`;
+
+// 10. 天源術（淘宮術）
 const tengenCompat = getTengenCompatibility(selfAll.tengen, partnerAll.tengen);
+const midRel = evaluateTengenPairRelation(selfAll.tengen.monthPalace.branchIdx, partnerAll.tengen.monthPalace.branchIdx);
+const dayRel = evaluateTengenPairRelation(selfAll.tengen.dayPalace.branchIdx, partnerAll.tengen.dayPalace.branchIdx);
+const sameRealm = selfAll.tengen.realmInfo.name === partnerAll.tengen.realmInfo.name;
+const samePolarity = selfAll.tengen.happin.polarity === partnerAll.tengen.happin.polarity;
+const tengenSub = {
+love: clampScore(tengenCompat.score + (dayRel.score >= 85 ? 5 : 0)),
+work: clampScore(tengenCompat.score + (midRel.score >= 85 ? 5 : 0)),
+talk: clampScore(tengenCompat.score + (sameRealm ? 4 : 2)),
+long: clampScore(tengenCompat.score + (!samePolarity ? 4 : 1))
+};
 const tengenPoints = [
-`大輪（本性）：${selfAll.tengen.yearPalace.kanji}（${selfAll.tengen.yearPalace.yomi}）× ${partnerAll.tengen.yearPalace.kanji}（${partnerAll.tengen.yearPalace.yomi}）`,
-`三界バランス：${selfAll.tengen.realmInfo.name} × ${partnerAll.tengen.realmInfo.name}`,
-`八品のリズム：${selfAll.tengen.happin.name} × ${partnerAll.tengen.happin.name}`
+`大輪（本性60%）同士の位相：${selfAll.tengen.yearPalace.kanji}（${selfAll.tengen.yearPalace.yomi}）× ${partnerAll.tengen.yearPalace.kanji}（${partnerAll.tengen.yearPalace.yomi}）`,
+`中輪（社会25%）の仕事相性：${selfAll.tengen.monthPalace.kanji} × ${partnerAll.tengen.monthPalace.kanji} — ${midRel.type}（${midRel.tone}）`,
+`小輪（素顔15%）の日常相性：${selfAll.tengen.dayPalace.kanji} × ${partnerAll.tengen.dayPalace.kanji} — ${dayRel.type}（${dayRel.tone}）`,
+`三界の相互補完：${selfAll.tengen.realmInfo.name} × ${partnerAll.tengen.realmInfo.name}（${sameRealm ? "同じ世界の価値観を共有し分かり合いやすい" : "異なる三界の視点を持ち寄り判断の死角を補える好補完"}）`,
+`四相×八品の陰陽リズム：${selfAll.tengen.shiso.name}・${selfAll.tengen.happin.name}（${selfAll.tengen.happin.polarity}）× ${partnerAll.tengen.shiso.name}・${partnerAll.tengen.happin.name}（${partnerAll.tengen.happin.polarity}）${!samePolarity ? " — 陽気と陰気が美しく調和" : ""}`
 ];
+const tengenStrength = `${!sameRealm ? "異なる三界（" + selfAll.tengen.realmInfo.name + "×" + partnerAll.tengen.realmInfo.name + "）の知恵を持ち寄れるため、理想・人情・現実のバランスが整う強いパートナーシップです。" : "同じ" + selfAll.tengen.realmInfo.name + "の価値観を共有しているため、大切な局面での判断基準がぶれにくい安心感があります。"}`;
+const tengenCaution = `淘宮術では「相手の気質の癖（${partnerAll.tengen.yearPalace.kanji}）を指摘したくなるときほど、自分の大輪（${selfAll.tengen.yearPalace.kanji}）の癖が顔を出している」と戒めます。まず自分の心を整えることが最大の予防策です。`;
+const tengenScenes = {
+love: `小輪（${selfAll.tengen.dayPalace.kanji} × ${partnerAll.tengen.dayPalace.kanji}）は「${dayRel.type}」。日常の素顔のやり取りに優しさと敬意を添えるほど温かな家庭が育ちます。`,
+work: `中輪（${selfAll.tengen.monthPalace.kanji} × ${partnerAll.tengen.monthPalace.kanji}）は「${midRel.type}」。互いの美徳が活きる実務領域を分担すると信頼と実績が伸びます。`
+};
 const tengenAdvice = `淘宮の教えに照らし、相手の気質の癖を直そうとする前に、まず自身の大輪「${selfAll.tengen.yearPalace.kanji}」の心の癖を整えることで、相手の良さが自然に引き出されます。`;
+
 const items = [
-{ id: "ziwei",    tradition: "紫微斗数",         score: ziweiScore,        badge: `${sMingP.ganzhi} × ${pMingP.ganzhi}`, detail: ziweiNote, points: ziweiPoints, advice: ziweiAdvice },
-{ id: "shichu",   tradition: "四柱推命",         score: shichuScore,       badge: `${sDay.label} × ${pDay.label}`, detail: shichuNotes.join("。") + "。", points: shichuPoints, advice: shichuAdvice },
-{ id: "sanmei",   tradition: "算命学",           score: sanmeiScore,       badge: `${sSM.yosen.center.name} × ${pSM.yosen.center.name}`, detail: sanmeiDetail, points: sanmeiPoints, advice: sanmeiAdvice },
-{ id: "vedic",    tradition: "インド占星術",     score: vedicScore,        badge: `月:${sV.moonG.sign.ja}×${pV.moonG.sign.ja}`, detail: vedicDetail, points: vedicPoints, advice: vedicAdvice },
-{ id: "suri",     tradition: "数理占術・九星",   score: suriScore,         badge: `${sSu.honmei.name} × ${pSu.honmei.name}`, detail: suriDetail, points: suriPoints, advice: suriAdvice },
-{ id: "mikkyo",   tradition: "密教占星術（宿曜）", score: sukuyo.score,    badge: `${sukuyo.type}（${sukuyo.distance}）`, detail: `${selfAll.mikkyo.mansion.name} × ${partnerAll.mikkyo.mansion.name}。${sukuyo.desc}`, points: mikkyoPoints, advice: mikkyoAdvice },
-{ id: "western",  tradition: "西洋占星術",       score: westScore,         badge: `太陽${sSun.sign.ja}×${pSun.sign.ja}`, detail: synNotes.join(" ／ "), points: westPoints, advice: westAdvice },
-{ id: "kabbalah", tradition: "カバラ数秘術",     score: kabScore,          badge: `誕生数 ${sLP} × ${pLP}`, detail: kabDetail, points: kabPoints, advice: kabAdvice },
-{ id: "maya",     tradition: "マヤ暦",           score: mayaScore,         badge: `KIN ${selfAll.maya.kin} × KIN ${partnerAll.maya.kin}`, detail: mayaDetail, points: mayaPoints, advice: mayaAdvice },
-{ id: "tengen",   tradition: "天源術（淘宮術）", score: tengenCompat.score, badge: tengenCompat.badge, detail: tengenCompat.detail, points: tengenPoints, advice: tengenAdvice }
+{ id: "ziwei",    tradition: "紫微斗数",         score: ziweiScore,        subScores: ziweiSub,  badge: `${sMingP.ganzhi} × ${pMingP.ganzhi}`, detail: ziweiNote, points: ziweiPoints, strength: ziweiStrength, caution: ziweiCaution, scenes: ziweiScenes, advice: ziweiAdvice },
+{ id: "shichu",   tradition: "四柱推命",         score: shichuScore,       subScores: shichuSub, badge: `${sDay.label} × ${pDay.label}`, detail: shichuNotes.join("。") + "。" + yongMatchText + "。", points: shichuPoints, strength: shichuStrength, caution: shichuCaution, scenes: shichuScenes, advice: shichuAdvice },
+{ id: "sanmei",   tradition: "算命学",           score: sanmeiScore,       subScores: sanmeiSub, badge: `${sSM.yosen.center.name} × ${pSM.yosen.center.name}`, detail: sanmeiDetail, points: sanmeiPoints, strength: sanmeiStrength, caution: sanmeiCaution, scenes: sanmeiScenes, advice: sanmeiAdvice },
+{ id: "vedic",    tradition: "インド占星術",     score: vedicScore,        subScores: vedicSub,  badge: `月:${sV.moonG.sign.ja}×${pV.moonG.sign.ja}`, detail: vedicDetail, points: vedicPoints, strength: vedicStrength, caution: vedicCaution, scenes: vedicScenes, advice: vedicAdvice },
+{ id: "suri",     tradition: "数理占術・九星",   score: suriScore,         subScores: suriSub,   badge: `${sSu.honmei.name} × ${pSu.honmei.name}`, detail: suriDetail, points: suriPoints, strength: suriStrength, caution: suriCaution, scenes: suriScenes, advice: suriAdvice },
+{ id: "mikkyo",   tradition: "密教占星術（宿曜）", score: sukuyo.score,    subScores: mikkyoSub, badge: `${sukuyo.type}（${sukuyo.distance}）`, detail: mikkyoDetail, points: mikkyoPoints, strength: mikkyoStrength, caution: mikkyoCaution, scenes: mikkyoScenes, advice: mikkyoAdvice },
+{ id: "western",  tradition: "西洋占星術",       score: westScore,         subScores: westSub,   badge: `太陽${sSun.sign.ja}×${pSun.sign.ja}`, detail: westDetail, points: westPoints, strength: westStrength, caution: westCaution, scenes: westScenes, advice: westAdvice },
+{ id: "kabbalah", tradition: "カバラ数秘術",     score: kabScore,          subScores: kabSub,    badge: `誕生数 ${sLP} × ${pLP}`, detail: kabDetail, points: kabPoints, strength: kabStrength, caution: kabCaution, scenes: kabScenes, advice: kabAdvice },
+{ id: "maya",     tradition: "マヤ暦",           score: mayaScore,         subScores: mayaSub,   badge: `KIN ${selfAll.maya.kin} × KIN ${partnerAll.maya.kin}`, detail: mayaDetail, points: mayaPoints, strength: mayaStrength, caution: mayaCaution, scenes: mayaScenes, advice: mayaAdvice },
+{ id: "tengen",   tradition: "天源術（淘宮術）", score: tengenCompat.score, subScores: tengenSub, badge: tengenCompat.badge, detail: tengenCompat.detail, points: tengenPoints, strength: tengenStrength, caution: tengenCaution, scenes: tengenScenes, advice: tengenAdvice }
 ];
 const byId = Object.fromEntries(items.map(it => [it.id, it]));
 const totalScore = Math.round(items.reduce((sum, it) => sum + it.score, 0) / items.length);
@@ -6217,7 +6455,7 @@ selfName,
 partnerName,
 items,
 byId,
-advice: `10大占術の総合相性スコアは ${totalScore}点 です。特に強い調和が表れているのは「${topTwo}」です。互いの安心感のポイント（月星座：${sMoon.sign.ja}と${pMoon.sign.ja}／天源三界：${selfAll.tengen.realmInfo.name}と${partnerAll.tengen.realmInfo.name}）を言葉で共有しておくと、長く穏やかで発展的な関係を育めます。各占術タブでもそれぞれの詳細相性をご確認いただけます。`
+advice: `10大占術の総合相性スコアは ${totalScore}点 です。特に強い調和が表れているのは「${topTwo}」です。互いの安心感のポイント（月星座：${sMoon.sign.ja}と${pMoon.sign.ja}／天源三界：${selfAll.tengen.realmInfo.name}と${partnerAll.tengen.realmInfo.name}）を言葉で共有しておくと、長く穏やかで発展的な関係を育めます。各占術タブでもそれぞれの詳細相性（4軸スコア・強み・注意点・シーン別ガイド）をご確認いただけます。`
 };
 }
 function generateConsultationReport(all, selectedThemes, questionText, partnerCompat = null) {
@@ -13631,17 +13869,25 @@ return `
         </div>
         <div class="text-2xl font-bold font-mono text-[var(--primary)]">${compat.totalScore}<span class="text-xs font-normal text-[var(--muted-foreground)]"> / 100点</span></div>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         ${compat.items.map(it => `
-<div class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--content)] space-y-1">
+<div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--content)] space-y-1.5">
 <div class="flex items-center justify-between gap-1 text-xs">
 <span class="font-bold text-[var(--foreground)]">${esc(it.tradition)}</span>
 <div class="flex items-center gap-1.5">
 <span class="font-mono font-bold text-[var(--primary)]">${it.score}点</span>
-${it.id ? `<button type="button" data-compat-jump="${esc(it.id)}" class="compat-jump-btn text-[10.5px] px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--primary)] font-semibold cursor-pointer">個別タブへ</button>` : ""}
+${it.id ? `<button type="button" data-compat-jump="${esc(it.id)}" class="compat-jump-btn text-[10.5px] px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--primary)] font-semibold cursor-pointer">個別詳細へ</button>` : ""}
 </div>
 </div>
 <div class="text-xs font-semibold text-[var(--muted-foreground)]">${esc(it.badge)}</div>
+${it.subScores ? `
+<div class="flex flex-wrap gap-1 text-[10.5px]">
+  <span class="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)]">恋 ${it.subScores.love}</span>
+  <span class="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)]">仕事 ${it.subScores.work}</span>
+  <span class="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)]">対話 ${it.subScores.talk}</span>
+  <span class="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)]">長期 ${it.subScores.long}</span>
+</div>
+` : ""}
 <div class="text-xs text-[var(--foreground)] leading-relaxed">${formatPlainRichHtml(it.detail)}</div>
 </div>
 `).join("")}
@@ -13656,14 +13902,20 @@ function renderTabCompatibilityCard(tabId) {
 const compat = state.compatibility;
 const item = compat && compat.byId ? compat.byId[tabId] : null;
 if (!item) return "";
+const subBars = item.subScores ? [
+{ label: "💕 恋愛・結婚", val: item.subScores.love, color: "var(--chart-4)" },
+{ label: "🤝 仕事・協力", val: item.subScores.work, color: "var(--chart-1)" },
+{ label: "💬 価値観・対話", val: item.subScores.talk, color: "var(--chart-2)" },
+{ label: "🌿 長期安定", val: item.subScores.long, color: "var(--success)" }
+] : [];
 return `
-    <section id="tab-compat-card" data-tab-compat="${esc(tabId)}" class="scroll-mt-20 mb-4 p-4 rounded-2xl border-2 bg-[var(--card)] space-y-2.5"
+    <section id="tab-compat-card" data-tab-compat="${esc(tabId)}" class="scroll-mt-20 mb-4 p-4 rounded-2xl border-2 bg-[var(--card)] space-y-3"
       style="border-color:color-mix(in srgb, var(--tab-accent, var(--primary)) 60%, var(--card-border)); box-shadow:0 6px 18px -10px color-mix(in srgb, var(--tab-accent, var(--primary)) 35%, transparent);">
       <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
         <div class="min-w-0">
           <div class="text-xs font-bold flex items-center gap-1.5" style="color:var(--tab-accent, var(--primary));">
             <span>💕</span>
-            <span>${esc(item.tradition)} 相性鑑定</span>
+            <span>${esc(item.tradition)} 詳細相性鑑定</span>
           </div>
           <div class="text-sm sm:text-base font-bold text-[var(--foreground)] mt-0.5">
             ${esc(state.input.name)} 様 × ${esc(state.partnerInput.name)} 様
@@ -13680,6 +13932,22 @@ return `
         </div>
       </div>
 
+      ${subBars.length ? `
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        ${subBars.map(sb => `
+          <div class="p-2 rounded-xl border border-[var(--border)] bg-[var(--content)] space-y-1">
+            <div class="flex items-center justify-between text-[11px] font-bold">
+              <span class="text-[var(--muted-foreground)]">${sb.label}</span>
+              <span class="font-mono text-[var(--foreground)]">${sb.val}点</span>
+            </div>
+            <div class="h-1.5 rounded-full overflow-hidden bg-[var(--card-border)]">
+              <div class="h-full rounded-full" style="width:${sb.val}%; background:${sb.color};"></div>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+      ` : ""}
+
       <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold"
         style="background:color-mix(in srgb, var(--tab-accent, var(--primary)) 13%, var(--content)); color:var(--foreground);">
         <span>組合わせ：${esc(item.badge)}</span>
@@ -13688,17 +13956,52 @@ return `
       <p class="text-xs sm:text-sm text-[var(--foreground)] leading-relaxed">${formatPlainRichHtml(item.detail)}</p>
 
       ${item.points && item.points.length ? `
-<ul class="space-y-1 text-xs text-[var(--foreground)] bg-[var(--content)] p-3 rounded-xl border border-[var(--border)]">
-${item.points.map(pt => `<li class="leading-relaxed">・${formatPlainRichHtml(pt)}</li>`).join("")}
-</ul>
-` : ""}
+      <div class="bg-[var(--content)] p-3 rounded-xl border border-[var(--border)] space-y-1.5">
+        <div class="text-[11px] font-bold text-[var(--muted-foreground)]">🔎 ${esc(item.tradition)}の詳細診断ポイント</div>
+        <ul class="space-y-1.5 text-xs text-[var(--foreground)]">
+          ${item.points.map(pt => `<li class="leading-relaxed">・${formatPlainRichHtml(pt)}</li>`).join("")}
+        </ul>
+      </div>
+      ` : ""}
+
+      ${(item.strength || item.caution) ? `
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+        ${item.strength ? `
+        <div class="p-2.5 rounded-xl border leading-relaxed"
+          style="background:color-mix(in srgb, var(--success) 7%, var(--card)); border-color:color-mix(in srgb, var(--success) 28%, var(--border));">
+          <div class="font-bold mb-0.5" style="color:var(--success);">✨ この二人の強み</div>
+          <div class="text-[var(--foreground)]">${formatPlainRichHtml(item.strength)}</div>
+        </div>
+        ` : ""}
+        ${item.caution ? `
+        <div class="p-2.5 rounded-xl border leading-relaxed"
+          style="background:color-mix(in srgb, var(--warning) 8%, var(--card)); border-color:color-mix(in srgb, var(--warning) 30%, var(--border));">
+          <div class="font-bold mb-0.5" style="color:var(--warning);">⚠️ すれ違い注意点・予防策</div>
+          <div class="text-[var(--foreground)]">${formatPlainRichHtml(item.caution)}</div>
+        </div>
+        ` : ""}
+      </div>
+      ` : ""}
+
+      ${item.scenes ? `
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+        <div class="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] leading-relaxed">
+          <div class="font-bold text-[var(--foreground)] mb-0.5">💑 恋愛・結婚シーン</div>
+          <div class="text-[var(--foreground)]">${formatPlainRichHtml(item.scenes.love)}</div>
+        </div>
+        <div class="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] leading-relaxed">
+          <div class="font-bold text-[var(--foreground)] mb-0.5">💼 仕事・協力シーン</div>
+          <div class="text-[var(--foreground)]">${formatPlainRichHtml(item.scenes.work)}</div>
+        </div>
+      </div>
+      ` : ""}
 
       ${item.advice ? `
-<div class="p-2.5 rounded-xl text-xs leading-relaxed border"
-style="background:color-mix(in srgb, var(--tab-accent, var(--primary)) 7%, var(--card)); border-color:color-mix(in srgb, var(--tab-accent, var(--primary)) 28%, var(--border));">
-<strong style="color:var(--tab-accent, var(--primary));">💡 ${esc(item.tradition)}からの相性アドバイス：</strong>${formatPlainRichHtml(item.advice)}
-</div>
-` : ""}
+      <div class="p-2.5 rounded-xl text-xs leading-relaxed border"
+        style="background:color-mix(in srgb, var(--tab-accent, var(--primary)) 7%, var(--card)); border-color:color-mix(in srgb, var(--tab-accent, var(--primary)) 28%, var(--border));">
+        <strong style="color:var(--tab-accent, var(--primary));">💡 ${esc(item.tradition)}からの相性アドバイス：</strong>${formatPlainRichHtml(item.advice)}
+      </div>
+      ` : ""}
     </section>
   `;
 }
