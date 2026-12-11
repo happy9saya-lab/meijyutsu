@@ -231,7 +231,7 @@
           <div id="hero-subject-pill" class="text-xs px-3 py-1.5 rounded-xl font-semibold flex items-center gap-1.5"
             style="background:color-mix(in srgb, var(--card) 82%, transparent); border:1px solid color-mix(in srgb, var(--primary) 26%, var(--border));">
             <span style="color:var(--primary);">✦</span>
-            <span id="hero-subject-text">見本 花子 様</span>
+            <span id="hero-subject-text">阿部 さやか 様</span>
           </div>
           <button type="button" id="btn-toggle-input-form" class="no-print app-btn-tinted px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer" style="--btn-tint:var(--primary);">
             ▲ 入力欄をたたむ
@@ -293,7 +293,7 @@
       <div id="sample-banner" class="px-3 py-2 rounded-xl text-xs flex items-center gap-2"
         style="background:color-mix(in srgb, var(--primary) 9%, var(--content)); border:1px solid color-mix(in srgb, var(--primary) 26%, var(--border)); color:var(--foreground);">
         <span class="shrink-0 font-bold" style="color:var(--primary);">✦</span>
-        <span>表示中は見本データ（<strong>見本 花子 様</strong>）です。お客様の情報を入力して「命盤を作る」を押すか、「個人データ」タブから選んでください。</span>
+        <span>表示中は見本データ（<strong>阿部 さやか 様</strong>）です。お客様の情報を入力して「命盤を作る」を押すか、「個人データ」タブから選んでください。</span>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -6025,40 +6025,124 @@ const summaryPlain = [
 return { cards, summaryPlain };
 }
 function computeCompatibility(selfAll, partnerAll, selfName, partnerName) {
-const sukuyo = getSukuyoCompatibility(selfAll.mikkyo.mansionIdx, partnerAll.mikkyo.mansionIdx);
+const elOrder = ["木", "火", "土", "金", "水"];
+const elRelation = (eA, eB) => {
+const i1 = elOrder.indexOf(eA), i2 = elOrder.indexOf(eB);
+if (i1 < 0 || i2 < 0) return { type: "調和", bonus: 4, desc: `${eA}と${eB}の穏やかな関係` };
+const d = (i2 - i1 + 5) % 5;
+if (d === 0) return { type: "比和", bonus: 7, desc: `同じ「${eA}」同士で価値観やペースが自然に一致しやすい関係` };
+if (d === 1) return { type: "相生（自分が相手を生かす）", bonus: 11, desc: `${eA}が${eB}を育てる相生で、${selfName}さんが${partnerName}さんを自然に支え伸ばせる好相性` };
+if (d === 4) return { type: "相生（相手が自分を生かす）", bonus: 11, desc: `${eB}が${eA}を育てる相生で、${partnerName}さんの存在が${selfName}さんの安心感と追い風になる好相性` };
+if (d === 2) return { type: "相剋（リード型）", bonus: 1, desc: `${eA}が${eB}を磨く相剋で、刺激と成長をもたらす一方、言い方の柔らかさが調和の鍵` };
+return { type: "相剋（学び型）", bonus: 1, desc: `${eB}が${eA}を鍛える相剋で、異なる視点から器が広がる一方、相手のペースを尊重する余白が大切` };
+};
+const sMingP = selfAll.ziwei.palaces[selfAll.ziwei.mingIdx];
+const pMingP = partnerAll.ziwei.palaces[partnerAll.ziwei.mingIdx];
+const sSpouseP = selfAll.ziwei.palaces[(selfAll.ziwei.mingIdx + 10) % 12];
+const pSpouseP = partnerAll.ziwei.palaces[(partnerAll.ziwei.mingIdx + 10) % 12];
+const sNatalLu = selfAll.ziwei.natalSihua?.[0];
+const pNatalLu = partnerAll.ziwei.natalSihua?.[0];
+const sMingMatchSpouse = sMingP.branchIdx === pSpouseP.branchIdx || pMingP.branchIdx === sSpouseP.branchIdx;
+const sMingSango = Math.abs(sMingP.branchIdx - pMingP.branchIdx) % 4 === 0;
+let ziweiScore = sMingP.branchIdx === pMingP.branchIdx ? 86 : sMingSango ? 88 : 80;
+if (sMingMatchSpouse) ziweiScore = Math.min(96, ziweiScore + 8);
+const ziweiPoints = [
+`命宮の響き合い：${selfName}さん「${sMingP.ganzhi}（${sMingP.mainStars.join("・") || "借星"}）」× ${partnerName}さん「${pMingP.ganzhi}（${pMingP.mainStars.join("・") || "借星"}）」${sMingSango ? "（三合の好調和）" : ""}`,
+`夫妻宮の縁：${selfName}さんの夫妻宮「${sSpouseP.ganzhi}（${sSpouseP.mainStars.join("・") || "借星"}）」／ ${partnerName}さんの夫妻宮「${pSpouseP.ganzhi}（${pSpouseP.mainStars.join("・") || "借星"}）」${sMingMatchSpouse ? " — 相手の命宮と夫妻宮が重なる強いご縁" : ""}`,
+`生年化禄の喜び：${selfName}さんは「${sNatalLu?.palaceName || "—"}」、${partnerName}さんは「${pNatalLu?.palaceName || "—"}」に福分が集まりやすい配置`
+];
+const ziweiNote = `${selfName}さんの命宮（${sMingP.ganzhi}・${sMingP.mainStars.join("・") || "借星"}）と${partnerName}さんの命宮（${pMingP.ganzhi}・${pMingP.mainStars.join("・") || "借星"}）の組み合わせです。${sMingMatchSpouse ? "互いの命宮と夫妻宮が重なり合う特別な縁を持ち、" : ""}互いの得意領域を認め合うことで信頼が深く育ちます。`;
+const ziweiAdvice = `相手の命宮主星が象徴する「誇りやこだわり」をまず肯定し、${selfName}さんの化禄宮（${sNatalLu?.palaceName || "—"}）にまつわる楽しみを共有すると愛と信頼が循環します。`;
 const sDay = selfAll.shichu.pillars[2].gz;
 const pDay = partnerAll.shichu.pillars[2].gz;
 const stemPair = Math.abs(sDay.stemIdx - pDay.stemIdx);
 const isKango = stemPair === 5;
-const elOrder = ["木", "火", "土", "金", "水"];
-const e1 = elOrder.indexOf(sDay.element);
-const e2 = elOrder.indexOf(pDay.element);
-const elDiff = (e2 - e1 + 5) % 5;
+const scElRel = elRelation(sDay.element, pDay.element);
 let shichuScore = 76;
-let shichuNotes = [];
+const shichuNotes = [];
 if (isKango) {
 shichuScore += 16;
 shichuNotes.push(`日干「${sDay.stem}×${pDay.stem}」が干合（強く惹かれ合い一体化しやすい最良の縁）`);
-} else if (elDiff === 1 || elDiff === 4) {
-shichuScore += 10;
-shichuNotes.push(`五行が相生（${sDay.element}と${pDay.element}が自然に支え合う関係）`);
-} else if (elDiff === 0) {
-shichuScore += 6;
-shichuNotes.push(`同じ五行（${sDay.element}同士で価値観やペースが似やすい）`);
 } else {
-shichuNotes.push(`五行が相剋（${sDay.element}と${pDay.element}で異なる視点から刺激を与え合う関係）`);
+shichuScore += scElRel.bonus;
+shichuNotes.push(`日干五行が${scElRel.type}（${scElRel.desc}）`);
 }
 const bDiff = Math.abs(sDay.branchIdx - pDay.branchIdx);
 const shigo = [[0,1],[2,11],[3,10],[4,9],[5,8],[6,7]].some(([a,b]) => (a===sDay.branchIdx&&b===pDay.branchIdx)||(a===pDay.branchIdx&&b===sDay.branchIdx));
-if (shigo) { shichuScore += 8; shichuNotes.push("日支が支合（生活リズムや居心地の良さが高まりやすい）"); }
-else if (bDiff === 6) { shichuScore -= 4; shichuNotes.push("日支が対冲（率直な対話と程よい距離感が調和の鍵）"); }
+const sanGo = bDiff === 4 || bDiff === 8;
+let branchNote = "日支は穏やかな中立配置で、無理なく自然な距離感を保ちやすい組み合わせ";
+if (shigo) { shichuScore += 8; branchNote = "日支が支合（生活リズムや居心地の良さが高まりやすい）"; }
+else if (sanGo) { shichuScore += 6; branchNote = "日支が三合半会（目標や価値観を共有すると大きく発展しやすい）"; }
+else if (bDiff === 6) { shichuScore -= 4; branchNote = "日支が対冲（率直な対話と程よい距離感が調和の鍵）"; }
+shichuNotes.push(branchNote);
 shichuScore = Math.min(98, Math.max(58, shichuScore));
-const sMingP = selfAll.ziwei.palaces[selfAll.ziwei.mingIdx];
-const pMingP = partnerAll.ziwei.palaces[partnerAll.ziwei.mingIdx];
-const sSpouseP = selfAll.ziwei.palaces[(selfAll.ziwei.mingIdx + 10) % 12]; // 夫妻宮
-const ziweiScore = sMingP.branchIdx === pMingP.branchIdx ? 86 :
-(Math.abs(sMingP.branchIdx - pMingP.branchIdx) % 4 === 0 ? 88 : 80);
-const ziweiNote = `${selfName}さんの命宮（${sMingP.ganzhi}・${sMingP.mainStars.join("・") || "借星"}）と${partnerName}さんの命宮（${pMingP.ganzhi}・${pMingP.mainStars.join("・") || "借星"}）の組み合わせです。${selfName}さんの夫妻宮は${sSpouseP.ganzhi}（${sSpouseP.mainStars.join("・") || "借星"}）にあり、互いの得意分野を認め合うことで信頼が深まります。`;
+const shichuPoints = [
+`日柱ペア：${selfName}さん「${sDay.label}（${sDay.element}）」× ${partnerName}さん「${pDay.label}（${pDay.element}）」`,
+`日干の結びつき：${isKango ? "干合（魂の引き合い）" : scElRel.type}`,
+`日支の生活相性：${branchNote}`
+];
+const shichuAdvice = `${selfName}さんの喜神「${selfAll.shichu.yongShen.join("・")}」と${partnerName}さんの日主「${pDay.element}」の関わりを意識し、${bDiff === 6 ? "結論を急がず一拍おいて話し合う習慣" : "日々の感謝を短い言葉で伝え合う習慣"}を持つと運気が安定します。`;
+const sSM = selfAll.sanmei, pSM = partnerAll.sanmei;
+const smElRel = elRelation(sSM.yosen.center.element, pSM.yosen.center.element);
+const sameTCS = sSM.tenchusatsu.name === pSM.tenchusatsu.name;
+const sAngles = (sSM.uchuPoints || []).map(u => Math.floor(u.angleDeg / 90));
+const pAngles = (pSM.uchuPoints || []).map(u => Math.floor(u.angleDeg / 90));
+const sharedQuads = [...new Set(sAngles.filter(q => pAngles.includes(q)))].length;
+let sanmeiScore = 76 + Math.round(smElRel.bonus * 0.8) + (sharedQuads >= 2 ? 7 : sharedQuads === 1 ? 4 : 0) + (sameTCS ? 4 : 2);
+if (isKango) sanmeiScore += 5;
+sanmeiScore = Math.min(97, Math.max(60, sanmeiScore));
+const sanmeiPoints = [
+`陽占主星：${selfName}さん「${sSM.yosen.center.name}（${sSM.yosen.center.element}）」× ${partnerName}さん「${pSM.yosen.center.name}（${pSM.yosen.center.element}）」— ${smElRel.type}`,
+`宇宙盤の行動領域：共通象限 ${sharedQuads}領域（${sharedQuads >= 2 ? "自然に行動圏や価値観が重なりやすく一緒に過ごしやすい" : sharedQuads === 1 ? "ほどよい共通点と個別の自由領域を両立できる" : "異なる行動圏を持つため視野を広げ合える"}）`,
+`天中殺の組合わせ：${sSM.tenchusatsu.name} × ${pSM.tenchusatsu.name}${sameTCS ? "（同じ天中殺同士で本質的な安心感を共有しやすい）" : "（運気の谷がずれるため、一方が揺れる時期にもう一方が支えになれる補完関係）"}`
+];
+const sanmeiDetail = `${selfName}さんの主星「${sSM.yosen.center.name}」と${partnerName}さんの主星「${pSM.yosen.center.name}」は${smElRel.type}の関係にあり、宇宙盤の行動領域は${sharedQuads}象限で重なります。${sameTCS ? "同じ天中殺を共有するため波長が合いやすく、" : "異なる天中殺同士で運気の波を補い合えるため、"}互いの「東（社会）」と「西（家庭）」の役割分担を明確にするほど安定します。`;
+const sanmeiAdvice = `家庭の星（西：${sSM.yosen.west.name} × ${pSM.yosen.west.name}）が求める居心地を尊重し、相手が休みたいペースに干渉しすぎないことが長く続く秘訣です。`;
+const sV = selfAll.vedic, pV = partnerAll.vedic;
+const moonDist = ((pV.moonG.signIdx - sV.moonG.signIdx) + 12) % 12 + 1; // 1..12
+const bhakootGood = [1, 3, 4, 5, 7, 9, 10, 11].includes(moonDist);
+const bhakootLabel = moonDist === 1 ? "同星座（1-1：深い共感）"
+: (moonDist === 5 || moonDist === 9) ? "トリコーナ（5-9：最良の精神調和）"
+: (moonDist === 7) ? "対向（7-7：強く補い合うパートナー軸）"
+: (moonDist === 3 || moonDist === 11) ? "発展軸（3-11：協力と願望成就）"
+: (moonDist === 4 || moonDist === 10) ? "基盤軸（4-10：家庭と仕事の安定）"
+: (moonDist === 6 || moonDist === 8) ? "シャダシュタカ（6-8：深い変容と学びの縁）"
+: "隣星座（2-12：価値観の違いを言葉で補う縁）";
+const nakDist = ((pV.moonG.nakshatra.idx - sV.moonG.nakshatra.idx) + 27) % 27;
+const taraNum = (nakDist % 9) + 1;
+const taraNames = ["ジャンマ（同質）", "サンパット（繁栄・吉）", "ヴィパット（試練）", "クシェーマ（安心・吉）", "プラティヤリ（調整）", "サーダカ（成就・大吉）", "ヴァダ（慎重）", "ミトラ（親友・吉）", "パラマミトラ（最良の友・大吉）"];
+const taraGood = [2, 4, 6, 8, 9].includes(taraNum);
+let vedicScore = 74 + (bhakootGood ? 10 : -2) + (taraGood ? 9 : 2) + (sV.lagnaSign.element === pV.lagnaSign.element ? 4 : 1);
+vedicScore = Math.min(97, Math.max(58, vedicScore));
+const vedicPoints = [
+`月のラーシ相性（バクート）：${sV.moonG.sign.ja} × ${pV.moonG.sign.ja} — ${bhakootLabel}`,
+`ナクシャトラ相性（ターラー・バラ）：${sV.moonG.nakshatra.name} × ${pV.moonG.nakshatra.name} — 「${taraNames[taraNum - 1]}」`,
+`ラグナと体質調和：${sV.lagnaSign.ja}（${sV.lagnaSign.dosha}）× ${pV.lagnaSign.ja}（${pV.lagnaSign.dosha}）`
+];
+const vedicDetail = `心の相性を示す恒星式の月星座は「${sV.moonG.sign.ja} × ${pV.moonG.sign.ja}」で${bhakootLabel}、月のナクシャトラ関係（ターラー・バラ）は「${taraNames[taraNum - 1]}」を示します。${bhakootGood && taraGood ? "精神的な安心感と実生活の協力が自然に噛み合いやすい良縁です。" : "互いの感受性の違いを丁寧に対話で補うことで、深い魂の成長と揺るぎない絆に変わります。"}`;
+const vedicAdvice = `お互いの月ナクシャトラの性質（${sV.moonG.nakshatra.name}／${pV.moonG.nakshatra.name}）を尊重し、食事・睡眠など生活リズム（ドーシャ）の心地よさを合わせると関係が穏やかに整います。`;
+const sSu = selfAll.suri, pSu = partnerAll.suri;
+const kyuseiRel = elRelation(sSu.honmei.el, pSu.honmei.el);
+const sN = sSu.threePillars?.soNissu?.num || sSu.honmei.num;
+const pN = pSu.threePillars?.soNissu?.num || pSu.honmei.num;
+const isKatoGokyoku = [[1,6],[2,7],[3,8],[4,9]].some(([a,b]) => (a===sN&&b===pN)||(a===pN&&b===sN));
+const sameSeries = sSu.threePillars?.soNissu?.series && sSu.threePillars.soNissu.series === pSu.threePillars?.soNissu?.series;
+let suriScore = 76 + kyuseiRel.bonus + (isKatoGokyoku ? 9 : sameSeries ? 5 : 2);
+suriScore = Math.min(97, Math.max(60, suriScore));
+const suriPoints = [
+`九星本命星：${sSu.honmei.name}（${sSu.honmei.el}）× ${pSu.honmei.name}（${pSu.honmei.el}）— ${kyuseiRel.type}`,
+`先天数（△総日数）：${sN}（${sSu.threePillars?.soNissu?.title || "—"}）× ${pN}（${pSu.threePillars?.soNissu?.title || "—"}）${isKatoGokyoku ? " — 河図合局（1-6/2-7/3-8/4-9）の強い補完縁" : sameSeries ? " — 同系列（" + sSu.threePillars.soNissu.series + "）で波長が一致" : ""}`,
+`九星月命星：${sSu.getsumei.name} × ${pSu.getsumei.name}（内面や家族間のペースに影響）`
+];
+const suriDetail = `九星気学の本命星は「${sSu.honmei.name} × ${pSu.honmei.name}」で${kyuseiRel.type}（${kyuseiRel.desc}）。数理三柱の先天数（△${sN} × △${pN}）では${isKatoGokyoku ? "河図合局が成立しており、互いの欠けを補い大きな成果を生む縁" : sameSeries ? "同じ数理系列に属するため直感的に通じ合いやすい縁" : "異なる数理の視点を持ち寄ることで視野が広がる縁"}です。`;
+const suriAdvice = `本命星の吉方位やラッキーカラーを共有するほか、大きな約束や契約は互いの月命星（${sSu.getsumei.name}・${pSu.getsumei.name}）が落ち着く時期に話し合うと円滑です。`;
+const sukuyo = getSukuyoCompatibility(selfAll.mikkyo.mansionIdx, partnerAll.mikkyo.mansionIdx);
+const mikkyoPoints = [
+`本命宿ペア：${selfAll.mikkyo.mansion.name}（${selfAll.mikkyo.mansion.group}）× ${partnerAll.mikkyo.mansion.name}（${partnerAll.mikkyo.mansion.group}）`,
+`三九の秘法：${sukuyo.type}（${sukuyo.distance}距離）— 古典宿曜で最も重視される縁の距離感`,
+`距離の活かし方：${sukuyo.distance === "近距離" ? "縁が濃くすぐ距離が縮まる反面、一人の時間も意識すると長続き" : sukuyo.distance === "中距離" ? "公私ともにバランスが良く、長く安定した協力関係を築きやすい" : "縁は穏やかながら、会うほどに新鮮な刺激と成長を得られる関係"}`
+];
+const mikkyoAdvice = `「${sukuyo.type}（${sukuyo.distance}）」の性質を前提に、相手に自分の常識を押しつけず「縁の役割」として受け止めると、宿曜の吉徳が最大限に開きます。`;
 const sSun = selfAll.western.planets[0], pSun = partnerAll.western.planets[0];
 const sMoon = selfAll.western.planets[1], pMoon = partnerAll.western.planets[1];
 const sVenus = selfAll.western.planets[3], pMars = partnerAll.western.planets[4];
@@ -6078,26 +6162,62 @@ checkSyn(sMoon, pMoon, "月同士");
 checkSyn(sVenus, pMars, "自分の金星×相手の火星");
 if (synNotes.length === 0) synNotes.push(`太陽（${sSun.sign.ja}×${pSun.sign.ja}）・月（${sMoon.sign.ja}×${pMoon.sign.ja}）の穏やかな組み合わせで、相手のペースを尊重するほど心地よい関係になります。`);
 westScore = Math.min(98, Math.max(60, westScore));
-const tengenCompat = getTengenCompatibility(selfAll.tengen, partnerAll.tengen);
+const westPoints = [
+`太陽×月（人生と安心感）：${selfName}さん 太陽${sSun.sign.ja}・月${sMoon.sign.ja} ／ ${partnerName}さん 太陽${pSun.sign.ja}・月${pMoon.sign.ja}`,
+`愛情と情熱（金星×火星）：${selfName}さん 金星${sVenus.sign.ja} × ${partnerName}さん 火星${pMars.sign.ja}`,
+`主要シナストリー：${synNotes.slice(0, 2).join(" ／ ")}`
+];
+const westAdvice = `普段の安心感を司る月星座（${sMoon.sign.ja} × ${pMoon.sign.ja}）の心地よさを言葉で共有し、すれ違いが起きたときは「感情」と「事実」を分けて話すと調和が戻ります。`;
+const sLP = selfAll.kabbalah.lifePath, pLP = partnerAll.kabbalah.lifePath;
+const kDiff = Math.abs(sLP - pLP);
+const kabScore = kDiff === 0 ? 86 : ([1, 2, 3].includes(kDiff % 9) ? 84 : 78);
+const kabPoints = [
+`誕生数（ライフパス）：${sLP}（${selfAll.kabbalah.lifePathInfo.title}）× ${pLP}（${partnerAll.kabbalah.lifePathInfo.title}）`,
+`今年の運気サイクル：パーソナルイヤー ${selfAll.kabbalah.personalYear} × ${partnerAll.kabbalah.personalYear}`,
+`役割分担の鍵：${kDiff === 0 ? "同じ使命数同士で理解が速い反面、譲り合いのルール作りが鍵" : "異なる数字の資質を持ち寄ることで互いの死角を補える好ペア"}`
+];
+const kabDetail = `「${selfAll.kabbalah.lifePathInfo.title}（${sLP}）」と「${partnerAll.kabbalah.lifePathInfo.title}（${pLP}）」の組み合わせ。今年のパーソナルイヤーは「${selfAll.kabbalah.personalYear} × ${partnerAll.kabbalah.personalYear}」にあり、役割分担を言語化すると抜群のチームワークになります。`;
+const kabAdvice = `相手の誕生数が大切にする価値観（${partnerAll.kabbalah.lifePathInfo.title}）を言葉で承認すると、信頼が一気に深まります。`;
 const mayaRels = getMayaRelation(selfAll.maya.kin, partnerAll.maya.kin);
 const mayaScore = mayaRels.length >= 2 ? 94 : mayaRels.length === 1 ? 87 : 76;
-const kDiff = Math.abs(selfAll.kabbalah.lifePath - partnerAll.kabbalah.lifePath);
-const kabScore = kDiff === 0 ? 85 : ([1, 2, 3].includes(kDiff % 9) ? 84 : 78);
-const totalScore = Math.round((sukuyo.score + shichuScore + ziweiScore + westScore + tengenCompat.score + mayaScore + kabScore) / 7);
+const mayaPoints = [
+`KINペア：KIN ${selfAll.maya.kin}（${selfAll.maya.seal.name}・音${selfAll.maya.tone.num}）× KIN ${partnerAll.maya.kin}（${partnerAll.maya.seal.name}・音${partnerAll.maya.tone.num}）`,
+`ウェイブスペル（潜在意識）：${selfAll.maya.wavespell.name} × ${partnerAll.maya.wavespell.name}`,
+`関係性判定：${mayaRels.length > 0 ? mayaRels.join(" ／ ") : "特定の4関係に縛られない自由で軽やかなご縁"}`
+];
+const mayaDetail = mayaRels.length > 0
+? `${mayaRels.join(" ／ ")}。${selfAll.maya.seal.name}と${partnerAll.maya.seal.name}の響き合いにより、出会うだけで互いに気づきとシンクロが起きやすい特別な縁です。`
+: `${selfAll.maya.seal.name}と${partnerAll.maya.seal.name}。特定の関係性に縛られない自由な縁だからこそ、互いの紋章の個性を尊重し合うほど伸びやかに協力できます。`;
+const mayaAdvice = `互いのウェイブスペル（${selfAll.maya.wavespell.name}・${partnerAll.maya.wavespell.name}）が喜ぶテーマを一緒に体験すると、シンクロニシティが増え関係が活性化します。`;
+const tengenCompat = getTengenCompatibility(selfAll.tengen, partnerAll.tengen);
+const tengenPoints = [
+`大輪（本性）：${selfAll.tengen.yearPalace.kanji}（${selfAll.tengen.yearPalace.yomi}）× ${partnerAll.tengen.yearPalace.kanji}（${partnerAll.tengen.yearPalace.yomi}）`,
+`三界バランス：${selfAll.tengen.realmInfo.name} × ${partnerAll.tengen.realmInfo.name}`,
+`八品のリズム：${selfAll.tengen.happin.name} × ${partnerAll.tengen.happin.name}`
+];
+const tengenAdvice = `淘宮の教えに照らし、相手の気質の癖を直そうとする前に、まず自身の大輪「${selfAll.tengen.yearPalace.kanji}」の心の癖を整えることで、相手の良さが自然に引き出されます。`;
+const items = [
+{ id: "ziwei",    tradition: "紫微斗数",         score: ziweiScore,        badge: `${sMingP.ganzhi} × ${pMingP.ganzhi}`, detail: ziweiNote, points: ziweiPoints, advice: ziweiAdvice },
+{ id: "shichu",   tradition: "四柱推命",         score: shichuScore,       badge: `${sDay.label} × ${pDay.label}`, detail: shichuNotes.join("。") + "。", points: shichuPoints, advice: shichuAdvice },
+{ id: "sanmei",   tradition: "算命学",           score: sanmeiScore,       badge: `${sSM.yosen.center.name} × ${pSM.yosen.center.name}`, detail: sanmeiDetail, points: sanmeiPoints, advice: sanmeiAdvice },
+{ id: "vedic",    tradition: "インド占星術",     score: vedicScore,        badge: `月:${sV.moonG.sign.ja}×${pV.moonG.sign.ja}`, detail: vedicDetail, points: vedicPoints, advice: vedicAdvice },
+{ id: "suri",     tradition: "数理占術・九星",   score: suriScore,         badge: `${sSu.honmei.name} × ${pSu.honmei.name}`, detail: suriDetail, points: suriPoints, advice: suriAdvice },
+{ id: "mikkyo",   tradition: "密教占星術（宿曜）", score: sukuyo.score,    badge: `${sukuyo.type}（${sukuyo.distance}）`, detail: `${selfAll.mikkyo.mansion.name} × ${partnerAll.mikkyo.mansion.name}。${sukuyo.desc}`, points: mikkyoPoints, advice: mikkyoAdvice },
+{ id: "western",  tradition: "西洋占星術",       score: westScore,         badge: `太陽${sSun.sign.ja}×${pSun.sign.ja}`, detail: synNotes.join(" ／ "), points: westPoints, advice: westAdvice },
+{ id: "kabbalah", tradition: "カバラ数秘術",     score: kabScore,          badge: `誕生数 ${sLP} × ${pLP}`, detail: kabDetail, points: kabPoints, advice: kabAdvice },
+{ id: "maya",     tradition: "マヤ暦",           score: mayaScore,         badge: `KIN ${selfAll.maya.kin} × KIN ${partnerAll.maya.kin}`, detail: mayaDetail, points: mayaPoints, advice: mayaAdvice },
+{ id: "tengen",   tradition: "天源術（淘宮術）", score: tengenCompat.score, badge: tengenCompat.badge, detail: tengenCompat.detail, points: tengenPoints, advice: tengenAdvice }
+];
+const byId = Object.fromEntries(items.map(it => [it.id, it]));
+const totalScore = Math.round(items.reduce((sum, it) => sum + it.score, 0) / items.length);
+const topTwo = [...items].sort((a, b) => b.score - a.score).slice(0, 2).map(it => it.tradition).join("・");
 return {
 totalScore,
-items: [
-{ tradition: "密教占星術（宿曜）", score: sukuyo.score, badge: `${sukuyo.type}（${sukuyo.distance}）`, detail: `${selfAll.mikkyo.mansion.name} × ${partnerAll.mikkyo.mansion.name}。${sukuyo.desc}` },
-{ tradition: "四柱推命", score: shichuScore, badge: `${sDay.label} × ${pDay.label}`, detail: shichuNotes.join("。") + "。" },
-{ tradition: "紫微斗数", score: ziweiScore, badge: `${sMingP.ganzhi} × ${pMingP.ganzhi}`, detail: ziweiNote },
-{ tradition: "西洋占星術", score: westScore, badge: `太陽${sSun.sign.ja}×${pSun.sign.ja}`, detail: synNotes.join(" ／ ") },
-{ tradition: "天源術（淘宮術）", score: tengenCompat.score, badge: tengenCompat.badge, detail: tengenCompat.detail },
-{ tradition: "マヤ暦", score: mayaScore, badge: `KIN ${selfAll.maya.kin} × KIN ${partnerAll.maya.kin}`, detail: mayaRels.length > 0 ? mayaRels.join(" ／ ") : `${selfAll.maya.seal.name}と${partnerAll.maya.seal.name}。互いの紋章の個性を活かし合う自由な関係です。` },
-{ tradition: "カバラ数秘術", score: kabScore, badge: `誕生数 ${selfAll.kabbalah.lifePath} × ${partnerAll.kabbalah.lifePath}`, detail: `「${selfAll.kabbalah.lifePathInfo.title}」と「${partnerAll.kabbalah.lifePathInfo.title}」の組み合わせ。役割分担を言語化すると抜群のチームワークになります。` }
-],
-advice: `総合相性スコアは ${totalScore}点 です。特に強みが出やすいのは「${[
-      { n: "宿曜", s: sukuyo.score }, { n: "四柱推命", s: shichuScore }, { n: "西洋占星術", s: westScore }, { n: "天源術", s: tengenCompat.score }, { n: "マヤ暦", s: mayaScore }
-    ].sort((a, b) => b.s - a.s)[0].n}」の調和です。互いのペースや安心感のポイント（月星座：${sMoon.sign.ja}と${pMoon.sign.ja}／天源三界：${selfAll.tengen.realmInfo.name}と${partnerAll.tengen.realmInfo.name}）を言葉で共有しておくと、長く穏やかで発展的な関係を育めます。`
+selfName,
+partnerName,
+items,
+byId,
+advice: `10大占術の総合相性スコアは ${totalScore}点 です。特に強い調和が表れているのは「${topTwo}」です。互いの安心感のポイント（月星座：${sMoon.sign.ja}と${pMoon.sign.ja}／天源三界：${selfAll.tengen.realmInfo.name}と${partnerAll.tengen.realmInfo.name}）を言葉で共有しておくと、長く穏やかで発展的な関係を育めます。各占術タブでもそれぞれの詳細相性をご確認いただけます。`
 };
 }
 function generateConsultationReport(all, selectedThemes, questionText, partnerCompat = null) {
@@ -7211,6 +7331,8 @@ memo: `命宮=${mingP.ganzhi} / 遷移宮=${travelP.ganzhi} / 命主=${z.mingZhu
 },
 {
 num: 5,
+specialty: true,
+specialtyTag: "紫微斗数の得意分野",
 title: "文昌文曲左輔右弼からみる生まれ持ったカルマ",
 plain:
 `欽天四化では、文昌・文曲・左輔・右弼の四星（昌曲左右）を「人との深い因縁・前世から持ち越した約束やカルマ（宿題）」を映し出す重要な男女星として重視します。あなたの命盤における四星の配置は次の通りです。\n` +
@@ -7225,6 +7347,8 @@ memo: karmaStarPositions.map(k => `${k.star}@${k.palace?.name || "—"}(${k.pala
 },
 {
 num: 6,
+specialty: true,
+specialtyTag: "紫微斗数の得意分野",
 title: "生まれ持ったカルマの解消方法",
 plain:
 `文昌・文曲・左輔・右弼と生年化忌（${z.natalSihua[3].star}→${z.natalSihua[3].palaceName}）が示すカルマを健やかに解消し、人生の追い風へ変えていくための具体的な実践指針をお伝えします。\n` +
@@ -7237,6 +7361,8 @@ memo: `解消軸：生年化忌=${z.natalSihua[3].star}@${z.natalSihua[3].palace
 },
 {
 num: 7,
+specialty: true,
+specialtyTag: "紫微斗数の得意分野",
 title: "自化と串聯が意味することと対策",
 plain:
 `欽天四化では生年四化を「体（先天の存在）」、自化を「用（後天の変化）」とし、離心力（自力・流出）・向心力（他力・集結）・串聯（複数宮の同種自化が連なる共業）の三位一体で判定します。なお一宮に2生年四化が並ぶ「並聯」と宮を貫く「串聯」は明確に区別します。\n` +
@@ -7564,12 +7690,66 @@ memo: `${ty}〜${ty + 4}年 四柱年運恋愛推移`
 },
 {
 num: 17,
+specialty: true,
+specialtyTag: "四柱推命の得意分野",
+title: "大運10年サイクルと人生の転機マップ",
+plain: (() => {
+const curIdx = Math.max(0, s.daYun.findIndex(d => d.ageFrom === s.activeDaYun.ageFrom));
+const nextDaYun = s.daYun[curIdx + 1];
+const goodDaYuns = s.daYun.filter(d => s.yongShen.includes(d.gz.element)).slice(0, 3);
+return `四柱推命が最も得意とするのが「10年ごとの大運」による長期人生設計です。あなたの立運は「${s.startAge}歳（${s.isForward ? "順行" : "逆行"}）」です。\n` +
+`・【現在の大運（${s.activeDaYun.ageFrom}〜${s.activeDaYun.ageTo}歳）】「${s.activeDaYun.gz.label}（${s.activeDaYun.stemTenGod}・${s.activeDaYun.twelveStage}）」${s.dayunInteraction ? ` — ${s.dayunInteraction}` : ""}\n` +
+(nextDaYun ? `・【次の大運（${nextDaYun.ageFrom}〜${nextDaYun.ageTo}歳）】「${nextDaYun.gz.label}（${nextDaYun.stemTenGod}・${nextDaYun.twelveStage}）」へステージが切り替わります。\n` : "") +
+`・【喜神が巡る追い風の大運期】${goodDaYuns.length ? goodDaYuns.map(d => `${d.ageFrom}〜${d.ageTo}歳（${d.gz.label}・${d.stemTenGod}）`).join(" ／ ") : "どの大運でも実務と信用を積むことで安定成長する配置"}。大きな決断や独立・資産形成は、大運の切り替わり前後（接木運）を意識して計画すると流れに乗れます。`;
+})(),
+memo: `立運=${s.startAge}歳(${s.isForward ? "順行" : "逆行"}) ｜ 現大運=${s.activeDaYun.gz.label}(${s.activeDaYun.ageFrom}-${s.activeDaYun.ageTo}歳)`
+},
+{
+num: 18,
+specialty: true,
+specialtyTag: "四柱推命の得意分野",
+title: "用神・喜神の実践開運処方（五行バランス調整）",
+plain: (() => {
+const EL_GUIDE = {
+"木": "色：緑・青緑／方位：東／開運行動：朝の散歩・観葉植物・新しい学びや企画の立ち上げ",
+"火": "色：赤・オレンジ・暖色／方位：南／開運行動：情報発信・表現活動・温かい食事と太陽光を浴びる習慣",
+"土": "色：黄・ベージュ・アースカラー／方位：中央・南西・北東／開運行動：生活リズムの整備・不動産や居心地の良い住まいづくり",
+"金": "色：白・ゴールド・シルバー／方位：西／開運行動：断捨離・仕組み化・数字と品質にこだわる専門実務",
+"水": "色：黒・ネイビー・深い青／方位：北／開運行動：水辺での休息・良質な睡眠・深いリサーチと人脈の循環"
+};
+const yongText = s.yongShen.map(el => `・【喜神「${el}」を取り入れる】${EL_GUIDE[el]}`).join("\n");
+return `四柱推命の真骨頂は、命式の強弱（【${s.strengthLabel}】・生助${s.supportScore} vs 洩耗${s.drainScore}）から導く「喜神・用神」による具体的な環境処方です。\n` +
+`${yongText}\n` +
+`一方、忌神目安「${s.jiShen.join("・")}」が過剰になりやすい場面では、無理に背伸びせず「${s.yongShen[0]}」の要素を日常の装い・仕事道具・休息法に添えることで運気の偏りが整います。`;
+})(),
+memo: `強弱=${s.strengthLabel} ｜ 喜神=${s.yongShen.join("・")} ｜ 忌神=${s.jiShen.join("・")}`
+},
+{
+num: 19,
+specialty: true,
+specialtyTag: "四柱推命の得意分野",
+title: "納音（なっちん）・神殺・今年の月運リズム活用",
+plain: (() => {
+const nachinStr = (s.pillarNachin || []).map(p => `${p.label}「${p.gz}」＝${p.nachin}`).join(" ／ ");
+const shenshaStr = (s.shenshaList || []).length
+? s.shenshaList.map(st => `・【${st.name}（${st.tone}）】${st.desc}`).join("\n")
+: "・突出した特殊神殺に左右されず、四柱八字と通変星の正統な実力が素直に活きる端正な命式です。";
+const goodMonths = (s.monthlyLuck || []).filter(m => m.tag === "干合" || m.tag === "喜神").map(m => `${m.monthLabel}(${m.tag})`);
+const cautionMonths = (s.monthlyLuck || []).filter(m => m.tag === "日支冲").map(m => m.monthLabel);
+return `・【四柱の納音（象徴的気質）】${nachinStr}\n` +
+`・【命式に宿る主要神殺】\n${shenshaStr}\n` +
+`・【${ty}年の月運ハイライト】追い風が吹きやすい月：${goodMonths.length ? goodMonths.join("・") : "年間を通じて穏やかに積み上げ可能"} ／ 変化や見直しを意識したい月：${cautionMonths.length ? cautionMonths.join("・") : "大きな波乱月なし"}。`;
+})(),
+memo: `神殺=${(s.shenshaList || []).map(x => x.name).join("・") || "標準"} ｜ 納音算出済み`
+},
+{
+num: 20,
 title: "その他の特筆すべき事項",
 plain: s.reportSections[3].plain,
 memo: s.reportSections[3].memo
 },
 {
-num: 18,
+num: 21,
 title: "その他の補足事項",
 plain: `四柱推命の年柱・月柱は二十四節気（立春・各月の節入り時刻）を厳密基準として算出しています。${inp.timeUnknown ? "現在「時刻不明」設定のため年・月・日の三柱で五行・強弱を判定しています。出生時刻が判明すると時柱（晩年運・子ども運・詳細バランス）まで精密に反映されます。" : "時柱まで含めた四柱八字で精密に算出しています。"}毎年2月4日頃の立春を境に年運が切り替わるため、節分前後に次年度の計画を立てるのがおすすめです。`,
 memo: `立春基準年=${fp.baziYear}年 ｜ 月節=${fp.activeTerm.name}`
@@ -7628,8 +7808,41 @@ const sections = [
 { num: 14, title: "今年の金運", plain: `${ty}年（${sm.annualStar.name}）は、${["禄存星", "司禄星"].includes(sm.annualStar.name) ? "引力本能の財の星が巡るため、信用と人脈から収入・資産が広がりやすい好機です。" : "自分の専門スキルや丁寧な仕事ぶりを積み上げるほど堅実に財が安定する年です。"}${sm.isTenchusatsuYear ? "天中殺年は高額契約や投機を避け、堅実な守りを徹底してください。" : ""}`, memo: `年運=${sm.annualGZ.label} / 天中殺=${sm.isTenchusatsuYear ? "該当" : "非該当"}` },
 { num: 15, title: "今年の恋愛運・結婚運", plain: fiveYrLove[0], memo: `${ty}年恋愛年運` },
 { num: 16, title: "直近5年間ごとの恋愛運・結婚運", plain: `${ty}年〜${ty + 4}年の各年に巡る十大主星・十二大従星・天中殺・位相法から5年間の恋愛運・結婚運を鑑定しました。\n\n` + fiveYrLove.join("\n\n"), memo: `${ty}〜${ty + 4}年 算命学年運推移` },
-{ num: 17, title: "その他の特筆すべき事項", plain: sm.reportSections[3].plain + (sm.isoho.length ? `\n・【命式内の位相法】${sm.isoho.join(" ／ ")}` : ""), memo: sm.reportSections[3].memo },
-{ num: 18, title: "その他の補足事項", plain: `算命学は立春基準の陰占（年・月・日干支）から陽占・十二大従星・天中殺・宇宙盤を算出しています。毎年2月4日頃の立春に年運が切り替わるため、節目を意識して行動計画を整えると流れに乗りやすくなります。`, memo: `陰占=${sm.insen.year.label}/${sm.insen.month.label}/${sm.insen.day.label}` }
+{
+num: 17,
+specialty: true,
+specialtyTag: "算命学の得意分野",
+title: "宇宙盤（行動領域）と対人距離・環境適性",
+plain: `算命学独自の「宇宙盤」は、年・月・日干支を結ぶ三角形からあなたの行動範囲と人間関係の距離感を可視化します。\n・【行動領域データ】領域比：${sm.areaPct}% ／ またがる象限数：${sm.quadrantCount}象限\n・【適性診断】${sm.areaComment}\n${sm.quadrantCount >= 3 ? "多様な領域を横断できるため、異業種をつなぐ役割や幅広い人脈づくりで本領を発揮します。一箇所に閉じ込められない自由度が幸福の条件です。" : sm.quadrantCount === 2 ? "専門性と社交性のバランスが良く、信頼できる少人数チームから徐々に輪を広げる環境で安定して力を伸ばせます。" : "一点集中のプロフェッショナル型のため、少人数で深く極められる環境や、自分のペースが守られる専門職で圧倒的な成果を上げます。"}`,
+memo: `宇宙盤=${sm.areaPct}% / ${sm.quadrantCount}象限`
+},
+{
+num: 18,
+specialty: true,
+specialtyTag: "算命学の得意分野",
+title: "十二大従星エネルギー曲線（初年・中年・晩年の人生設計）",
+plain: (() => {
+const curveType = y.late.pts > y.early.pts + 2
+? "年齢を重ねるほど運気と実力が花開く【大器晩成型】です。若い頃の試行錯誤はすべて後半戦の糧になるため、焦らず長期戦で信用を積むのが王道です。"
+: y.early.pts > y.late.pts + 2
+? "前半戦の勢いと吸収力が光る【若年飛躍・成熟還元型】です。早めに土台や専門性を確立し、後半は指導・プロデュース・ゆとりある暮らしへ移行すると美しく実ります。"
+: y.middle.pts >= y.early.pts && y.middle.pts >= y.late.pts
+? "壮年〜中年期に最大のピークが来る【中盤全盛型】です。30〜50代にかけて責任ある役割や挑戦を引き受けることで人生の柱が大きく育ちます。"
+: "生涯を通じて波が穏やかで安定した【持続バランス型】です。無理なく続けられる仕組みと習慣を整えるほど着実に豊かさが積み上がります。";
+return `算命学の十二大従星は、人生の3ステージのエネルギー量を数値（1〜12点）で精密に映し出します。\n・【初年運（〜20代後半）】${y.early.name}（${y.early.pts}点）\n・【中年運（30〜50代）】${y.middle.name}（${y.middle.pts}点）\n・【晩年運（60代〜）】${y.late.name}（${y.late.pts}点）\n・【合計エネルギー：${y.totalEnergy}点】${curveType}`;
+})(),
+memo: `初年${y.early.pts}点→中年${y.middle.pts}点→晩年${y.late.pts}点(計${y.totalEnergy}点)`
+},
+{
+num: 19,
+specialty: true,
+specialtyTag: "算命学の得意分野",
+title: "天中殺の活かし方と四季運バイオリズム",
+plain: `算命学の代名詞である「天中殺」は、天の枠が外れて学びと精神性が飛躍する特別な時間です。\n・【あなたの天中殺】${sm.tenchusatsu.name}（${sm.tenchusatsu.desc}）\n・【宿命天中殺】${sm.shukumeiTenchusatsu.length ? sm.shukumeiTenchusatsu.join("・") + "（常識の枠にとらわれず独自路線を切り開くほど開運する特別な宿命）" : "該当なし（王道の積み上げと順序を大切にするほど着実に報われる宿命）"}\n・【${ty}年の四季運ポジション】「${sm.annualSeason.name}」— ${sm.annualSeason.desc}${sm.isTenchusatsuYear ? "\n※今年は天中殺年にあたるため、攻めの拡大より『学び・奉仕・足元の整理』を優先するほど翌年以降に大きな飛躍が訪れます。" : ""}`,
+memo: `天中殺=${sm.tenchusatsu.name} / 四季運=${sm.annualSeason.name}`
+},
+{ num: 20, title: "その他の特筆すべき事項", plain: sm.reportSections[3].plain + (sm.isoho.length ? `\n・【命式内の位相法】${sm.isoho.join(" ／ ")}` : ""), memo: sm.reportSections[3].memo },
+{ num: 21, title: "その他の補足事項", plain: `算命学は立春基準の陰占（年・月・日干支）から陽占・十二大従星・天中殺・宇宙盤を算出しています。毎年2月4日頃の立春に年運が切り替わるため、節目を意識して行動計画を整えると流れに乗りやすくなります。`, memo: `陰占=${sm.insen.year.label}/${sm.insen.month.label}/${sm.insen.day.label}` }
 ];
 return { sections, charCount: countChars(sections) };
 }
@@ -7684,8 +7897,48 @@ const sections = [
 { num: 14, title: "今年の金運", plain: `${ty}年（${v.activeMaha.lord}−${v.activeAntar.lord}期）は、${["木星", "金星", h2Sign.ruler, h11Sign.ruler].includes(v.activeAntar.lord) ? "財と繁栄に関わる惑星期が巡るため、収益拡大や資産形成に前向きに取り組める好機です。" : "土星（第" + satG.house + "室）の堅実さを見習い、長期的な信用と仕組みへの投資を優先すると財が守られます。"}`, memo: `財支配星=${h2Sign.ruler}/${h11Sign.ruler} vs 中周期=${v.activeAntar.lord}` },
 { num: 15, title: "今年の恋愛運・結婚運", plain: fiveYrLove[0], memo: `${ty}年周期恋愛軸` },
 { num: 16, title: "直近5年間ごとの恋愛運・結婚運", plain: `${ty}年〜${ty + 4}年の百二十年周期法（マハーダシャー＆アンタルダシャー）から5年間の恋愛・結婚運を1年ごとに鑑定しました。\n\n` + fiveYrLove.join("\n\n"), memo: `${ty}〜${ty + 4}年 ダシャー恋愛推移` },
-{ num: 17, title: "その他の特筆すべき事項", plain: `・【検出ヨーガ】${v.yogas.map(y => `${y.name}：${y.desc}`).join("\n")}\n・【強い品位の惑星】${v.grahas.filter(g => g.dignity === "高揚" || g.dignity === "自室").map(g => `${g.ja}（${g.sign.ja}・${g.dignity}）`).join("、") || "各惑星が均衡よく作用する配置"}${v.combustGrahas?.length ? `\n・【燃焼（アスタンガタ）】${v.combustGrahas.map(g => g.ja).join("・")}が太陽に近く燃焼状態。内面での熟考を丁寧に行うほど実力が磨かれます。` : ""}`, memo: `ラヒリ歳差=${v.ayanamsa.toFixed(3)}°` },
-{ num: 18, title: "その他の補足事項", plain: `インド占星術は恒星式（ラヒリ歳差補正 ${v.ayanamsa.toFixed(2)}°）およびホールサイン方式で算出しています。九分割図（D9）は約13分、十分割図（D10）は約12分の時刻差で上昇宮が動くため、正確な出生時刻が分かる場合はさらに高精度に判定できます。`, memo: `方式=恒星式(ラヒリ) / ホールサイン / D9・D10算出` }
+{
+num: 17,
+specialty: true,
+specialtyTag: "インド占星術の得意分野",
+title: "ヴィムショッタリ・ダシャー（時期予測の極意）",
+plain: (() => {
+const curMIdx = Math.max(0, v.dashas.findIndex(d => d.lord === v.activeMaha.lord && Math.abs(d.start - v.activeMaha.start) < 0.01));
+const nextMaha = v.dashas[curMIdx + 1];
+const curAIdx = Math.max(0, (v.activeMaha.antars || []).findIndex(a => a.lord === v.activeAntar.lord && Math.abs(a.start - v.activeAntar.start) < 0.01));
+const nextAntar = (v.activeMaha.antars || [])[curAIdx + 1];
+return `インド占星術（ジョーティッシュ）が世界最高峰の的中精度を誇るのが、月のナクシャトラから算出する「ヴィムショッタリ・ダシャー（120年周期法）」です。\n` +
+`・【現在の大周期（マハーダシャー）】「${v.activeMaha.lord}期」（${Math.floor(v.activeMaha.start)}年〜${Math.floor(v.activeMaha.end)}年）— ${v.activeMaha.theme}\n` +
+`・【現在の中周期（アンタルダシャー）】「${v.activeAntar.lord}期」（${Math.floor(v.activeAntar.start)}年〜${Math.floor(v.activeAntar.end)}年）\n` +
+(nextAntar ? `・【次の中周期の切り替え】${Math.floor(nextAntar.start)}年頃から「${nextAntar.lord}期」へ移行し、日々のテーマやご縁の質が切り替わります。\n` : "") +
+(nextMaha ? `・【次の大周期の節目】${Math.floor(nextMaha.start)}年頃から人生の大きな章が「${nextMaha.lord}期（${nextMaha.theme}）」へ移ります。` : "");
+})(),
+memo: `大周期=${v.activeMaha.lord}(${Math.floor(v.activeMaha.start)}-${Math.floor(v.activeMaha.end)}) / 中周期=${v.activeAntar.lord}`
+},
+{
+num: 18,
+specialty: true,
+specialtyTag: "インド占星術の得意分野",
+title: "分割図クロス鑑定（D9ナヴァムシャ × D10ダシャムシャ）",
+plain: `インド占星術独自の「分割図（ヴァルガ）」は、基本図（D1）を顕微鏡のように拡大して本質を映し出します。\n・【D9（ナヴァムシャ：結婚・魂の成熟・後半生）】上昇宮「${v.lagnaD9Sign.ja}」／ 金星D9「${venG.d9Sign.ja}」／ 木星D9「${jupG.d9Sign.ja}」。基本図の表向きの顔だけでなく、人生の後半や深いパートナーシップで本当に花開く本質を示します。\n・【D10（ダシャムシャ：天職・社会的達成）】上昇宮「${v.lagnaD10Sign?.ja || "—"}」／ 太陽D10「${sunG.d10Sign?.ja || "—"}」／ 土星D10「${satG.d10Sign?.ja || "—"}」。仕事で長期的に評価される専門領域と社会的役割を裏づけます。`,
+memo: `D9ラグナ=${v.lagnaD9Sign.ja} / D10ラグナ=${v.lagnaD10Sign?.ja || "—"}`
+},
+{
+num: 19,
+specialty: true,
+specialtyTag: "インド占星術の得意分野",
+title: "サデサティ（土星7年半の試練期）＆惑星品位・ヨーガ活用",
+plain: (() => {
+const strongG = v.grahas.filter(g => g.dignity === "高揚" || g.dignity === "自室").map(g => `${g.ja}(${g.dignity})`).join("・");
+const weakG = v.grahas.filter(g => g.dignity === "減衰").map(g => `${g.ja}(減衰)`).join("・");
+return `・【サデサティ判定（${ty}年）】${v.sadeSati ? `${v.sadeSati.phase}（経過土星：${v.sadeSati.transitSign}）— ${v.sadeSati.desc}` : "現在は通常運行期です。"}\n` +
+`・【惑星の品位バランス】力強く働く星：${strongG || "均衡配置"}${weakG ? ` ／ 丁寧な修養で磨く星：${weakG}（減衰は工夫と経験により後半戦で逆転の強みへ昇華可能）` : ""}\n` +
+`・【ヨーガ（吉祥の組合せ）】${v.yogas.length ? v.yogas.map(y => `${y.name}`).join("・") + "が成立しており、該当テーマを意識するほど追い風が働きます。" : "各惑星が偏りなく協調する堅実な配置です。"}`;
+})(),
+memo: `サデサティ=${v.sadeSati?.phase || "—"} / ヨーガ=${v.yogas.length}件`
+},
+{ num: 20, title: "その他の特筆すべき事項", plain: `・【検出ヨーガ】${v.yogas.map(y => `${y.name}：${y.desc}`).join("\n")}\n・【強い品位の惑星】${v.grahas.filter(g => g.dignity === "高揚" || g.dignity === "自室").map(g => `${g.ja}（${g.sign.ja}・${g.dignity}）`).join("、") || "各惑星が均衡よく作用する配置"}${v.combustGrahas?.length ? `\n・【燃焼（アスタンガタ）】${v.combustGrahas.map(g => g.ja).join("・")}が太陽に近く燃焼状態。内面での熟考を丁寧に行うほど実力が磨かれます。` : ""}`, memo: `ラヒリ歳差=${v.ayanamsa.toFixed(3)}°` },
+{ num: 21, title: "その他の補足事項", plain: `インド占星術は恒星式（ラヒリ歳差補正 ${v.ayanamsa.toFixed(2)}°）およびホールサイン方式で算出しています。九分割図（D9）は約13分、十分割図（D10）は約12分の時刻差で上昇宮が動くため、正確な出生時刻が分かる場合はさらに高精度に判定できます。`, memo: `方式=恒星式(ラヒリ) / ホールサイン / D9・D10算出` }
 ];
 return { sections, charCount: countChars(sections) };
 }
@@ -7735,8 +7988,40 @@ const sections = [
 { num: 14, title: "今年の金運", plain: `${ty}年は${su.honmei.num === su.targetYearStar.num ? "大きな新規投資や保証人などのリスクを避け、手元資金の整理と守り固めが吉です。" : "信用と丁寧な対人関係から堅実な実りが巡りやすい流れです。予算と積立を明確にすると財が定着します。"}`, memo: `${ty}年金運方針` },
 { num: 15, title: "今年の恋愛運・結婚運", plain: fiveYrLove[0], memo: `${ty}年九星恋愛運` },
 { num: 16, title: "直近5年間ごとの恋愛運・結婚運", plain: `${ty}年〜${ty + 4}年の年盤中宮（九星）と本命星の五行調和から5年間の恋愛運・結婚運を鑑定しました。\n\n` + fiveYrLove.join("\n\n"), memo: `${ty}〜${ty + 4}年 九星恋愛推移` },
-{ num: 17, title: "その他の特筆すべき事項", plain: `・【洛書九宮盤の三柱配置】△総日数=${tp.soNissu.num}(${tp.soNissu.dir}) ／ 〇名数=${tp.meisu.num}(${tp.meisu.dir}) ／ ◎姓名数=${tp.seimeisu.num}(${tp.seimeisu.dir})\n・【三系列分布】天数(3・6・9)：${su.seriesCount["天数（3・6・9）"]} ／ 地数(2・5・8)：${su.seriesCount["地数（2・5・8）"]} ／ 人数(1・4・7)：${su.seriesCount["人数（1・4・7）"]}`, memo: `合局=${su.gokyoku.length}件` },
-{ num: 18, title: "その他の補足事項", plain: `九星気学は立春基準、姓名判断は新字体標準画数（画面上で旧字体・異体字への手動変更可）、数理三柱は西暦生年月日と画数の1〜9還元で算出しています。画数調整欄で旧字体へ切り替えると即座に全項目へ反映されます。`, memo: `姓=${su.surname} / 名=${su.given}` }
+{
+num: 17,
+specialty: true,
+specialtyTag: "数理占術の得意分野",
+title: "姓名五格・三才配置とビジネスネーム／名刺活用",
+plain: `姓名判断は「名前という音の響きと画数」から対人印象・社会運・晩年運を精密に診断できる得意分野です。\n・【五格バランス】天格${g.ten.num}画（${g.ten.element}） ／ 人格${g.jin.num}画（${g.jin.luck}・${g.jin.keyword}） ／ 地格${g.chi.num}画（${g.chi.luck}） ／ 外格${g.gai.num}画（${g.gai.luck}） ／ 総格${g.so.num}画（${g.so.luck}）\n・【三才配置】「${su.sansai}」— 天（環境）・人（中心）・地（土台）の五行循環を示します。\n仕事や発信では人格（${g.jin.num}画）と外格（${g.gai.num}画）の印象がそのまま周囲の評価に直結するため、名刺・屋号・SNS表記を整えることで後天的に運気を底上げできます。`,
+memo: `五格=天${g.ten.num}/人${g.jin.num}/地${g.chi.num}/外${g.gai.num}/総${g.so.num} ｜ 三才=${su.sansai}`
+},
+{
+num: 18,
+specialty: true,
+specialtyTag: "数理占術の得意分野",
+title: "洛書九宮盤×河図合局・三系列の宿命構造",
+plain: `数理占術の真髄である「数理三柱」と「洛書九宮盤・河図合局」の立体構造です。\n・【三柱の役割】△総日数「${tp.soNissu.num}（${tp.soNissu.palace}・${tp.soNissu.dir}）」＝本音と先天運 ／ 〇名数「${tp.meisu.num}（${tp.meisu.palace}・${tp.meisu.dir}）」＝社会行動 ／ ◎姓名数「${tp.seimeisu.num}（${tp.seimeisu.palace}・${tp.seimeisu.dir}）」＝最終結果\n・【河図合局（救済の法則）】${su.gokyoku.length ? su.gokyoku.map(x => `${x.name}：${x.desc}`).join(" ／ ") : "合局は非該当ですが、三柱それぞれの独立した持ち味を素直に伸ばせる明快な配置です。"}\n・【三系列の偏り】天数(3・6・9)＝${su.seriesCount["天数（3・6・9）"]}（理想・精神） ／ 地数(2・5・8)＝${su.seriesCount["地数（2・5・8）"]}（現実・蓄積） ／ 人数(1・4・7)＝${su.seriesCount["人数（1・4・7）"]}（対人・調整）。手薄な系列の視点を意識すると判断の死角が消えます。`,
+memo: `三柱=△${tp.soNissu.num}/〇${tp.meisu.num}/◎${tp.seimeisu.num} ｜ 合局=${su.gokyoku.length}件`
+},
+{
+num: 19,
+specialty: true,
+specialtyTag: "九星気学の得意分野",
+title: "九星気学の本命星×月命星と開運方位・行動指針",
+plain: (() => {
+const STAR_DIR = { 1:"北（水・柔軟と人脈）", 2:"南西（土・堅実と育成）", 3:"東（木・発展と情報）", 4:"南東（木・良縁と信用）", 5:"中央（土・統率と再構築）", 6:"北西（金・格上支援と事業）", 7:"西（金・喜びと金運）", 8:"北東（土・変化と不動産）", 9:"南（火・知性と名誉）" };
+const diffHG = (elOrd.indexOf(su.getsumei.el) - elOrd.indexOf(su.honmei.el) + 5) % 5;
+const hgRel = diffHG === 0 ? "比和（本音と行動が一致し迷いが少ない）" : (diffHG === 1 || diffHG === 4) ? "相生（内面の感性と外向きの行動が自然に支え合う）" : "相剋（内面と行動のギャップが独特の推進力と深みを生む）";
+return `九星気学の得意分野は「本命星（本質・社会運）×月命星（内面・日常習慣）」の連動と方位・時期の活用です。\n` +
+`・【本命星×月命星】${su.honmei.name}（${su.honmei.el}） × ${su.getsumei.name}（${su.getsumei.el}）— ${hgRel}\n` +
+`・【本命星の定位置・開運象意】${STAR_DIR[su.honmei.num] || "中央"}\n` +
+`・【${ty}年の立ち回り】年盤中宮は「${su.targetYearStar.name}」。${su.honmei.num === su.targetYearStar.num ? "本命星が中宮に入る八方塞がりの年のため、引越し・新規開業は慎重に時期を選び、足元固めと学びを優先するのが大吉です。" : "吉方位への小旅行（祐気取り）や、本命星と相生の五行を取り入れる行動が運気を大きく押し上げます。"}`;
+})(),
+memo: `本命=${su.honmei.name} / 月命=${su.getsumei.name} / ${ty}年中宮=${su.targetYearStar.name}`
+},
+{ num: 20, title: "その他の特筆すべき事項", plain: `・【洛書九宮盤の三柱配置】△総日数=${tp.soNissu.num}(${tp.soNissu.dir}) ／ 〇名数=${tp.meisu.num}(${tp.meisu.dir}) ／ ◎姓名数=${tp.seimeisu.num}(${tp.seimeisu.dir})\n・【三系列分布】天数(3・6・9)：${su.seriesCount["天数（3・6・9）"]} ／ 地数(2・5・8)：${su.seriesCount["地数（2・5・8）"]} ／ 人数(1・4・7)：${su.seriesCount["人数（1・4・7）"]}`, memo: `合局=${su.gokyoku.length}件` },
+{ num: 21, title: "その他の補足事項", plain: `九星気学は立春基準、姓名判断は新字体標準画数（画面上で旧字体・異体字への手動変更可）、数理三柱は西暦生年月日と画数の1〜9還元で算出しています。画数調整欄で旧字体へ切り替えると即座に全項目へ反映されます。`, memo: `姓=${su.surname} / 名=${su.given}` }
 ];
 return { sections, charCount: countChars(sections) };
 }
@@ -7795,8 +8080,55 @@ memo: (m.reportSections[3]?.memo || "") + (ss?.innenAnalysis ? ` ｜ 四余格:$
 { num: 14, title: "今年の金運", plain: `${ty}年（${m.annualRel.type}）は、${m.annualRel.score >= 85 ? "良縁や仕事の実りがそのまま収入増につながりやすい追い風期です。" : "衝動的な契約や交際費の膨張を抑え、堅実な管理と感謝の循環を意識すると財が安定します。"}`, memo: `年運スコア=${m.annualRel.score}` },
 { num: 15, title: "今年の恋愛運・結婚運", plain: fiveYrLove[0], memo: `${ty}年宿曜恋愛運` },
 { num: 16, title: "直近5年間ごとの恋愛運・結婚運", plain: `${ty}年〜${ty + 4}年の27宿年運循環（当年宿）と本命宿の三九の秘法から、5年間の恋愛運・結婚運を鑑定しました。\n\n` + fiveYrLove.join("\n\n"), memo: `${ty}〜${ty + 4}年 宿曜年運推移` },
-{ num: 17, title: "その他の特筆すべき事項", plain: `七政四余（11星）の十二宮・十二主・二十八宿入宿（1950〜2051年歳差補正・参宿1/觜宿/参宿2対応）まで精密に算出しています。${ss?.conjunctions.length ? `\n・【同宮交会】${ss.conjunctions.map(c => c.note).join(" ")}` : ""}`, memo: `七政四余11星＋二十八宿入宿算出済み` },
-{ num: 18, title: "その他の補足事項", plain: `本命宿は『宿曜経』標準の旧暦月日テーブル、七政四余は上昇点ホールサイン十二宮・十二主・『密教占星術Ⅴ』二十八宿逐年表基準の歳差補正＋紫気（28太陽年周期）・月孛（平均リリス）で厳密算出しています。お相手がいる場合は「相性鑑定のお相手」欄から三九の秘法を直接鑑定できます。`, memo: `宿曜経標準＋七政四余＋二十八宿逐年歳差` }
+{
+num: 17,
+specialty: true,
+specialtyTag: "宿曜占星術の得意分野",
+title: "三九の秘法・人間関係マップ（栄親・友衰・安壊・危成・業胎）",
+plain: (() => {
+const at = (off) => MANSIONS_27[(m.mansionIdx + off + 27) % 27].name;
+return `宿曜占星術が圧倒的な精度を誇る「三九の秘法」による、あなたの本命宿「${m.mansion.name}」から見た対人・ビジネス・恋愛マップです。\n` +
+`・【栄・親（最良の繁栄・結婚・協力縁）】近距離：${at(1)}・${at(26)} ／ 中距離：${at(10)}・${at(17)}（自然体で支え合い運気が伸びる最吉縁）\n` +
+`・【業・胎（前世・来世の深い魂の縁）】${at(9)}・${at(18)}（初対面でも懐かしく長期的な信頼関係を築きやすい宿命縁）\n` +
+`・【危・成（仕事・ビジネスの実利縁）】近距離：${at(4)}・${at(23)}（異なる才能で成果を出す好パートナー）\n` +
+`・【友・衰（趣味・友情・感性共鳴縁）】近距離：${at(2)}・${at(25)}（価値観が近く楽しく過ごせる縁）\n` +
+`・【安・壊（強い刺激と変革の縁）】近距離：${at(3)}・${at(24)}（惹かれ合う力が強いぶん、距離感と役割分担の意識が大切）`;
+})(),
+memo: `本命宿=${m.mansion.name} ｜ 栄親=${m.bestMansions.slice(0,2).map(x=>x.name).join("・")}`
+},
+{
+num: 18,
+specialty: true,
+specialtyTag: "密教占星術の得意分野",
+title: "凌犯期間（りょうはんきかん）の警戒と回避ガイド",
+plain: (() => {
+const rps = m.ryohanPeriods || [];
+if (rps.length === 0) {
+return `${ty}年は七曜陵逼（凌犯期間）の大きな警戒区間が検出されない穏やかな年です。通常の宿曜リズムに沿って計画を進めやすい一年となります。`;
+}
+return `密教占星術・宿曜ならではの最重要警戒指標が「凌犯期間（七曜陵逼）」です。この期間中は通常の吉凶が反転しやすく、衝動的な決断や大型契約は慎重な見極めが求められます。\n` +
+rps.map(p => `・【${p.startStr} 〜 ${p.endStr}】（起点：${p.weekday}×${p.mansion}）\n  ${p.note}`).join("\n") +
+`\n※凌犯期間中は「新規契約・高額購入・感情的な衝突」を避け、既存業務の点検・学び・心身の浄化に充てることで見事に災いを避けられます。`;
+})(),
+memo: `${ty}年凌犯期間=${(m.ryohanPeriods || []).length}回`
+},
+{
+num: 19,
+specialty: true,
+specialtyTag: "七政四余の得意分野",
+title: "七政四余の十二宮強弱と二十八宿入宿の精密読解",
+plain: (() => {
+if (!ss) return "七政四余の詳細盤面は出生時刻を入力するとさらに精密に展開されます。";
+const strongBodies = ss.bodies.filter(b => ss.houses.find(h => h.name === b.houseName && h.strong)).map(b => `${b.name}(${b.houseName}・${b.mansion28})`);
+return `東洋ホロスコープの源流である「七政四余（七政＋四余＝11星）」の命盤構造です。\n` +
+`・【主要四宮の宮主飛宮】命主「${ss.keyLords.ming.lord}」→${ss.keyLords.ming.lordHouse} ／ 財帛主「${ss.keyLords.wealth.lord}」→${ss.keyLords.wealth.lordHouse} ／ 官禄主「${ss.keyLords.career.lord}」→${ss.keyLords.career.lordHouse} ／ 夫妻主「${ss.keyLords.spouse.lord}」→${ss.keyLords.spouse.lordHouse}\n` +
+`・【強宮（家運興隆の6宮）に在住する星】${strongBodies.length ? strongBodies.join(" ／ ") : "各宮へバランス良く分散配置"}\n` +
+`強宮に集まる星のテーマを意識的に伸ばすことで、人生の柱（仕事・財・家庭）が力強く安定します。`;
+})(),
+memo: `命宮=${ss?.mingBranch || "—"} / 命主=${ss?.mingLord || "—"}`
+},
+{ num: 20, title: "その他の特筆すべき事項", plain: `七政四余（11星）の十二宮・十二主・二十八宿入宿（1950〜2051年歳差補正・参宿1/觜宿/参宿2対応）まで精密に算出しています。${ss?.conjunctions.length ? `\n・【同宮交会】${ss.conjunctions.map(c => c.note).join(" ")}` : ""}`, memo: `七政四余11星＋二十八宿入宿算出済み` },
+{ num: 21, title: "その他の補足事項", plain: `本命宿は『宿曜経』標準の旧暦月日テーブル、七政四余は上昇点ホールサイン十二宮・十二主・『密教占星術Ⅴ』二十八宿逐年表基準の歳差補正＋紫気（28太陽年周期）・月孛（平均リリス）で厳密算出しています。お相手がいる場合は「相性鑑定のお相手」欄から三九の秘法を直接鑑定できます。`, memo: `宿曜経標準＋七政四余＋二十八宿逐年歳差` }
 ];
 return { sections, charCount: countChars(sections) };
 }
@@ -7842,8 +8174,53 @@ const sections = [
 { num: 14, title: "今年の金運", plain: `${ty}年は木星の拡大運（第${w.transit.jupiterHouse}室）で収入や自己投資のチャンスが生まれる一方、土星（第${w.transit.saturnHouse}室）が堅実な予算管理を求めています。将来の価値が残る学びや仕組みへ計画的に投資するのが吉です。`, memo: `木星${w.transit.jupiterHouse}H / 土星${w.transit.saturnHouse}H` },
 { num: 15, title: "今年の恋愛運・結婚運", plain: fiveYrLove[0], memo: `${ty}年トランジット恋愛運` },
 { num: 16, title: "直近5年間ごとの恋愛運・結婚運", plain: `${ty}年〜${ty + 4}年の各年経過木星・経過土星があなたのネイタルホロスコープのどのハウスを運行するかから、5年間の恋愛運・結婚運を鑑定しました。\n\n` + fiveYrLove.join("\n\n"), memo: `${ty}〜${ty + 4}年 木星・土星トランジット` },
-{ num: 17, title: "その他の特筆すべき事項", plain: `検出された主要アスペクトは全${w.aspects.length}件です。心理占星術ではハードアスペクト（90°・180°）も「内的葛藤が創造力へ転化するエンジン」と読みます。特にオーブがタイトな上位配置：\n` + w.aspects.slice(0, 6).map(a => `・${a.p1} × ${a.p2}（${a.name}・オーブ${a.orb}°）：${a.tone}`).join("\n"), memo: `アスペクト=${w.aspects.length}件` },
-{ num: 18, title: "その他の補足事項", plain: `西洋占星術は回帰式（トロピカル方式）・イコールハウス（ASC基準30°刻み）で算出しています。心理占星術の原則に基づき、決定論ではなく「無意識のパターンを意識化し、より良い選択へ活かす地図」としてご活用ください。お相手を入力するとシナストリーも自動計算されます。`, memo: `方式=回帰式(トロピカル) / 心理占星術二段読解` }
+{
+num: 17,
+specialty: true,
+specialtyTag: "西洋占星術の得意分野",
+title: "4元素（火地風水）×3区分（活動・不動・柔軟）の気質バランス",
+plain: (() => {
+const elEntries = Object.entries(w.elements || {}).sort((a, b) => b[1] - a[1]);
+const qEntries = Object.entries(w.qualities || {}).sort((a, b) => b[1] - a[1]);
+const topEl = elEntries[0], lowEl = elEntries[elEntries.length - 1];
+const topQ = qEntries[0];
+const EL_HINT = { "火": "直感・情熱・即断即決の推進力", "地": "現実感覚・継続力・形にする実務力", "風": "客観性・言語化・情報と人脈の軽やかさ", "水": "共感力・情緒の深さ・心の結びつき" };
+const Q_HINT = { "活動": "自ら火蓋を切るスタート力・企画推進型", "不動": "一度決めたことを貫く持続力・専門蓄積型", "柔軟": "状況に合わせて自在に調整する適応力・編集型" };
+return `西洋占星術が得意とする心理・行動プロファイリングが「4元素×3区分」の配分です。\n` +
+`・【4元素分布】火:${w.elements["火"]} ／ 地:${w.elements["地"]} ／ 風:${w.elements["風"]} ／ 水:${w.elements["水"]}\n` +
+`  最も強い「${topEl[0]}」は「${EL_HINT[topEl[0]]}」という最大の武器を示します。一方、手薄な「${lowEl[0]}」の領域（${EL_HINT[lowEl[0]]}）は意識的に補うか、得意なパートナーと組むことで死角が消えます。\n` +
+`・【3区分分布】活動:${w.qualities["活動"]} ／ 不動:${w.qualities["不動"]} ／ 柔軟:${w.qualities["柔軟"]}\n` +
+`  優勢な「${topQ[0]}宮」により、基本の行動パターンは【${Q_HINT[topQ[0]]}】です。`;
+})(),
+memo: `4元素=火${w.elements["火"]}/地${w.elements["地"]}/風${w.elements["風"]}/水${w.elements["水"]} ｜ 3区分=活${w.qualities["活動"]}/不${w.qualities["不動"]}/柔${w.qualities["柔軟"]}`
+},
+{
+num: 18,
+specialty: true,
+specialtyTag: "西洋占星術の得意分野",
+title: "プログレス月（心の約2.5年周期）＆サターンリターン転機",
+plain: `西洋占星術ならではの精密な内的・外的人生時計が「プログレス月（二次進行）」と「サターンリターン（土星回帰）」です。\n` +
+`・【現在のプログレス月（心の季節）】${w.progressedMoon ? w.progressedMoon.desc : "約2.5年ごとに心の関心テーマが次のサインへ移動し、内面の季節を更新します。"}\n` +
+`・【サターンリターン（約29.5年周期の成人・成熟の節目）】${w.saturnReturn ? `${w.saturnReturn.active ? "★現在まさに転機期！" : ""}${w.saturnReturn.desc}` : "土星が出生位置へ戻る約29歳・59歳前後に、人生の軸と責任を再構築する大きな節目が訪れます。"}\n` +
+`外側の環境変化（トランジット）だけでなく、内側の心の季節（プログレス月）に合わせて予定を組むと無理なく運気へ乗れます。`,
+memo: `P月=${w.progressedMoon?.sign?.ja || "—"} / 土星回帰=${w.saturnReturn?.active ? "該当期" : "通常"}`
+},
+{
+num: 19,
+specialty: true,
+specialtyTag: "心理占星術の得意分野",
+title: "キロン（癒やし手の傷）＆リリス（本能と魅力）の深層心理",
+plain: (() => {
+const chironP = w.planets.find(p => p.key === "chiron");
+const lilithP = w.planets.find(p => p.key === "lilith");
+return `現代心理占星術で魂の深い癒やしと隠れた魅力を解き明かすのが「キロン」と「リリス」です。\n` +
+(chironP ? `・【キロン（傷と癒やしのギフト）：${chironP.sign.ja}・第${chironP.house}室】第${chironP.house}室のテーマで繊細なコンプレックスや学びを経験しやすい反面、その経験こそが他者を深く癒やし導く「唯一無二の専門性」へ昇華されます。\n` : "") +
+(lilithP ? `・【リリス（抑圧された本能とカリスマ魅力）：${lilithP.sign.ja}・第${lilithP.house}室】常識や遠慮の奥に眠る「本当はこう生きたい」という野生の直感と人を惹きつける磁力の源泉です。「${lilithP.sign.desc}」を健全に表現するほど存在感が際立ちます。` : "");
+})(),
+memo: `キロン=${w.planets.find(p => p.key === "chiron")?.sign?.ja || "—"} / リリス=${w.planets.find(p => p.key === "lilith")?.sign?.ja || "—"}`
+},
+{ num: 20, title: "その他の特筆すべき事項", plain: `検出された主要アスペクトは全${w.aspects.length}件です。心理占星術ではハードアスペクト（90°・180°）も「内的葛藤が創造力へ転化するエンジン」と読みます。特にオーブがタイトな上位配置：\n` + w.aspects.slice(0, 6).map(a => `・${a.p1} × ${a.p2}（${a.name}・オーブ${a.orb}°）：${a.tone}`).join("\n"), memo: `アスペクト=${w.aspects.length}件` },
+{ num: 21, title: "その他の補足事項", plain: `西洋占星術は回帰式（トロピカル方式）・${w.houseSystem === "placidus" ? "プラシーダス" : "イコールハウス"}方式で算出しています。心理占星術の原則に基づき、決定論ではなく「無意識のパターンを意識化し、より良い選択へ活かす地図」としてご活用ください。お相手を入力するとシナストリーも自動計算されます。`, memo: `方式=回帰式(トロピカル) / 心理占星術二段読解` }
 ];
 return { sections, charCount: countChars(sections) };
 }
@@ -7897,8 +8274,47 @@ const sections = [
 { num: 14, title: "今年の金運", plain: `${ty}年（PY${k.personalYear}）は、${[1, 3, 8, 22].includes(k.personalYear) ? "新しい収入の種まきやこれまでの努力の収穫が期待できる前向きな財運期です。" : "予算と長期計画を見直し、次の収穫期へ備える堅実な整えが財を守ります。"}`, memo: `PY金運=${k.personalYear}` },
 { num: 15, title: "今年の恋愛運・結婚運", plain: fiveYrLove[0], memo: `${ty}年PY恋愛運` },
 { num: 16, title: "直近5年間ごとの恋愛運・結婚運", plain: `${ty}年〜${ty + 4}年のパーソナルイヤー（9年運勢サイクル）から5年間の恋愛運・結婚運を1年ごとに鑑定しました。\n\n` + fiveYrLove.join("\n\n"), memo: `${ty}〜${ty + 4}年 PY恋愛推移` },
-{ num: 17, title: "その他の特筆すべき事項", plain: `・【前後9年サイクル一覧】${k.cycle.map(c => `${c.year}年:PY${c.num}`).join(" ／ ")}\n・【マスターナンバー判定】${k.lifePath >= 11 || k.personalYear >= 11 ? "マスターナンバー（11・22・33）の強い直感と具現化力が働いています。" : "1〜9の王道サイクルで着実に力を伸ばす安定した構造です。"}`, memo: `9年サイクル網羅` },
-{ num: 18, title: "その他の補足事項", plain: `カバラ数秘術のパーソナルイヤーは毎年の誕生日（または元旦）を節目に次の数字へと切り替わります。生命の樹の対応は『ボディアストロロジー（カバラ編）』の象徴体系に準拠しています。`, memo: `誕生日=${month}月${day}日` }
+{
+num: 17,
+specialty: true,
+specialtyTag: "カバラ数秘術の得意分野",
+title: "名前数秘3種（ディスティニー・ソウル・パーソナリティ）の立体解析",
+plain: (() => {
+const nn = k.nameNumbers;
+if (!nn) return `ローマ字名（またはふりがな）を入力すると、カバラ数秘術の得意分野である「名前数秘3種（ディスティニー数＝社会的使命・ソウル数＝魂の渇望・パーソナリティ数＝第一印象）」が自動算出され、誕生数との立体比較ができます。`;
+return `カバラ数秘術の真価は、生年月日の誕生数「${k.lifePath}」に加えて、ローマ字名「${nn.romaji}」から導く3つの名前数秘を重ね合わせる立体分析にあります。\n` +
+`・【ディスティニー数（社会的使命）：${nn.destiny}（${nn.destinyInfo.title}）】社会から期待され、現実世界で果たすべき役割。\n` +
+`・【ソウル数（魂の本音・渇望）：${nn.soul}（${nn.soulInfo.title}）】誰にも見せていない心の奥で本当に求めている喜び。\n` +
+`・【パーソナリティ数（外見・第一印象）：${nn.personality}（${nn.personalityInfo.title}）】初対面の相手に映るあなたの雰囲気。\n` +
+`外側の顔（${nn.personality}）と内側の渇望（${nn.soul}）の違いを自覚して言葉で表現するほど、社会的使命（${nn.destiny}）が無理なく花開きます。`;
+})(),
+memo: k.nameNumbers ? `D=${k.nameNumbers.destiny} / S=${k.nameNumbers.soul} / P=${k.nameNumbers.personality}` : "ローマ字名未入力"
+},
+{
+num: 18,
+specialty: true,
+specialtyTag: "カバラ数秘術の得意分野",
+title: "生命の樹（セフィロト）と三本の柱のスピリチュアル実践",
+plain: `カバラの象徴体系「生命の樹（セフィロト）」において、あなたの誕生数「${k.lifePath}」はセフィラ「${k.lifePathInfo.sephira}」・柱「${k.treeBodyInfo.pillar}」に宿ります。\n・【共鳴する惑星と身体・チャクラ】${k.treeBodyInfo.planet} ／ ${k.treeBodyInfo.bodyChakra}\n・【三本の柱の調和法】「慈悲の柱（右：与える・拡大）」「峻厳の柱（左：整える・境界）」「均衡の柱（中央：統合・中庸）」の三軸のうち、自分が属する「${k.treeBodyInfo.pillar}」の強みを活かしつつ、反対側の柱の意識を日常に添えることで生命エネルギーが真っ直ぐ通ります。`,
+memo: `セフィラ=${k.lifePathInfo.sephira} / 柱=${k.treeBodyInfo.pillar} / 惑星=${k.treeBodyInfo.planet}`
+},
+{
+num: 19,
+specialty: true,
+specialtyTag: "カバラ数秘術の得意分野",
+title: "9年運勢サイクル（パーソナルイヤー）の長期ロードマップ",
+plain: (() => {
+const nextPeak = k.cycle.find(c => c.year > ty && [1, 3, 6, 8, 11, 22].includes(c.num));
+const cycleLine = k.cycle.map(c => `${c.isTarget ? "★" : ""}${c.year}年:PY${c.num}(${c.theme.split("・")[0]})`).join(" → ");
+return `カバラ数秘術が最も得意とするのが、1〜9の螺旋で人生の波を読む「9年運勢サイクル」です。\n` +
+`・【現在地（${ty}年）】パーソナルイヤー「${k.personalYear}（${k.pyInfo.name}）」— ${k.pyInfo.desc}\n` +
+`・【前後9年の流れ】${cycleLine}\n` +
+(nextPeak ? `・【次の注目ピーク年】${nextPeak.year}年（PY${nextPeak.num}：${nextPeak.theme}）へ向けて、今年のテーマを着実に積み上げる設計が最も実りを大きくします。` : "1〜9の各フェーズを丁寧に味わうほど次の9年サイクルが一段高い次元へ昇ります。");
+})(),
+memo: `PY=${k.personalYear} / 9年サイクル展開済み`
+},
+{ num: 20, title: "その他の特筆すべき事項", plain: `・【前後9年サイクル一覧】${k.cycle.map(c => `${c.year}年:PY${c.num}`).join(" ／ ")}\n・【マスターナンバー判定】${k.lifePath >= 11 || k.personalYear >= 11 ? "マスターナンバー（11・22・33）の強い直感と具現化力が働いています。" : "1〜9の王道サイクルで着実に力を伸ばす安定した構造です。"}`, memo: `9年サイクル網羅` },
+{ num: 21, title: "その他の補足事項", plain: `カバラ数秘術のパーソナルイヤーは毎年の誕生日（または元旦）を節目に次の数字へと切り替わります。生命の樹の対応は『ボディアストロロジー（カバラ編）』の象徴体系に準拠しています。`, memo: `誕生日=${month}月${day}日` }
 ];
 return { sections, charCount: countChars(sections) };
 }
@@ -7939,8 +8355,42 @@ const sections = [
 { num: 14, title: "今年の金運", plain: `${ty}年は「${my.annual.castle.name}」と「${my.lifecycle52.era.name}」が重なる流れです。${my.lifecycle52.era.color === "黄" ? "収穫の黄金期にあたるため、これまでの努力を具体的な収益や成果として形にする絶好の年です。" : "種まき・洗練・変容のプロセスを丁寧に楽しむほど、後の大きな実りへつながります。"}`, memo: `年回り城=${my.annual.castle.name}` },
 { num: 15, title: "今年の恋愛運・結婚運", plain: fiveYrLove[0], memo: `${ty}年マヤ恋愛運` },
 { num: 16, title: "直近5年間ごとの恋愛運・結婚運", plain: `${ty}年〜${ty + 4}年の各誕生日から巡る年回りKIN・関係性・52年ライフサイクルの位置から、5年間の恋愛運・結婚運を鑑定しました。\n\n` + fiveYrLove.join("\n\n"), memo: `${ty}〜${ty + 4}年 年回りKIN恋愛推移` },
-{ num: 17, title: "その他の特筆すべき事項", plain: `・【黒KIN判定】${my.isBlackKin ? "黒KIN（銀河の活性化の正門・52/260日）に該当し、強い引き寄せと行動エネルギーを持ちます。" : "穏やかで安定したリズムを刻む通常KINです。"}\n・【古典ツォルキン（GMT 584283）参考】KIN ${my.classicalKin}。現代ドリームスペルと古典暦の両面を確認できます。`, memo: `古典GMT=KIN${my.classicalKin}` },
-{ num: 18, title: "その他の補足事項", plain: `マヤ暦の年回りKINは毎年の誕生日から1年間切り替わります（2月29日生まれはフナブ・クとして2月28日と同一視）。お相手を入力すると、類似・神秘・反対・ガイド・鏡の向こう・補完の音（合計14）まで自動判定します。`, memo: `方式=ドリームスペル標準＋古典GMT併記` }
+{
+num: 17,
+specialty: true,
+specialtyTag: "マヤ暦の得意分野",
+title: "関係性KIN完全マップ（ガイド・類似・神秘・反対・鏡の向こう）",
+plain: `マヤ暦が最も得意とするのが「魂の関係性（シンクロニシティ）」の明確な分類です。\n` +
+`・【ガイドKIN（導き手）】${my.guide.name}（${my.guide.keyword}）— 迷ったときに方向性を示してくれるメンター・指針\n` +
+`・【類似KIN（安心の共鳴）】${my.analog.name}（${my.analog.keyword}）— 言葉が少なくても通じ合える居心地の良いパートナー\n` +
+`・【神秘KIN（覚醒の刺激）】${my.occult.name}（${my.occult.keyword}）— 強く惹かれ合い眠っていた才能を呼び覚ます縁\n` +
+`・【反対KIN（視野の拡大）】${my.antipode.name}（${my.antipode.keyword}）— 真逆の視点から器を広げてくれる学びの相手\n` +
+`・【鏡の向こうのKIN】KIN ${my.mirrorKin}（もう一人の自分・出会うと運気が大きく開く特別なサイン） ／ 【補完の音】音${14 - my.tone.num}（合計14で補い合う相乗関係）。`,
+memo: `ガイド=${my.guide.name} / 類似=${my.analog.name} / 神秘=${my.occult.name} / 反対=${my.antipode.name} / 鏡=KIN${my.mirrorKin}`
+},
+{
+num: 18,
+specialty: true,
+specialtyTag: "マヤ暦の得意分野",
+title: "52年ライフサイクル（赤・白・青・黄の13年時代）と還暦の転機",
+plain: `マヤ暦では人生を52年周期（13年×4つの時代）の螺旋として読み解きます。\n` +
+`・【現在のポジション（${ty}年・満${my.lifecycle52.age}歳頃）】第${my.lifecycle52.cycleNum}サイクル「${my.lifecycle52.era.name}」の${my.lifecycle52.yearInEra}年目（時代の音：音${my.lifecycle52.eraTone.num}・${my.lifecycle52.eraTone.name}）\n` +
+`・【この時代のテーマ】${my.lifecycle52.era.desc}\n` +
+`・【次の時代転換まで】あと${13 - my.lifecycle52.yearInEra + 1}年で次の13年時代へ切り替わります。52歳で出生KINが巡り直す「マヤ還暦」は第二の人生が開く大転機です。`,
+memo: `52年周期=${my.lifecycle52.era.name} ${my.lifecycle52.yearInEra}/13年目`
+},
+{
+num: 19,
+specialty: true,
+specialtyTag: "マヤ暦の得意分野",
+title: "銀河の音×ツォルキン出生城（260日のリズムと引き寄せ術）",
+plain: `・【出生城】「${my.castle.name}」（KIN ${my.castle.range[0]}〜${my.castle.range[1]}）— 260日ツォルキンの中であなたの魂が選んだ大きな舞台です。\n` +
+`・【銀河の音${my.tone.num}（${my.tone.name}）の役割】${my.tone.keyword}。${my.tone.desc}\n` +
+`・【引き寄せ実践のコツ】自分の太陽の紋章「${my.seal.name}」やウェイブスペル「${my.wavespell.name}」が巡る日（20日ごと・13日周期）、さらに「KIN ${my.kin}（260日に一度のツォルキンバースデー）」に新しい宣言や感謝を書き出すと、シンクロニシティが加速します。${my.isBlackKin ? "\n★黒KIN（ギャップKIN）生まれのため、宇宙エネルギーの振れ幅が大きく、直感で動いたときの引き寄せ力が桁違いに強い特性を持ちます。" : ""}`,
+memo: `城=${my.castle.name} / 音=${my.tone.num} / 黒KIN=${my.isBlackKin ? "該当" : "通常"}`
+},
+{ num: 20, title: "その他の特筆すべき事項", plain: `・【黒KIN判定】${my.isBlackKin ? "黒KIN（銀河の活性化の正門・52/260日）に該当し、強い引き寄せと行動エネルギーを持ちます。" : "穏やかで安定したリズムを刻む通常KINです。"}\n・【古典ツォルキン（GMT 584283）参考】KIN ${my.classicalKin}。現代ドリームスペルと古典暦の両面を確認できます。`, memo: `古典GMT=KIN${my.classicalKin}` },
+{ num: 21, title: "その他の補足事項", plain: `マヤ暦の年回りKINは毎年の誕生日から1年間切り替わります（2月29日生まれはフナブ・クとして2月28日と同一視）。お相手を入力すると、類似・神秘・反対・ガイド・鏡の向こう・補完の音（合計14）まで自動判定します。`, memo: `方式=ドリームスペル標準＋古典GMT併記` }
 ];
 return { sections, charCount: countChars(sections) };
 }
@@ -8086,14 +8536,54 @@ memo: `${ty}〜${ty + 4}年 流年天源宮恋愛推移`
 },
 {
 num: 17,
+specialty: true,
+specialtyTag: "天源術の得意分野",
+title: "三界（天界・情界・物質界）×四相×八品の立体気質診断",
+plain: `天源術独自の「三界・四相・八品」の三層フィルターで、あなたの価値観と行動原理を立体的に捉えます。\n` +
+`・【三界バランス】天界（理想・精神）：${tg.realmCounts["天界"]} ／ 情界（人情・調和）：${tg.realmCounts["情界"]} ／ 物質界（現実・実利）：${tg.realmCounts["物質界"]}（構成：${tg.realmPattern}）\n` +
+`  ${realmAdvice}\n` +
+`・【四相（同類共鳴の気質群）】${tg.shiso.name}（所属宮：${tg.shiso.palaces.join("・")}）— ${tg.shiso.trait}\n` +
+`・【八品（陰陽8タイプ）】${tg.happin.name}（${tg.happin.polarity}・${tg.happin.group}）— ${tg.happin.desc}`,
+memo: `三界=${tg.realmCounts["天界"]}-${tg.realmCounts["情界"]}-${tg.realmCounts["物質界"]} / 四相=${tg.shiso.name} / 八品=${tg.happin.name}`
+},
+{
+num: 18,
+specialty: true,
+specialtyTag: "淘宮術の得意分野",
+title: "淘宮術「七変化・重宮・近隣星」による気質転換の秘訣",
+plain: (() => {
+const shichiTargetIdx = SHICHIHENGE_MAP[yP.branchIdx];
+const shichiPal = TENGEN_PALACES[shichiTargetIdx];
+return `淘宮術の真骨頂は「生まれ持った気質の癖を自覚して洗い清め、反対側の美徳へ反転させる（七変化の理）」にあります。\n` +
+`・【大輪「${yP.kanji}（${yP.yomi}）」の七変化（気質昇華の到達点）】「${yP.kanji}」の癖（${yP.bias}）を淘宮で整えきると、【${shichiPal.kanji}（${shichiPal.yomi}）】の美徳（${shichiPal.virtues}）が自然に顕現し、運気が一段上のステージへ反転します。\n` +
+`・【近隣星・重宮の補助作用】${neighborText}${dupText}`;
+})(),
+memo: `七変化=${yP.kanji}→${TENGEN_PALACES[SHICHIHENGE_MAP[yP.branchIdx]].kanji} / 近隣星=${tg.neighborStars.length}件`
+},
+{
+num: 19,
+specialty: true,
+specialtyTag: "天源術の得意分野",
+title: "懐胎本干支×出生干支の対比と月運リズム活用",
+plain: (() => {
+const goodM = (tg.monthlyCycle || []).filter(m => m.relation.score >= 85).map(m => `${m.monthLabel}（${m.palace.kanji}・${m.relation.type}）`);
+const cautionM = (tg.monthlyCycle || []).filter(m => m.relation.score <= 74).map(m => `${m.monthLabel}（${m.palace.kanji}・${m.relation.type}）`);
+return `・【懐胎本干支（先天の因）×出生干支（後天の縁）】懐胎大輪「${yP.kanji}（${yP.yomi}）」に対し、出生日ベースの大輪は「${tg.birthPalaces.year.kanji}（${tg.birthPalaces.year.yomi}）」です。${tg.innenAnalysis?.conceptionVsBirth?.desc || ""}\n` +
+`・【${ty}年の月運ハイライト】追い風が吹きやすい月：${goodM.length ? goodM.join(" ／ ") : "年間を通じて穏やかに進行"}。\n` +
+`・【気質の癖に気をつけたい月】${cautionM.length ? cautionM.join(" ／ ") + "（無理に押し切らず一呼吸おくほど吉）" : "大きな波乱月なし"}。`;
+})(),
+memo: `懐胎=${yP.kanji} vs 出生=${tg.birthPalaces.year.kanji} ｜ 月運12ヶ月展開済み`
+},
+{
+num: 20,
 title: "その他の特筆すべき事項（近隣星・重宮・出生干支比較）",
 plain: `・【三輪と補助作用】${neighborText}${dupText}\n・【八品と陰陽】八品は「${tg.happin.name}（${tg.happin.polarity}：${tg.happin.group}）」。${tg.isKanotYear ? "懐胎年の天干が「辛」にあたるため、繊細な感受性と困難を乗り越えて深い境地へ至る特別な試練と覚醒の星を持っています。" : "穏やかな循環の中で着実に徳を積み上げられる配置です。"}\n・【参考：出生日ベースの天源宮】出生年月日そのもの（${reading.fourPillars.year.label}年・${reading.fourPillars.month.label}月・${reading.fourPillars.day.label}日）では「${tg.birthPalaces.year.kanji}（${tg.birthPalaces.year.yomi}）・${tg.birthPalaces.month.kanji}（${tg.birthPalaces.month.yomi}）・${tg.birthPalaces.day.kanji}（${tg.birthPalaces.day.yomi}）」となります。天源術では受胎時（本干支）を本命の核として読みます。`,
 memo: `出生参考=${tg.birthPalaces.year.kanji}${tg.birthPalaces.month.kanji}${tg.birthPalaces.day.kanji} ｜ 辛年=${tg.isKanotYear ? "該当" : "通常"}`
 },
 {
-num: 18,
+num: 21,
 title: "その他の補足事項（天源術・淘宮術の由来と活用法）",
-plain: `天源術（天源十二宮）は江戸時代に奥野南卜らが体系化し、天保5年（1834年）に横山丸三が気質改善の実践修養法「淘宮術（天源淘宮術）」として発展させた日本独自の運命学です。明治以降は実業家・渋沢栄一らにも学ばれました。\n本鑑定では真太陽時・二十四節気厳密計算により誕生の265日前（十月十日・懐胎時）の本干支を算出しています。お相手を入力すると「総合」タブで二人の天源相性（同相・支合・三界補完・八品陰陽）も自動診断できます。`,
+plain: `天源術（天源十二宮）は江戸時代に奥野南卜らが体系化し、天保5年（1834年）に横山丸三が気質改善の実践修養法「淘宮術（天源淘宮術）」として発展させた日本独自の運命学です。明治以降は実業家・渋沢栄一らにも学ばれました。\n本鑑定では真太陽時・二十四節気厳密計算により誕生の265日前（十月十日・懐胎時）の本干支を算出しています。お相手を入力すると「総合」タブおよび各占術タブで二人の天源相性（同相・支合・三界補完・八品陰陽）も自動診断できます。`,
 memo: `算出方式=懐胎265日前・二十四節気厳密基準`
 }
 ];
@@ -9710,9 +10200,17 @@ items: [{ title: `${reading.targetYear}年 総合メッセージ`, body: fmt(rea
 }
 if (compat) {
 blocks.push({
-heading: `相性鑑定（総合スコア ${compat.totalScore}点）`,
+heading: `相性鑑定（全${compat.items.length}占術・総合スコア ${compat.totalScore}点）`,
 items: [
-...compat.items.map(it => ({ title: `${it.tradition}：${it.badge}（${it.score}点）`, body: fmt(it.detail), memo: null })),
+...compat.items.map(it => ({
+title: `${it.tradition}：${it.badge}（${it.score}点）`,
+body: fmt(
+it.detail +
+(it.points && it.points.length ? "\n" + it.points.map(p => `・${p}`).join("\n") : "") +
+(it.advice ? `\n【アドバイス】${it.advice}` : "")
+),
+memo: null
+})),
 { title: "総合アドバイス", body: fmt(compat.advice), memo: null }
 ]
 });
@@ -10820,7 +11318,7 @@ ctx.fillText("スマホ・PC両対応", mx + mw - 16, my + 23);
 ctx.textAlign = "left";
 if (sceneIdx === 0) {
 const fields = [
-{ label: "お名前", val: "見本 花子", delay: 0.4 },
+{ label: "お名前", val: "阿部 さやか", delay: 0.4 },
 { label: "生年月日", val: "1979年9月29日", delay: 1.4 },
 { label: "出生時刻", val: "12:49（真太陽時補正）", delay: 2.5 },
 { label: "出生地", val: "北海道 旭川市", delay: 3.6 }
@@ -10943,7 +11441,7 @@ ctx.fillText(title, mx + 30, cy + 21);
 });
 } else if (sceneIdx === 2) {
 const people = [
-{ name: "見本 花子", yomi: "みほんはなこ", info: "1990/6/15 10:20・女性・新宿区" },
+{ name: "阿部 さやか", yomi: "あべさやか", info: "1979/9/29 12:49・女性・旭川市" },
 { name: "見本 太郎",   yomi: "みほんたろう", info: "1988/11/3 15:00・男性・新宿区" },
 { name: "見本 美咲", yomi: "みほんみさき", info: "1985/3/20 08:30・女性・渋谷区" }
 ];
@@ -11541,37 +12039,37 @@ const TABS = [
 { id: "kabbalah",     label: "🌳 カバラ",     accent: "var(--chart-6)",   subtitle: "誕生数・名前数秘3種・生命の樹三本の柱・9年運勢サイクル" },
 { id: "maya",         label: "☀ マヤ暦",     accent: "var(--chart-4)",   subtitle: "ツォルキンKIN・太陽の紋章・銀河の音・52年周期" },
 { id: "tengen",       label: "⛩ 天源術",     accent: "var(--chart-3)",   subtitle: "天源十二宮・淘宮術｜懐胎/出生切替・三輪・七変化・月運" },
-{ id: "synthesis",    label: "✨ 総合",       accent: "var(--success)",   subtitle: "10大占術クロス総合鑑定＆7占術相性診断" },
+{ id: "synthesis",    label: "✨ 総合",       accent: "var(--success)",   subtitle: "10大占術クロス総合鑑定＆10占術相性診断" },
 { id: "consult",      label: "💬 相談",       accent: "var(--primary)",   subtitle: "お悩みテーマ別・10大占術横断アドバイス作成" }
 ];
 const DEFAULT_INPUT = {
-name: "見本 花子",
-yomi: "みほんはなこ",
-romajiName: "MIHON HANAKO",
-year: 1990,
-month: 6,
-day: 15,
-hour: 10,
-minute: 20,
+name: "阿部 さやか",
+yomi: "あべさやか",
+romajiName: "ABE SAYAKA",
+year: 1979,
+month: 9,
+day: 29,
+hour: 12,
+minute: 49,
 gender: "female",
-pref: "東京都",
-city: "新宿区",
-lat: 35.6938,
-lon: 139.7034,
+pref: "北海道",
+city: "旭川市",
+lat: 43.7749,
+lon: 142.3688,
 tzOffset: 9,
 timeUnknown: false
 };
 function buildMigratedProfiles() {
-const loc = findCity("東京都", "新宿区");
+const loc = findCity("北海道", "旭川市");
 return [{
-id: "sample_01",
-name: "見本 花子",
-yomi: "みほんはなこ",
-romajiName: "MIHON HANAKO",
-year: 1990, month: 6, day: 15, hour: 10, minute: 20, timeUnknown: false,
-gender: "female", pref: "東京都", city: "新宿区",
+id: "cl_04",
+name: "阿部 さやか",
+yomi: "あべさやか",
+romajiName: "ABE SAYAKA",
+year: 1979, month: 9, day: 29, hour: 12, minute: 49, timeUnknown: false,
+gender: "female", pref: "北海道", city: "旭川市",
 lat: loc.lat, lon: loc.lon, tzOffset: 9,
-note: "見本データです。お持ちの顧客データは「移行コード」またはJSONファイルからこの端末のブラウザ内へ安全に取り込めます。"
+note: "占い師名 朝加結衣"
 }];
 }
 const state = {
@@ -11795,18 +12293,20 @@ const tocHtml = sections.length >= 6 ? `
       </summary>
       <div class="px-3.5 pb-3.5 pt-2.5 border-t border-[var(--card-border)] flex flex-wrap gap-1.5">
         ${sections.map(s => `
-<a href="#sec-item-${s.num}" class="px-2.5 py-1 rounded-xl border border-[var(--border)] bg-[var(--content)] text-xs text-[var(--foreground)] hover:opacity-85 transition">
-<strong style="color:var(--tab-accent, var(--primary));">${s.num}.</strong> ${esc(toneText(s.title))}
+<a href="#sec-item-${s.num}" class="px-2.5 py-1 rounded-xl border text-xs text-[var(--foreground)] hover:opacity-85 transition"
+  style="${s.specialty ? "border-color:color-mix(in srgb, var(--tab-accent, var(--primary)) 48%, var(--border)); background:color-mix(in srgb, var(--tab-accent, var(--primary)) 10%, var(--content));" : "border-color:var(--border); background:var(--content);"}">
+<strong style="color:var(--tab-accent, var(--primary));">${s.num}.</strong>${s.specialty ? ` <span style="color:var(--tab-accent, var(--primary));">★</span>` : ""} ${esc(toneText(s.title))}
 </a>
 `).join("")}
       </div>
     </details>
   ` : "";
 return `<div class="space-y-3">${tocHtml}` + sections.map(s => `
-    <article id="sec-item-${s.num}" class="section-card scroll-mt-20 p-4 lg:p-5 rounded-2xl space-y-2">
-      <h4 class="text-sm lg:text-[15px] font-bold text-[var(--foreground)] flex items-center gap-2.5 pb-1.5 border-b border-[var(--card-border)]">
+    <article id="sec-item-${s.num}" class="section-card scroll-mt-20 p-4 lg:p-5 rounded-2xl space-y-2"${s.specialty ? ` style="border-color:color-mix(in srgb, var(--tab-accent, var(--primary)) 52%, var(--card-border)); background:linear-gradient(180deg, color-mix(in srgb, var(--tab-accent, var(--primary)) 6%, var(--card)) 0%, var(--card) 55%);"` : ""}>
+      <h4 class="text-sm lg:text-[15px] font-bold text-[var(--foreground)] flex flex-wrap items-center gap-2 pb-1.5 border-b border-[var(--card-border)]">
         <span class="section-num-badge inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-bold shrink-0">${s.num}</span>
         <span class="leading-snug">${esc(toneText(s.title))}</span>
+        ${s.specialty ? `<span class="ml-auto text-[10.5px] px-2 py-0.5 rounded-full font-bold shrink-0" style="background:color-mix(in srgb, var(--tab-accent, var(--primary)) 16%, var(--card)); color:var(--tab-accent, var(--primary)); border:1px solid color-mix(in srgb, var(--tab-accent, var(--primary)) 35%, transparent);">★ ${esc(s.specialtyTag || "この占術の得意分野")}</span>` : ""}
       </h4>
       <p class="text-xs sm:text-sm lg:text-[14.5px] text-[var(--foreground)] leading-[1.88] whitespace-pre-line">${formatPlainRichHtml(s.plain)}</p>
       ${state.showMemo && s.memo ? `
@@ -11825,12 +12325,14 @@ const selP = z.palaces[selIdx];
 const selFly = z.flyingTable[selIdx];
 const sihuaColorMap = { "禄": "var(--success)", "権": "var(--chart-5)", "科": "var(--chart-1)", "忌": "var(--error)" };
 const sihuaRow = (label, list) => `
-    <div class="flex flex-wrap items-center gap-1.5 py-2 border-b border-[var(--card-border)] last:border-0 text-xs">
-      <span class="font-bold text-[var(--muted-foreground)] w-16 shrink-0">${esc(label)}</span>
-      ${list.map(s => {
-        const c = sihuaColorMap[s.short] || "var(--primary)";
-        return `<span class="sihua-chip" style="--chip-c:${c};"><strong style="color:${c};">${esc(s.short)}</strong><span class="font-bold text-[var(--foreground)]">${esc(s.star)}</span><span class="text-[var(--muted-foreground)]">(${esc(s.palaceName)})</span></span>`;
-      }).join("")}
+    <div class="flex items-start sm:items-center gap-2 py-2 border-b border-[var(--card-border)] last:border-0 text-xs">
+      <span class="font-bold text-[var(--muted-foreground)] w-14 sm:w-16 shrink-0 pt-1 sm:pt-0 whitespace-nowrap">${esc(label)}</span>
+      <div class="flex-1 min-w-0 grid grid-cols-2 lg:grid-cols-4 gap-1.5">
+        ${list.map(s => {
+          const c = sihuaColorMap[s.short] || "var(--primary)";
+          return `<span class="sihua-chip w-full justify-start min-w-0 text-[11px] sm:text-xs" style="--chip-c:${c};"><strong class="shrink-0" style="color:${c};">${esc(s.short)}</strong><span class="font-bold text-[var(--foreground)] shrink-0">${esc(s.star)}</span><span class="text-[var(--muted-foreground)] truncate">(${esc(s.palaceName)})</span></span>`;
+        }).join("")}
+      </div>
     </div>
   `;
 return `
@@ -13119,7 +13621,7 @@ return `
     <div class="p-4 rounded-xl border-2 border-[var(--primary)] bg-[var(--card)] space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--card-border)] pb-2">
         <div>
-          <div class="text-xs text-[var(--muted-foreground)]">相性鑑定（${compat.items.length}占術クロス分析）</div>
+          <div class="text-xs text-[var(--muted-foreground)]">相性鑑定（全${compat.items.length}占術クロス分析・各占術タブでも個別表示）</div>
           <div class="text-base font-bold text-[var(--foreground)]">${esc(state.input.name)} 様 × ${esc(state.partnerInput.name)} 様</div>
         </div>
         <div class="text-2xl font-bold font-mono text-[var(--primary)]">${compat.totalScore}<span class="text-xs font-normal text-[var(--muted-foreground)]"> / 100点</span></div>
@@ -13129,17 +13631,70 @@ return `
 <div class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--content)] space-y-1">
 <div class="flex items-center justify-between gap-1 text-xs">
 <span class="font-bold text-[var(--foreground)]">${esc(it.tradition)}</span>
+<div class="flex items-center gap-1.5">
 <span class="font-mono font-bold text-[var(--primary)]">${it.score}点</span>
+${it.id ? `<button type="button" data-compat-jump="${esc(it.id)}" class="compat-jump-btn text-[10.5px] px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--primary)] font-semibold cursor-pointer">個別タブへ</button>` : ""}
+</div>
 </div>
 <div class="text-xs font-semibold text-[var(--muted-foreground)]">${esc(it.badge)}</div>
-<div class="text-xs text-[var(--foreground)] leading-relaxed">${esc(it.detail)}</div>
+<div class="text-xs text-[var(--foreground)] leading-relaxed">${formatPlainRichHtml(it.detail)}</div>
 </div>
 `).join("")}
       </div>
       <div class="p-3 rounded-lg bg-[var(--content)] text-xs sm:text-sm leading-relaxed">
-        <strong>総合アドバイス：</strong>${esc(compat.advice)}
+        <strong>総合アドバイス：</strong>${formatPlainRichHtml(compat.advice)}
       </div>
     </div>
+  `;
+}
+function renderTabCompatibilityCard(tabId) {
+const compat = state.compatibility;
+const item = compat && compat.byId ? compat.byId[tabId] : null;
+if (!item) return "";
+return `
+    <section data-tab-compat="${esc(tabId)}" class="mb-4 p-4 rounded-2xl border-2 bg-[var(--card)] space-y-2.5"
+      style="border-color:color-mix(in srgb, var(--tab-accent, var(--primary)) 60%, var(--card-border)); box-shadow:0 6px 18px -10px color-mix(in srgb, var(--tab-accent, var(--primary)) 35%, transparent);">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+        <div class="min-w-0">
+          <div class="text-xs font-bold flex items-center gap-1.5" style="color:var(--tab-accent, var(--primary));">
+            <span>💕</span>
+            <span>${esc(item.tradition)} 相性鑑定</span>
+          </div>
+          <div class="text-sm sm:text-base font-bold text-[var(--foreground)] mt-0.5">
+            ${esc(state.input.name)} 様 × ${esc(state.partnerInput.name)} 様
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="text-right">
+            <div class="text-xl font-bold font-mono leading-none" style="color:var(--tab-accent, var(--primary));">${item.score}<span class="text-[11px] font-normal text-[var(--muted-foreground)]"> / 100点</span></div>
+            <div class="text-[10.5px] text-[var(--muted-foreground)] mt-0.5">総合 ${compat.totalScore}点</div>
+          </div>
+          <button type="button" data-compat-jump="synthesis" class="compat-jump-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] cursor-pointer">
+            ✨ 総合相性へ
+          </button>
+        </div>
+      </div>
+
+      <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold"
+        style="background:color-mix(in srgb, var(--tab-accent, var(--primary)) 13%, var(--content)); color:var(--foreground);">
+        <span>組合わせ：${esc(item.badge)}</span>
+      </div>
+
+      <p class="text-xs sm:text-sm text-[var(--foreground)] leading-relaxed">${formatPlainRichHtml(item.detail)}</p>
+
+      ${item.points && item.points.length ? `
+<ul class="space-y-1 text-xs text-[var(--foreground)] bg-[var(--content)] p-3 rounded-xl border border-[var(--border)]">
+${item.points.map(pt => `<li class="leading-relaxed">・${formatPlainRichHtml(pt)}</li>`).join("")}
+</ul>
+` : ""}
+
+      ${item.advice ? `
+<div class="p-2.5 rounded-xl text-xs leading-relaxed border"
+style="background:color-mix(in srgb, var(--tab-accent, var(--primary)) 7%, var(--card)); border-color:color-mix(in srgb, var(--tab-accent, var(--primary)) 28%, var(--border));">
+<strong style="color:var(--tab-accent, var(--primary));">💡 ${esc(item.tradition)}からの相性アドバイス：</strong>${formatPlainRichHtml(item.advice)}
+</div>
+` : ""}
+    </section>
   `;
 }
 function renderConsultTab() {
@@ -13496,14 +14051,23 @@ const bannerHtml = `
         <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${esc(activeTabMeta.subtitle || "")}</div>
       </div>
       ${state.activeTab !== "profiles" && !activeTabMeta.isImageTab ? `
+<div class="flex flex-wrap items-center gap-1.5">
 <span class="text-xs px-2.5 py-1 rounded-full font-bold"
 style="background:color-mix(in srgb, var(--tab-accent) 18%, var(--card)); color:var(--foreground); border:1px solid color-mix(in srgb, var(--tab-accent) 35%, transparent);">
 ${esc(state.input.name)} 様・${state.settings.targetYear}年運
 </span>
+${state.partnerEnabled && state.compatibility ? `
+            <span class="text-xs px-2.5 py-1 rounded-full font-bold"
+              style="background:color-mix(in srgb, var(--chart-4) 16%, var(--card)); color:var(--foreground); border:1px solid color-mix(in srgb, var(--chart-4) 35%, transparent);">
+              💕 × ${esc(state.partnerInput.name)} 様
+            </span>
+          ` : ""}
+</div>
 ` : ""}
     </div>
   `;
-panel.innerHTML = bannerHtml + html;
+const tabCompatHtml = state.compatibility ? renderTabCompatibilityCard(state.activeTab) : "";
+panel.innerHTML = bannerHtml + tabCompatHtml + html;
 bindDynamicEvents(panel);
 }
 function bindDynamicEvents(panel) {
@@ -13517,6 +14081,12 @@ recompute
 });
 return;
 }
+panel.querySelectorAll(".compat-jump-btn").forEach(btn => {
+btn.addEventListener("click", () => {
+const target = btn.dataset.compatJump;
+if (target) selectTab(target, true);
+});
+});
 panel.querySelectorAll(".zw-palace-btn").forEach(btn => {
 btn.addEventListener("click", () => {
 state.zwSelectedBranch = Number(btn.dataset.zwBranch);
@@ -13710,12 +14280,12 @@ const resetSampleBtn = panel.querySelector("#btn-reset-sample-profiles");
 if (resetSampleBtn) {
 resetSampleBtn.addEventListener("click", () => {
 if (state.resetSampleConfirm) {
-const sample = buildMigratedProfiles()[0];
+const sample = buildMigratedProfiles().find(p => p.id === "cl_04") || { id: "sample_01", ...DEFAULT_INPUT, note: "見本データ" };
 state.profiles = [sample];
 state.resetSampleConfirm = false;
 saveProfiles();
 renderMainPanel();
-showToast("見本データ（見本 花子 様）1名のみに整理しました");
+showToast("見本データ（阿部 さやか 様）1名のみに整理しました");
 } else {
 state.resetSampleConfirm = true;
 renderMainPanel();
@@ -13902,10 +14472,10 @@ const tzStr = `UTC${tz >= 0 ? "+" : ""}${tz}`;
 el.textContent = `${latStr} / ${lonStr} (${tzStr})`;
 }
 function readFormToState() {
-const name = document.getElementById("inp-name").value.trim() || "見本 花子";
-const dateStr = document.getElementById("inp-date").value || "1990-06-15";
+const name = document.getElementById("inp-name").value.trim() || "阿部 さやか";
+const dateStr = document.getElementById("inp-date").value || "1979-09-29";
 const [y, m, d] = dateStr.split("-").map(Number);
-const timeStr = document.getElementById("inp-time").value || "10:20";
+const timeStr = document.getElementById("inp-time").value || "12:49";
 const [hh, mm] = timeStr.split(":").map(Number);
 const timeUnknown = document.getElementById("inp-time-unknown").checked;
 const gender = document.querySelector('input[name="inp-gender"]:checked')?.value || "female";
