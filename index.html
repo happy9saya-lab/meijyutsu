@@ -10054,6 +10054,161 @@ return `
     </svg>
   `;
 }
+function computeUchubanOverlap(selfSanmei, partnerSanmei, cx = 140, cy = 140, r = 104) {
+const toPts = (sm) => (sm.uchuPoints || []).map(p => {
+const rad = (p.angleDeg - 90) * Math.PI / 180;
+return { ...p, x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+});
+const signedArea = (poly) => {
+let a = 0;
+for (let i = 0; i < poly.length; i++) {
+const p1 = poly[i], p2 = poly[(i + 1) % poly.length];
+a += p1.x * p2.y - p2.x * p1.y;
+}
+return a / 2;
+};
+const orientCCW = (poly) => (signedArea(poly) < 0 ? [...poly].reverse() : [...poly]);
+const clipPoly = (subject, clipper) => {
+let output = subject.map(p => ({ x: p.x, y: p.y }));
+for (let i = 0; i < clipper.length; i++) {
+const cp1 = clipper[i], cp2 = clipper[(i + 1) % clipper.length];
+const input = output;
+output = [];
+if (input.length === 0) break;
+const inside = (p) => (cp2.x - cp1.x) * (p.y - cp1.y) - (cp2.y - cp1.y) * (p.x - cp1.x) >= -1e-9;
+const intersect = (s, e) => {
+const dx1 = cp2.x - cp1.x, dy1 = cp2.y - cp1.y;
+const dx2 = e.x - s.x, dy2 = e.y - s.y;
+const denom = dx1 * dy2 - dy1 * dx2;
+if (Math.abs(denom) < 1e-9) return e;
+const t = ((s.x - cp1.x) * dy1 - (s.y - cp1.y) * dx1) / denom;
+return { x: s.x + t * dx2, y: s.y + t * dy2 };
+};
+let S = input[input.length - 1];
+for (const E of input) {
+if (inside(E)) {
+if (!inside(S)) output.push(intersect(S, E));
+output.push(E);
+} else if (inside(S)) {
+output.push(intersect(S, E));
+}
+S = E;
+}
+}
+return output;
+};
+const ptsA = toPts(selfSanmei);
+const ptsB = toPts(partnerSanmei);
+const areaA = Math.abs(signedArea(ptsA));
+const areaB = Math.abs(signedArea(ptsB));
+let interPoly = [];
+let interArea = 0;
+if (areaA > 1e-3 && areaB > 1e-3) {
+interPoly = clipPoly(orientCCW(ptsA), orientCCW(ptsB));
+interArea = interPoly.length >= 3 ? Math.abs(signedArea(interPoly)) : 0;
+}
+const minArea = Math.min(areaA, areaB);
+const unionArea = areaA + areaB - interArea;
+const overlapOfMinPct = minArea > 1e-3 ? Math.min(100, Math.round((interArea / minArea) * 100)) : 0;
+const jaccardPct = unionArea > 1e-3 ? Math.min(100, Math.round((interArea / unionArea) * 100)) : 0;
+const pattern = interArea <= 1e-3
+? "独立型（重なりなし：互いに異なる世界を持ち視野を広げ合う関係）"
+: overlapOfMinPct >= 65
+? "密着・一心同体型（重なり非常に大：自然と価値観や行動圏が一致しやすい関係）"
+: overlapOfMinPct >= 30
+? "好バランス調和型（程よい重なりと個別の自由領域を両立できる理想配置）"
+: "接点・刺激型（共通点を入り口に互いの違いから学び合える関係）";
+return { ptsA, ptsB, interPoly, overlapOfMinPct, jaccardPct, hasOverlap: interArea > 1e-3, pattern };
+}
+function renderUchubanOverlaySVG(selfSanmei, partnerSanmei, selfName, partnerName) {
+const cx = 140, cy = 140, r = 104;
+const ov = computeUchubanOverlap(selfSanmei, partnerSanmei, cx, cy, r);
+const polyA = ov.ptsA.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+const polyB = ov.ptsB.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+const polyInter = ov.interPoly.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+const ticks = [
+{ num: 60, tx: cx, ty: cy - r - 10 },
+{ num: 15, tx: cx + r + 14, ty: cy + 4 },
+{ num: 30, tx: cx, ty: cy + r + 16 },
+{ num: 45, tx: cx - r - 14, ty: cy + 4 }
+];
+const quadLabels = [
+{ label: "第1象限", x: cx + r * 0.48, y: cy - r * 0.45 },
+{ label: "第2象限", x: cx + r * 0.48, y: cy + r * 0.52 },
+{ label: "第3象限", x: cx - r * 0.48, y: cy + r * 0.52 },
+{ label: "第4象限", x: cx - r * 0.48, y: cy - r * 0.45 }
+];
+return `
+    <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--content)] space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="text-xs font-bold text-[var(--foreground)]">🧭 二人の宇宙盤 重ね図（行動領域の重なり）</div>
+        <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full"
+          style="background:color-mix(in srgb, var(--warning) 18%, var(--card)); color:var(--foreground); border:1px solid color-mix(in srgb, var(--warning) 40%, var(--border));">
+          重なり率 ${ov.overlapOfMinPct}%${ov.hasOverlap ? `（共有比 ${ov.jaccardPct}%）` : ""}
+        </span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-[minmax(0,260px)_1fr] gap-3 items-center">
+        <svg viewBox="0 0 280 280" class="w-full max-w-[250px] sm:max-w-[260px] mx-auto block" role="img" aria-label="算命学 二人の宇宙盤 重ね図">
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--card)" stroke="var(--border)" stroke-width="1.5" />
+          <circle cx="${cx}" cy="${cy}" r="${r * 0.5}" fill="none" stroke="var(--card-border)" stroke-dasharray="3 3" />
+          <line x1="${cx}" y1="${cy - r}" x2="${cx}" y2="${cy + r}" stroke="var(--card-border)" stroke-width="1" />
+          <line x1="${cx - r}" y1="${cy}" x2="${cx + r}" y2="${cy}" stroke="var(--card-border)" stroke-width="1" />
+          ${quadLabels.map(q => `<text x="${q.x.toFixed(1)}" y="${q.y.toFixed(1)}" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)" opacity="0.65">${q.label}</text>`).join("")}
+          ${ticks.map(t => `<text x="${t.tx}" y="${t.ty}" text-anchor="middle" font-size="11.5" fill="var(--muted-foreground)">${t.num}</text>`).join("")}
+          <polygon points="${polyA}" fill="var(--chart-2)" fill-opacity="0.22" stroke="var(--chart-2)" stroke-width="2" />
+          <polygon points="${polyB}" fill="var(--chart-4)" fill-opacity="0.22" stroke="var(--chart-4)" stroke-width="2" stroke-dasharray="5 3" />
+          ${ov.hasOverlap && polyInter ? `<polygon points="${polyInter}" fill="var(--warning)" fill-opacity="0.42" stroke="var(--warning)" stroke-width="2" />` : ""}
+          ${ov.ptsA.map(p => {
+            const rad = (p.angleDeg - 90) * Math.PI / 180;
+            const lx = cx + (r - 17) * Math.cos(rad);
+            const ly = cy + (r - 17) * Math.sin(rad);
+            return `
+              <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="var(--chart-2)" stroke="var(--card)" stroke-width="1.5" />
+              <text x="${lx.toFixed(1)}" y="${(ly + 3.5).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--chart-2)">${esc(p.label)}${p.num}</text>
+            `;
+          }).join("")}
+          ${ov.ptsB.map(p => {
+            const rad = (p.angleDeg - 90) * Math.PI / 180;
+            const lx = cx + (r - 29) * Math.cos(rad);
+            const ly = cy + (r - 29) * Math.sin(rad);
+            return `
+              <rect x="${(p.x - 4).toFixed(1)}" y="${(p.y - 4).toFixed(1)}" width="8" height="8" transform="rotate(45 ${p.x.toFixed(1)} ${p.y.toFixed(1)})" fill="var(--chart-4)" stroke="var(--card)" stroke-width="1.3" />
+              <text x="${lx.toFixed(1)}" y="${(ly + 3.5).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--chart-4)">${esc(p.label)}${p.num}</text>
+            `;
+          }).join("")}
+        </svg>
+        <div class="space-y-2 text-xs">
+          <div class="space-y-1.5">
+            <div class="flex items-center gap-2">
+              <span class="inline-block w-3 h-3 rounded-full shrink-0" style="background:var(--chart-2);"></span>
+              <span class="font-bold text-[var(--foreground)]">${esc(selfName)} 様（実線）</span>
+              <span class="ml-auto font-mono text-[11px] text-[var(--muted-foreground)]">領域 ${selfSanmei.areaPct}%</span>
+            </div>
+            <div class="text-[11px] text-[var(--muted-foreground)] pl-5">
+              ${selfSanmei.uchuPoints.map(p => `${esc(p.label)}:${p.num}(${esc(p.gz)})`).join(" ／ ")}
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <span class="inline-block w-3 h-3 rotate-45 shrink-0" style="background:var(--chart-4);"></span>
+              <span class="font-bold text-[var(--foreground)]">${esc(partnerName)} 様（破線）</span>
+              <span class="ml-auto font-mono text-[11px] text-[var(--muted-foreground)]">領域 ${partnerSanmei.areaPct}%</span>
+            </div>
+            <div class="text-[11px] text-[var(--muted-foreground)] pl-5">
+              ${partnerSanmei.uchuPoints.map(p => `${esc(p.label)}:${p.num}(${esc(p.gz)})`).join(" ／ ")}
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <span class="inline-block w-3 h-3 rounded shrink-0" style="background:var(--warning); opacity:0.8;"></span>
+              <span class="font-bold text-[var(--foreground)]">重なり領域（共通行動圏）</span>
+              <span class="ml-auto font-mono text-[11px] font-bold" style="color:var(--warning);">${ov.overlapOfMinPct}%</span>
+            </div>
+          </div>
+          <div class="p-2 rounded-lg bg-[var(--card)] border border-[var(--card-border)] text-[11.5px] leading-relaxed text-[var(--foreground)]">
+            <strong>重なり判定：</strong>${esc(ov.pattern)}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
 const SOUTH_POS = [
 { s: 11, r: 0, c: 0 }, { s: 0,  r: 0, c: 1 }, { s: 1,  r: 0, c: 2 }, { s: 2,  r: 0, c: 3 },
 { s: 10, r: 1, c: 0 },                                                { s: 3,  r: 1, c: 3 },
@@ -13954,6 +14109,8 @@ return `
       </div>
 
       <p class="text-xs sm:text-sm text-[var(--foreground)] leading-relaxed">${formatPlainRichHtml(item.detail)}</p>
+
+      ${tabId === "sanmei" && state.reading?.sanmei && state.partnerReading?.sanmei ? renderUchubanOverlaySVG(state.reading.sanmei, state.partnerReading.sanmei, state.input.name, state.partnerInput.name) : ""}
 
       ${item.points && item.points.length ? `
       <div class="bg-[var(--content)] p-3 rounded-xl border border-[var(--border)] space-y-1.5">
