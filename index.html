@@ -11379,6 +11379,11 @@ imageName: "",
 zoom: 100,
 rotate: 0,
 enhance: false,
+autoOcr: true,
+ocrBusy: false,
+ocrProgress: 0,
+ocrStatus: "",
+ocrError: "",
 rawText: "",
 detectedBirth: null,
 parsedInfo: "",
@@ -11835,6 +11840,168 @@ return `
     </div>
   `;
 }
+let _tesseractLoadPromise = null;
+function loadTesseractLib() {
+if (typeof window !== "undefined" && window.Tesseract) return Promise.resolve(window.Tesseract);
+if (_tesseractLoadPromise) return _tesseractLoadPromise;
+_tesseractLoadPromise = new Promise((resolve, reject) => {
+const s = document.createElement("script");
+s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+s.async = true;
+s.onload = () => {
+if (window.Tesseract) resolve(window.Tesseract);
+else { _tesseractLoadPromise = null; reject(new Error("Tesseractの初期化に失敗しました")); }
+};
+s.onerror = () => {
+_tesseractLoadPromise = null;
+reject(new Error("OCRライブラリの読み込みに失敗しました"));
+};
+document.head.appendChild(s);
+});
+return _tesseractLoadPromise;
+}
+function preprocessImageForOCR(dataUrl, rotateDeg = 0, enhance = false) {
+return new Promise((resolve, reject) => {
+const img = new Image();
+img.onload = () => {
+try {
+const rad = ((rotateDeg % 360) + 360) % 360 * Math.PI / 180;
+const swap = (Math.abs(rotateDeg) % 180) === 90;
+const srcW = img.naturalWidth || img.width || 800;
+const srcH = img.naturalHeight || img.height || 800;
+const rotW = swap ? srcH : srcW;
+const rotH = swap ? srcW : srcH;
+const scale = rotW < 1400 ? Math.min(2.2, 1600 / Math.max(1, rotW)) : (rotW > 2400 ? 2400 / rotW : 1);
+const w = Math.max(1, Math.round(rotW * scale));
+const h = Math.max(1, Math.round(rotH * scale));
+const canvas = document.createElement("canvas");
+canvas.width = w;
+canvas.height = h;
+const ctx = canvas.getContext("2d");
+ctx.fillStyle = "#ffffff";
+ctx.fillRect(0, 0, w, h);
+ctx.save();
+ctx.translate(w / 2, h / 2);
+ctx.rotate(rad);
+ctx.imageSmoothingEnabled = true;
+ctx.imageSmoothingQuality = "high";
+ctx.drawImage(img, -(srcW * scale) / 2, -(srcH * scale) / 2, srcW * scale, srcH * scale);
+ctx.restore();
+const imgData = ctx.getImageData(0, 0, w, h);
+const px = imgData.data;
+const contrast = enhance ? 1.45 : 1.2;
+for (let i = 0; i < px.length; i += 4) {
+const gray = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+const c = Math.max(0, Math.min(255, (gray - 128) * contrast + 132));
+px[i] = px[i + 1] = px[i + 2] = c;
+}
+ctx.putImageData(imgData, 0, 0);
+resolve(canvas);
+} catch (err) {
+resolve(dataUrl);
+}
+};
+img.onerror = () => reject(new Error("画像の読み込みに失敗しました"));
+img.src = dataUrl;
+});
+}
+function applyParsedTextToSlot(kind, slot, state) {
+if (kind === "shichu") {
+const parsed = parseShiChuText(slot.rawText, slot.data);
+slot.data = parsed;
+slot.detectedBirth = parsed.detectedBirth;
+slot.parsedInfo = `${parsed.matchedCount}柱を自動検出しました（${parsed.yearGZ}・${parsed.monthGZ}・${parsed.dayGZ}${parsed.timeUnknown ? "・時柱不明" : "・" + parsed.hourGZ}）`;
+} else if (kind === "sanmei") {
+const parsed = parseSanMeiText(slot.rawText, slot.data);
+slot.data = parsed;
+slot.detectedBirth = parsed.detectedBirth;
+slot.parsedInfo = `陰占${parsed.matchedPillars}柱（${parsed.yearGZ}・${parsed.monthGZ}・${parsed.dayGZ}）${parsed.matchedStars ? `・陽占${parsed.matchedStars}星` : ""}を自動検出しました`;
+} else if (kind === "ziwei") {
+const parsed = parseZiWeiText(slot.rawText, slot.data);
+slot.data = parsed;
+slot.detectedBirth = parsed.detectedBirth;
+slot.parsedInfo = parsed.reconstructedFromCircularHeader
+? `円形命盤（ほしよみ形式）の旧暦・時支ヘッダーから全12宮（${parsed.bureauName}・命宮${parsed.mingBranch}）を自動復元しました`
+: `${parsed.matchedPalaces}宮の星配置と基本情報（${parsed.bureauName}・命宮${parsed.mingBranch}）を反映しました`;
+} else if (kind === "vedic") {
+const parsed = parseVedicText(slot.rawText, slot.data);
+slot.data = parsed;
+slot.detectedBirth = parsed.detectedBirth;
+slot.parsedInfo = `${parsed.matchedCount}天体/ラグナを自動検出しました`;
+} else if (kind === "western") {
+const parsed = parseWesternText(slot.rawText, slot.data);
+slot.data = parsed;
+slot.detectedBirth = parsed.detectedBirth;
+slot.parsedInfo = `${parsed.matchedCount}天体/アングルを自動検出しました`;
+}
+runImageReading(kind, slot, state);
+}
+async function runInAppOCR(kind, slot, state, helpers) {
+if (!slot.imageDataUrl) {
+helpers.showToast("先に命盤の画像を選んでください");
+return;
+}
+if (slot.ocrBusy) return;
+slot.ocrBusy = true;
+slot.ocrProgress = 5;
+slot.ocrStatus = "OCRエンジンを読み込み中（初回のみ数秒〜十数秒かかります）...";
+slot.ocrError = "";
+helpers.renderMainPanel();
+const updateLiveUI = (pct, msg) => {
+slot.ocrProgress = pct;
+slot.ocrStatus = msg;
+const bar = document.getElementById("img-ocr-bar");
+const st = document.getElementById("img-ocr-status");
+if (bar) bar.style.width = `${pct}%`;
+if (st) st.textContent = msg;
+};
+try {
+const Tesseract = await loadTesseractLib();
+updateLiveUI(18, "画像をOCR用に鮮明化しています...");
+const source = await preprocessImageForOCR(slot.imageDataUrl, slot.rotate || 0, !!slot.enhance);
+const lang = (kind === "vedic" || kind === "western") ? "jpn+eng" : "jpn";
+updateLiveUI(25, `文字認識を実行中（${lang === "jpn+eng" ? "日本語＋英語" : "日本語"}）...`);
+const statusJaMap = {
+"loading tesseract core": "OCRコアを準備中...",
+"initializing tesseract": "OCRエンジンを初期化中...",
+"loading language traineddata": "日本語辞書データを読み込み中（初回のみ）...",
+"initializing api": "認識APIを起動中...",
+"recognizing text": "画像内の文字を読み取り中..."
+};
+const res = await Tesseract.recognize(source, lang, {
+logger: (m) => {
+if (!m || !m.status) return;
+const label = statusJaMap[m.status] || m.status;
+const p = typeof m.progress === "number" ? Math.round(m.progress * 100) : 0;
+const mappedPct = m.status === "recognizing text"
+? Math.min(95, 35 + Math.round(p * 0.6))
+: Math.min(35, 18 + Math.round(p * 0.17));
+updateLiveUI(mappedPct, `${label}${p > 0 ? ` (${p}%)` : ""}`);
+}
+});
+const extracted = String(res?.data?.text || "").trim();
+slot.ocrBusy = false;
+if (!extracted) {
+slot.ocrProgress = 0;
+slot.ocrStatus = "";
+slot.ocrError = "画像から文字を検出できませんでした。「回転」「鮮明」ボタンを押してから「🔍 画像から再OCR」を試すか、下のテキスト欄・手動補正欄をご利用ください。";
+helpers.renderMainPanel();
+return;
+}
+slot.rawText = extracted;
+applyParsedTextToSlot(kind, slot, state);
+slot.ocrProgress = 100;
+slot.ocrStatus = `自動文字認識が完了しました（${extracted.length}文字を抽出 → 鑑定書を自動作成）`;
+helpers.renderMainPanel();
+helpers.showToast("画像から自動OCRで鑑定書を作成しました");
+} catch (err) {
+slot.ocrBusy = false;
+slot.ocrProgress = 0;
+slot.ocrStatus = "";
+slot.ocrError = "アプリ内OCRを実行できませんでした（オフライン環境や通信制限など）。「AI読取プロンプトをコピー」して貼り付けるか、拡大ビューアを見ながら下の「読み取りデータの確認・手動補正」から作成できます。";
+helpers.renderMainPanel();
+}
+}
 function renderImageReadingTab(kind, state, renderSectionsHtml) {
 const meta = IMG_TAB_META[kind];
 const slot = ensureImageTabSeed(kind, state);
@@ -11842,6 +12009,31 @@ const b = slot.detectedBirth;
 const hasDetectedBirth = b && b.year && b.month && b.day;
 return `
     <div class="space-y-4" data-image-tab-root="${kind}">
+      <!-- 常設：画像読取のかんたん3ステップガイド -->
+      <div class="p-3 sm:p-3.5 rounded-xl border bg-[var(--card)] space-y-2" style="border-color:color-mix(in srgb, var(--primary) 38%, var(--card-border)); background:color-mix(in srgb, var(--primary) 4%, var(--card));">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs sm:text-sm font-bold text-[var(--foreground)]">📖 画像読取のかんたん3ステップ</div>
+          <span class="text-[10.5px] px-2 py-0.5 rounded-full font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">アプリ内 自動OCR対応</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+          <div class="p-2 rounded-lg border border-[var(--card-border)] bg-[var(--card)] space-y-0.5">
+            <div class="font-bold text-[var(--primary)]">① 画像を選ぶ（自動OCR）</div>
+            <p class="text-[11px] text-[var(--muted-foreground)] leading-snug">下の「📷 画像・写真を選ぶ」でスクショや写真を選ぶと、アプリ内で自動的に文字認識し、命盤と鑑定書まで一括作成します。</p>
+          </div>
+          <div class="p-2 rounded-lg border border-[var(--card-border)] bg-[var(--card)] space-y-0.5">
+            <div class="font-bold text-[var(--primary)]">② 画像と見比べて微調整</div>
+            <p class="text-[11px] text-[var(--muted-foreground)] leading-snug">向きが違う場合は「回転」や「鮮明」を押して「🔍 画像から再OCR」。読み間違いがあれば下の補正欄で直して再作成できます。</p>
+          </div>
+          <div class="p-2 rounded-lg border border-[var(--card-border)] bg-[var(--card)] space-y-0.5">
+            <div class="font-bold text-[var(--primary)]">③ 保存・備考へ追記</div>
+            <p class="text-[11px] text-[var(--muted-foreground)] leading-snug">完成した鑑定書は「コピー / Word / HTML / 📝 備考に追記」でそのまま保存・活用できます。</p>
+          </div>
+        </div>
+        <div class="text-[10.5px] text-[var(--muted-foreground)] leading-snug">
+          ※画質が粗い写真や複雑な円形命盤などでさらに高精度にしたい場合は、「AI読取プロンプトをコピー」してAIチャット（またはGoogleレンズ）に読ませた結果を下のテキスト欄へ貼る方法も併用できます。
+        </div>
+      </div>
+
       <div class="p-3.5 sm:p-4 rounded-xl border border-[var(--card-border)] bg-[var(--card)] space-y-3">
         <div>
           <h3 class="text-base font-bold text-[var(--foreground)]">📷 ${esc(meta.title)}</h3>
@@ -11855,6 +12047,15 @@ return `
               <span>📷 画像・写真を選ぶ（カメラ可）</span>
               <input type="file" id="img-file-input" accept="image/*" class="hidden" />
             </label>
+            ${slot.imageDataUrl ? `
+              <button type="button" id="img-run-ocr-btn" ${slot.ocrBusy ? "disabled" : ""} class="px-3 py-2 rounded-lg text-xs font-bold border border-[var(--primary)] bg-[var(--content)] text-[var(--primary)] cursor-pointer disabled:opacity-50">
+                ${slot.ocrBusy ? "⏳ 文字認識中..." : "🔍 画像から再OCR"}
+              </button>
+            ` : ""}
+            <label class="inline-flex items-center gap-1.5 text-xs text-[var(--foreground)] cursor-pointer px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)]">
+              <input type="checkbox" id="img-auto-ocr-chk" class="accent-[var(--primary)]" ${slot.autoOcr !== false ? "checked" : ""} />
+              <span>選択時に自動OCR</span>
+            </label>
             <button type="button" id="img-copy-prompt" class="px-3 py-2 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] cursor-pointer">
               AI読取プロンプトをコピー
             </button>
@@ -11862,6 +12063,20 @@ return `
               現在の計算命盤を読込
             </button>
           </div>
+
+          ${(slot.ocrBusy || slot.ocrStatus || slot.ocrError) ? `
+            <div class="p-2.5 rounded-lg border text-xs space-y-1.5 ${slot.ocrError ? "border-[var(--error)] bg-[var(--content)]" : "border-[var(--primary)] bg-[var(--content)]"}">
+              <div class="flex items-center justify-between gap-2">
+                <span id="img-ocr-status" class="font-semibold ${slot.ocrError ? "text-[var(--error)]" : "text-[var(--foreground)]"}">${esc(slot.ocrError || slot.ocrStatus)}</span>
+                ${slot.ocrBusy ? `<span class="font-mono text-[11px] text-[var(--primary)] shrink-0">実行中</span>` : ""}
+              </div>
+              ${slot.ocrBusy ? `
+                <div class="w-full h-2 rounded-full bg-[var(--card)] overflow-hidden border border-[var(--card-border)]">
+                  <div id="img-ocr-bar" class="h-full bg-[var(--primary)] transition-all duration-200" style="width:${slot.ocrProgress || 5}%;"></div>
+                </div>
+              ` : ""}
+            </div>
+          ` : ""}
 
           ${slot.imageDataUrl ? `
 <div class="rounded-xl border border-[var(--border)] bg-[var(--content)] p-2.5 space-y-2">
@@ -11884,15 +12099,14 @@ class="inline-block rounded" />
 </div>
 ` : `
 <div class="p-3 rounded-lg border border-dashed border-[var(--border)] bg-[var(--content)] text-xs text-[var(--muted-foreground)] leading-relaxed">
-スマホのカメラ撮影やスクリーンショットを選択すると、ここに拡大・回転できる確認ビューアが表示されます。<br/>
-※スタンドアロン動作（オフライン完結）のため、画像内の文字は <strong>Googleレンズ / 端末の文字認識</strong> または <strong>Antigravity チャット（上のプロンプト＋画像送信）</strong> で抽出したテキストを下の欄へ貼り付けると一括自動入力されます。
+上の <strong>「📷 画像・写真を選ぶ（カメラ可）」</strong> から命盤のスクリーンショットや写真を選ぶと、拡大・回転ビューアが表示され、<strong>アプリ内OCRが自動で文字を読み取って鑑定書まで一括作成</strong>します。
 </div>
 `}
         </div>
 
         <!-- OCR / AI テキスト貼り付け＆自動解析 -->
         <div class="space-y-2 pt-1">
-          <label for="img-ocr-text" class="block text-xs font-bold text-[var(--foreground)]">読み取りテキスト貼り付け（Googleレンズ・AI出力・JSON対応）</label>
+          <label for="img-ocr-text" class="block text-xs font-bold text-[var(--foreground)]">読み取りテキスト（自動OCRの結果が入ります／Googleレンズ・AI出力・JSONの手動貼付も可）</label>
           <textarea id="img-ocr-text" rows="4" placeholder="${esc(meta.placeholder)}"
             class="w-full p-2.5 rounded-lg border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] text-xs font-mono leading-relaxed">${esc(slot.rawText)}</textarea>
           <div class="flex flex-wrap items-center gap-2">
@@ -12050,10 +12264,28 @@ slot.imageDataUrl = String(reader.result);
 slot.imageName = file.name;
 slot.zoom = 100;
 slot.rotate = 0;
+slot.ocrStatus = "";
+slot.ocrError = "";
+if (slot.autoOcr !== false) {
+runInAppOCR(kind, slot, state, helpers);
+} else {
 helpers.renderMainPanel();
-helpers.showToast("画像を読み込みました（拡大・回転で確認できます）");
+helpers.showToast("画像を読み込みました（「🔍 画像から再OCR」で自動読取できます）");
+}
 };
 reader.readAsDataURL(file);
+});
+}
+const runOcrBtn = panel.querySelector("#img-run-ocr-btn");
+if (runOcrBtn) {
+runOcrBtn.addEventListener("click", () => {
+runInAppOCR(kind, slot, state, helpers);
+});
+}
+const autoOcrChk = panel.querySelector("#img-auto-ocr-chk");
+if (autoOcrChk) {
+autoOcrChk.addEventListener("change", () => {
+slot.autoOcr = autoOcrChk.checked;
 });
 }
 panel.querySelectorAll(".img-view-btn").forEach(btn => {
@@ -12063,7 +12295,7 @@ if (act === "zoom-in") slot.zoom = Math.min(260, slot.zoom + 30);
 else if (act === "zoom-out") slot.zoom = Math.max(70, slot.zoom - 30);
 else if (act === "rotate") slot.rotate = (slot.rotate + 90) % 360;
 else if (act === "enhance") slot.enhance = !slot.enhance;
-else if (act === "clear") { slot.imageDataUrl = null; slot.imageName = ""; }
+else if (act === "clear") { slot.imageDataUrl = null; slot.imageName = ""; slot.ocrStatus = ""; slot.ocrError = ""; slot.ocrProgress = 0; }
 helpers.renderMainPanel();
 });
 });
@@ -12095,35 +12327,7 @@ if (!slot.rawText.trim()) {
 helpers.showToast("読み取りテキストを貼り付けてください");
 return;
 }
-if (kind === "shichu") {
-const parsed = parseShiChuText(slot.rawText, slot.data);
-slot.data = parsed;
-slot.detectedBirth = parsed.detectedBirth;
-slot.parsedInfo = `${parsed.matchedCount}柱を自動検出しました（${parsed.yearGZ}・${parsed.monthGZ}・${parsed.dayGZ}${parsed.timeUnknown ? "・時柱不明" : "・" + parsed.hourGZ}）`;
-} else if (kind === "sanmei") {
-const parsed = parseSanMeiText(slot.rawText, slot.data);
-slot.data = parsed;
-slot.detectedBirth = parsed.detectedBirth;
-slot.parsedInfo = `陰占${parsed.matchedPillars}柱（${parsed.yearGZ}・${parsed.monthGZ}・${parsed.dayGZ}）${parsed.matchedStars ? `・陽占${parsed.matchedStars}星` : ""}を自動検出しました`;
-} else if (kind === "ziwei") {
-const parsed = parseZiWeiText(slot.rawText, slot.data);
-slot.data = parsed;
-slot.detectedBirth = parsed.detectedBirth;
-slot.parsedInfo = parsed.reconstructedFromCircularHeader
-? `円形命盤（ほしよみ形式）の旧暦・時支ヘッダーから全12宮（${parsed.bureauName}・命宮${parsed.mingBranch}）を自動復元しました`
-: `${parsed.matchedPalaces}宮の星配置と基本情報（${parsed.bureauName}・命宮${parsed.mingBranch}）を反映しました`;
-} else if (kind === "vedic") {
-const parsed = parseVedicText(slot.rawText, slot.data);
-slot.data = parsed;
-slot.detectedBirth = parsed.detectedBirth;
-slot.parsedInfo = `${parsed.matchedCount}天体/ラグナを自動検出しました`;
-} else if (kind === "western") {
-const parsed = parseWesternText(slot.rawText, slot.data);
-slot.data = parsed;
-slot.detectedBirth = parsed.detectedBirth;
-slot.parsedInfo = `${parsed.matchedCount}天体/アングルを自動検出しました`;
-}
-runImageReading(kind, slot, state);
+applyParsedTextToSlot(kind, slot, state);
 helpers.renderMainPanel();
 helpers.showToast("テキストを解析して鑑定書を作成しました");
 });
