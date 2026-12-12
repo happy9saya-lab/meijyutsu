@@ -12941,38 +12941,38 @@ return `
     <span class="font-bold text-[var(--foreground)]">📋 十干四化表（全表示：甲〜癸 ／ ${r.settings.sihuaSchool === "sango" ? "三合派" : "欽天四化"}）</span>
     <span>（）内はこの命盤での所在宮</span>
   </div>
-  <div class="overflow-x-auto">
-    <table class="w-full text-xs border-collapse min-w-[420px]">
+  <div class="w-full">
+    <table class="w-full table-fixed text-[11px] sm:text-xs border-collapse">
       <thead>
         <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-          <th class="text-left py-1.5 px-2 whitespace-nowrap">天干</th>
-          <th class="text-left py-1.5 px-2 whitespace-nowrap" style="color:var(--success);">化禄</th>
-          <th class="text-left py-1.5 px-2 whitespace-nowrap" style="color:var(--chart-5);">化権</th>
-          <th class="text-left py-1.5 px-2 whitespace-nowrap" style="color:var(--chart-1);">化科</th>
-          <th class="text-left py-1.5 px-2 whitespace-nowrap" style="color:var(--error);">化忌</th>
+          <th class="w-[15%] sm:w-[18%] text-left py-1.5 px-1 sm:px-2">干</th>
+          <th class="w-[21.25%] sm:w-[20.5%] text-left py-1.5 px-1 sm:px-2" style="color:var(--success);">化禄</th>
+          <th class="w-[21.25%] sm:w-[20.5%] text-left py-1.5 px-1 sm:px-2" style="color:var(--chart-5);">化権</th>
+          <th class="w-[21.25%] sm:w-[20.5%] text-left py-1.5 px-1 sm:px-2" style="color:var(--chart-1);">化科</th>
+          <th class="w-[21.25%] sm:w-[20.5%] text-left py-1.5 px-1 sm:px-2" style="color:var(--error);">化忌</th>
         </tr>
       </thead>
       <tbody>
         ${STEMS.map(stem => {
           const stars = tbl[stem] || [];
           const tags = [];
-          if (stem === natalStem) tags.push(`<span class="px-1 py-0.5 rounded text-[9px] font-bold bg-[var(--primary)] text-[var(--primary-foreground)] leading-none">生年</span>`);
-          if (stem === daxianStem) tags.push(`<span class="px-1 py-0.5 rounded text-[9px] font-bold leading-none" style="background:color-mix(in srgb, var(--chart-2) 22%, transparent); color:var(--chart-2);">大限</span>`);
-          if (stem === liunianStem) tags.push(`<span class="px-1 py-0.5 rounded text-[9px] font-bold leading-none" style="background:color-mix(in srgb, var(--chart-4) 22%, transparent); color:var(--chart-4);">流年</span>`);
-          if (stem === selStem) tags.push(`<span class="px-1 py-0.5 rounded text-[9px] font-bold leading-none" style="background:color-mix(in srgb, var(--warning) 22%, transparent); color:var(--warning);">選択宮</span>`);
+          if (stem === natalStem) tags.push(`<span class="px-1 py-0.5 rounded text-[8.5px] sm:text-[9px] font-bold bg-[var(--primary)] text-[var(--primary-foreground)] leading-none"><span class="sm:hidden">生</span><span class="hidden sm:inline">生年</span></span>`);
+          if (stem === daxianStem) tags.push(`<span class="px-1 py-0.5 rounded text-[8.5px] sm:text-[9px] font-bold leading-none" style="background:color-mix(in srgb, var(--chart-2) 22%, transparent); color:var(--chart-2);"><span class="sm:hidden">限</span><span class="hidden sm:inline">大限</span></span>`);
+          if (stem === liunianStem) tags.push(`<span class="px-1 py-0.5 rounded text-[8.5px] sm:text-[9px] font-bold leading-none" style="background:color-mix(in srgb, var(--chart-4) 22%, transparent); color:var(--chart-4);"><span class="sm:hidden">流</span><span class="hidden sm:inline">流年</span></span>`);
+          if (stem === selStem) tags.push(`<span class="px-1 py-0.5 rounded text-[8.5px] sm:text-[9px] font-bold leading-none" style="background:color-mix(in srgb, var(--warning) 22%, transparent); color:var(--warning);"><span class="sm:hidden">選</span><span class="hidden sm:inline">選択宮</span></span>`);
           const isHighlight = tags.length > 0;
           const cols = ["var(--success)", "var(--chart-5)", "var(--chart-1)", "var(--error)"];
           return `
             <tr class="border-b border-[var(--card-border)] last:border-0" style="${isHighlight ? "background:color-mix(in srgb, var(--primary) 6%, transparent);" : ""}">
-              <td class="py-1.5 px-2 font-bold whitespace-nowrap">
-                <div class="flex flex-wrap items-center gap-1">
+              <td class="py-1.5 px-1 sm:px-2 font-bold align-top sm:align-middle">
+                <div class="flex flex-wrap items-center gap-0.5 sm:gap-1">
                   <span class="font-mono text-[var(--foreground)]">${esc(stem)}</span>
                   ${tags.join("")}
                 </div>
               </td>
               ${stars.map((st, idx) => {
                 const pal = starPalaceMap[st] || "";
-                return `<td class="py-1.5 px-2 whitespace-nowrap"><span class="font-bold" style="color:${cols[idx]};">${esc(st)}</span>${pal ? `<span class="text-[10.5px] text-[var(--muted-foreground)] ml-0.5">(${esc(pal)})</span>` : ""}</td>`;
+                return `<td class="py-1.5 px-1 sm:px-2 align-top sm:align-middle leading-tight"><span class="font-bold block sm:inline" style="color:${cols[idx]};">${esc(st)}</span>${pal ? `<span class="block sm:inline text-[9.5px] sm:text-[10.5px] text-[var(--muted-foreground)] sm:ml-0.5">(${esc(pal)})</span>` : ""}</td>`;
               }).join("")}
             </tr>
           `;
@@ -12980,27 +12980,27 @@ return `
       </tbody>
     </table>
   </div>
-  <div class="text-[10.5px] text-[var(--muted-foreground)]">※流派差：庚干化科（欽天＝太陰／三合＝天府）、壬干化科（欽天＝左輔／三合＝天府）。設定欄から流派を切り替えられます。</div>
+  <div class="text-[10.5px] text-[var(--muted-foreground)] leading-snug">※流派差：庚干化科（欽天＝太陰／三合＝天府）、壬干化科（欽天＝左輔／三合＝天府）。バッジ：生＝生年／限＝大限／流＝流年／選＝選択宮。</div>
 </div>
 `;
         })() : ""}
         ${state.zwShowFlyingAll ? `
-<div class="mt-2.5 pt-2.5 border-t border-[var(--card-border)] overflow-x-auto">
-<table class="w-full text-xs border-collapse min-w-[460px]">
+<div class="mt-2.5 pt-2.5 border-t border-[var(--card-border)] w-full">
+<table class="w-full table-fixed text-[10.5px] sm:text-xs border-collapse">
 <thead>
 <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-<th class="text-left py-1.5 px-2">宮</th>
-<th class="text-left py-1.5 px-2">化禄</th>
-<th class="text-left py-1.5 px-2">化権</th>
-<th class="text-left py-1.5 px-2">化科</th>
-<th class="text-left py-1.5 px-2">化忌</th>
+<th class="w-[18%] sm:w-[20%] text-left py-1.5 px-1 sm:px-2">宮</th>
+<th class="w-[20.5%] sm:w-[20%] text-left py-1.5 px-1 sm:px-2" style="color:var(--success);">化禄</th>
+<th class="w-[20.5%] sm:w-[20%] text-left py-1.5 px-1 sm:px-2" style="color:var(--chart-5);">化権</th>
+<th class="w-[20.5%] sm:w-[20%] text-left py-1.5 px-1 sm:px-2" style="color:var(--chart-1);">化科</th>
+<th class="w-[20.5%] sm:w-[20%] text-left py-1.5 px-1 sm:px-2" style="color:var(--error);">化忌</th>
 </tr>
 </thead>
 <tbody>
 ${z.flyingTable.map(row => `
-                    <tr class="border-b border-[var(--card-border)]">
-                      <td class="py-1.5 px-2 font-semibold whitespace-nowrap">${esc(row.palaceName)}(${esc(row.ganzhi)})</td>
-                      ${row.flights.map(f => `<td class="py-1.5 px-2">${esc(f.star)}→${esc(f.destPalace)}${f.isSelf ? " <strong style='color:var(--warning)'>[自化]</strong>" : f.isCentripetal ? " <strong style='color:var(--chart-1)'>[向心]</strong>" : ""}</td>`).join("")}
+                    <tr class="border-b border-[var(--card-border)] last:border-0">
+                      <td class="py-1.5 px-1 sm:px-2 font-semibold leading-tight align-top sm:align-middle"><span class="block sm:inline">${esc(row.palaceName.replace(/宮$/, ""))}</span><span class="block sm:inline text-[9.5px] sm:text-[10.5px] text-[var(--muted-foreground)] font-mono">(${esc(row.ganzhi)})</span></td>
+                      ${row.flights.map(f => `<td class="py-1.5 px-1 sm:px-2 leading-tight align-top sm:align-middle"><span class="font-semibold block sm:inline">${esc(f.star)}</span><span class="block sm:inline text-[9.5px] sm:text-[11px] text-[var(--muted-foreground)]">→${esc(f.destPalace.replace(/宮$/, ""))}</span>${f.isSelf ? `<span class="block sm:inline text-[9px] font-bold" style="color:var(--warning)">[自化]</span>` : f.isCentripetal ? `<span class="block sm:inline text-[9px] font-bold" style="color:var(--chart-1)">[向心]</span>` : ""}</td>`).join("")}
                     </tr>
                   `).join("")}
 </tbody>
