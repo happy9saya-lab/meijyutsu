@@ -9807,8 +9807,33 @@ laiYinPalaceName,
 palacesByName
 };
 }
+function cleanZiWeiOCRText(rawText) {
+let s = normalizeOCRText(rawText);
+// Remove spaces/table pipes between CJK characters & digits on each line
+s = s.split(/\r?\n/).map(line => {
+let l = line
+.replace(/[|｜¦│┃\[\]［］]/g, " ")
+.replace(/([\u3000-\u9FFF\uF900-\uFAFF0-9])\s+([\u3000-\u9FFF\uF900-\uFAFF0-9])/g, "$1$2");
+// Run twice to collapse consecutive single-char CJK gaps (e.g. "旧 暦 生 年 月 日")
+l = l.replace(/([\u3000-\u9FFF\uF900-\uFAFF0-9])\s+([\u3000-\u9FFF\uF900-\uFAFF0-9])/g, "$1$2");
+l = l.replace(/([\u3000-\u9FFF\uF900-\uFAFF0-9])\s+([\u3000-\u9FFF\uF900-\uFAFF0-9])/g, "$1$2");
+return l;
+}).join("\n");
+// Common Japanese OCR misreads on circular chart headers
+s = s
+.replace(/旧[歴層暦曆]/g, "旧暦")
+.replace(/年[千干][支文丈]/g, "年干支")
+.replace(/時[支文丈友]/g, "時支")
+.replace(/五行[局同房]/g, "五行局")
+.replace(/(水二|木三|金四|土五|火六)[同房]/g, "$1局")
+.replace(/陽安/g, "陽女")
+.replace(/陰安/g, "陰女")
+.replace(/時支\s*[:：]?\s*[己已包]/g, "時支：巳")
+.replace(/([0-9]{4})\s*[年]\s*([0-9]{1,2})\s*[月]\s*([0-9]{1,2})\s*[日]?/g, "$1年$2月$3日");
+return s;
+}
 function parseZiWeiText(rawText, fallbackSeed) {
-const txt = normalizeOCRText(rawText);
+const txt = cleanZiWeiOCRText(rawText);
 const birth = extractBirthDateFromText(txt);
 const data = {
 yearStem: fallbackSeed?.yearStem || "庚",
@@ -9821,7 +9846,8 @@ birthYear: birth.year || fallbackSeed?.birthYear || 1990,
 palacesByName: JSON.parse(JSON.stringify(fallbackSeed?.palacesByName || {})),
 detectedBirth: birth,
 matchedPalaces: 0,
-reconstructedFromCircularHeader: false
+reconstructedFromCircularHeader: false,
+cleanHeaderSummary: ""
 };
 for (const pn of IMG_ZW_PALACE_NAMES) {
 if (!data.palacesByName[pn]) data.palacesByName[pn] = { ganzhi: "", starsText: "" };
@@ -9905,16 +9931,33 @@ data.matchedPalaces++;
 }
 }
 }
-// Circular chart fallback: if Hoshiyomi header (旧暦生年月日 + 時支) is present and < 4 palaces matched from wheel OCR, reconstruct all 12 palaces accurately!
+// Circular chart fallback 1: Hoshiyomi header (旧暦生年月日 + 時支)
+let recLunar = null;
 if (data.matchedPalaces < 4 && lunarMatch && hourBranchMatch) {
-const lYear = Number(lunarMatch[1]);
-const lMonth = Number(lunarMatch[2]);
-const lDay = Number(lunarMatch[3]);
-const hIdx = BRANCHES.indexOf(hourBranchMatch[1]);
-const yStemIdx = Math.max(0, STEMS.indexOf(data.yearStem));
-const yBranchIdx = yearBranchChar ? Math.max(0, BRANCHES.indexOf(yearBranchChar)) : (((lYear - 4) % 12) + 12) % 12;
-if (lMonth >= 1 && lMonth <= 12 && lDay >= 1 && lDay <= 30 && hIdx >= 0) {
-const rec = reconstructZiWeiPalacesFromLunar(lYear, lMonth, lDay, hIdx, yStemIdx, yBranchIdx, data.gender);
+recLunar = {
+lYear: Number(lunarMatch[1]),
+lMonth: Number(lunarMatch[2]),
+lDay: Number(lunarMatch[3]),
+hIdx: BRANCHES.indexOf(hourBranchMatch[1])
+};
+} else if (data.matchedPalaces < 4 && birth.year && birth.month && birth.day && (hourBranchMatch || birth.hour !== null)) {
+// Circular chart fallback 2: Gregorian birth date + time/hourBranch
+try {
+const conv = gregorianToLunar(birth.year, birth.month, birth.day);
+recLunar = {
+lYear: conv.lunarYear,
+lMonth: conv.lunarMonth,
+lDay: conv.lunarDay,
+hIdx: hourBranchMatch ? BRANCHES.indexOf(hourBranchMatch[1]) : hourToBranchIdx(birth.hour)
+};
+} catch (_) {}
+}
+if (recLunar && recLunar.lMonth >= 1 && recLunar.lMonth <= 12 && recLunar.lDay >= 1 && recLunar.lDay <= 30 && recLunar.hIdx >= 0) {
+const yStemIdx = ysMatch ? Math.max(0, STEMS.indexOf(data.yearStem)) : (((recLunar.lYear - 4) % 10) + 10) % 10;
+const yBranchIdx = yearBranchChar ? Math.max(0, BRANCHES.indexOf(yearBranchChar)) : (((recLunar.lYear - 4) % 12) + 12) % 12;
+data.yearStem = STEMS[yStemIdx];
+data.birthYear = recLunar.lYear;
+const rec = reconstructZiWeiPalacesFromLunar(recLunar.lYear, recLunar.lMonth, recLunar.lDay, recLunar.hIdx, yStemIdx, yBranchIdx, data.gender);
 data.mingBranch = rec.mingBranch;
 if (!bMatch) data.bureauName = rec.bureauName;
 if (!shenMatch) data.shenPalaceName = rec.shenPalaceName;
@@ -9922,7 +9965,15 @@ if (!lyMatch) data.laiYinPalaceName = rec.laiYinPalaceName;
 data.palacesByName = rec.palacesByName;
 data.matchedPalaces = 12;
 data.reconstructedFromCircularHeader = true;
-}
+const yyLabel = `${yStemIdx % 2 === 0 ? "陽" : "陰"}${data.gender === "male" ? "男" : "女"}`;
+data.cleanHeaderSummary = [
+`旧暦生年月日：${recLunar.lYear}年${String(recLunar.lMonth).padStart(2, "0")}月${String(recLunar.lDay).padStart(2, "0")}日`,
+`年干支：${STEMS[yStemIdx]}${BRANCHES[yBranchIdx]}`,
+`陰陽：${yyLabel}`,
+`時支：${BRANCHES[recLunar.hIdx]}`,
+`五行局：${data.bureauName}`,
+`命宮：${data.mingBranch} ／ 身宮：${data.shenPalaceName} ／ 来因宮：${data.laiYinPalaceName}`
+].join("\n");
 }
 return data;
 }
@@ -11860,7 +11911,7 @@ document.head.appendChild(s);
 });
 return _tesseractLoadPromise;
 }
-function preprocessImageForOCR(dataUrl, rotateDeg = 0, enhance = false) {
+function preprocessImageForOCR(dataUrl, rotateDeg = 0, enhance = false, cropRect = null) {
 return new Promise((resolve, reject) => {
 const img = new Image();
 img.onload = () => {
@@ -11871,28 +11922,45 @@ const srcW = img.naturalWidth || img.width || 800;
 const srcH = img.naturalHeight || img.height || 800;
 const rotW = swap ? srcH : srcW;
 const rotH = swap ? srcW : srcH;
-const scale = rotW < 1400 ? Math.min(2.2, 1600 / Math.max(1, rotW)) : (rotW > 2400 ? 2400 / rotW : 1);
-const w = Math.max(1, Math.round(rotW * scale));
-const h = Math.max(1, Math.round(rotH * scale));
+// First draw rotated full image
+const baseCanvas = document.createElement("canvas");
+baseCanvas.width = rotW;
+baseCanvas.height = rotH;
+const bCtx = baseCanvas.getContext("2d");
+bCtx.fillStyle = "#ffffff";
+bCtx.fillRect(0, 0, rotW, rotH);
+bCtx.save();
+bCtx.translate(rotW / 2, rotH / 2);
+bCtx.rotate(rad);
+bCtx.drawImage(img, -srcW / 2, -srcH / 2, srcW, srcH);
+bCtx.restore();
+// Determine crop region (normalized 0..1)
+const cx = cropRect ? Math.max(0, Math.floor(rotW * cropRect.x)) : 0;
+const cy = cropRect ? Math.max(0, Math.floor(rotH * cropRect.y)) : 0;
+const cw = cropRect ? Math.max(1, Math.min(rotW - cx, Math.ceil(rotW * cropRect.w))) : rotW;
+const ch = cropRect ? Math.max(1, Math.min(rotH - cy, Math.ceil(rotH * cropRect.h))) : rotH;
+const targetW = cropRect ? 1800 : 1600;
+const maxScale = cropRect ? 3.2 : 2.2;
+const scale = cw < targetW ? Math.min(maxScale, targetW / Math.max(1, cw)) : (cw > 2400 ? 2400 / cw : 1);
+const w = Math.max(1, Math.round(cw * scale));
+const h = Math.max(1, Math.round(ch * scale));
 const canvas = document.createElement("canvas");
 canvas.width = w;
 canvas.height = h;
 const ctx = canvas.getContext("2d");
 ctx.fillStyle = "#ffffff";
 ctx.fillRect(0, 0, w, h);
-ctx.save();
-ctx.translate(w / 2, h / 2);
-ctx.rotate(rad);
 ctx.imageSmoothingEnabled = true;
 ctx.imageSmoothingQuality = "high";
-ctx.drawImage(img, -(srcW * scale) / 2, -(srcH * scale) / 2, srcW * scale, srcH * scale);
-ctx.restore();
+ctx.drawImage(baseCanvas, cx, cy, cw, ch, 0, 0, w, h);
 const imgData = ctx.getImageData(0, 0, w, h);
 const px = imgData.data;
-const contrast = enhance ? 1.45 : 1.2;
+const contrast = enhance ? 1.65 : (cropRect ? 1.55 : 1.3);
 for (let i = 0; i < px.length; i += 4) {
 const gray = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
-const c = Math.max(0, Math.min(255, (gray - 128) * contrast + 132));
+let c = Math.max(0, Math.min(255, (gray - 128) * contrast + 138));
+// Push light gray table backgrounds to pure white for cleaner Japanese OCR
+if (c > 215) c = 255;
 px[i] = px[i + 1] = px[i + 2] = c;
 }
 ctx.putImageData(imgData, 0, 0);
@@ -11904,6 +11972,24 @@ resolve(dataUrl);
 img.onerror = () => reject(new Error("画像の読み込みに失敗しました"));
 img.src = dataUrl;
 });
+}
+function cleanOCRDisplayText(raw) {
+return String(raw || "")
+.split(/\r?\n/)
+.map(line => {
+let l = line
+.replace(/[|｜¦│┃\[\]［］]/g, " ")
+.replace(/([\u3000-\u9FFF\uF900-\uFAFF0-9])\s+([\u3000-\u9FFF\uF900-\uFAFF0-9])/g, "$1$2")
+.replace(/([\u3000-\u9FFF\uF900-\uFAFF0-9])\s+([\u3000-\u9FFF\uF900-\uFAFF0-9])/g, "$1$2")
+.trim();
+return l;
+})
+.filter(l => {
+if (!l) return false;
+const meaningful = (l.match(/[\u3040-\u30FF\u4E00-\u9FFF0-9A-Za-z]/g) || []).length;
+return meaningful >= 2 && (meaningful / l.length) >= 0.35;
+})
+.join("\n");
 }
 function applyParsedTextToSlot(kind, slot, state) {
 if (kind === "shichu") {
@@ -11920,6 +12006,9 @@ slot.parsedInfo = `陰占${parsed.matchedPillars}柱（${parsed.yearGZ}・${pars
 const parsed = parseZiWeiText(slot.rawText, slot.data);
 slot.data = parsed;
 slot.detectedBirth = parsed.detectedBirth;
+if (parsed.reconstructedFromCircularHeader && parsed.cleanHeaderSummary) {
+slot.rawText = parsed.cleanHeaderSummary;
+}
 slot.parsedInfo = parsed.reconstructedFromCircularHeader
 ? `円形命盤（ほしよみ形式）の旧暦・時支ヘッダーから全12宮（${parsed.bureauName}・命宮${parsed.mingBranch}）を自動復元しました`
 : `${parsed.matchedPalaces}宮の星配置と基本情報（${parsed.bureauName}・命宮${parsed.mingBranch}）を反映しました`;
@@ -11955,12 +12044,6 @@ const st = document.getElementById("img-ocr-status");
 if (bar) bar.style.width = `${pct}%`;
 if (st) st.textContent = msg;
 };
-try {
-const Tesseract = await loadTesseractLib();
-updateLiveUI(18, "画像をOCR用に鮮明化しています...");
-const source = await preprocessImageForOCR(slot.imageDataUrl, slot.rotate || 0, !!slot.enhance);
-const lang = (kind === "vedic" || kind === "western") ? "jpn+eng" : "jpn";
-updateLiveUI(25, `文字認識を実行中（${lang === "jpn+eng" ? "日本語＋英語" : "日本語"}）...`);
 const statusJaMap = {
 "loading tesseract core": "OCRコアを準備中...",
 "initializing tesseract": "OCRエンジンを初期化中...",
@@ -11968,18 +12051,62 @@ const statusJaMap = {
 "initializing api": "認識APIを起動中...",
 "recognizing text": "画像内の文字を読み取り中..."
 };
+try {
+const Tesseract = await loadTesseractLib();
+// 紫微斗数（円形命盤対応）：まず上部ヘッダー領域（左右2分割）を高解像度で優先スキャン
+if (kind === "ziwei") {
+updateLiveUI(16, "円形命盤の上部ヘッダー（旧暦・年干支・時支・五行局）を優先読取中...");
+const topLeft = await preprocessImageForOCR(slot.imageDataUrl, slot.rotate || 0, !!slot.enhance, { x: 0, y: 0, w: 0.52, h: 0.36 });
+const topRight = await preprocessImageForOCR(slot.imageDataUrl, slot.rotate || 0, !!slot.enhance, { x: 0.48, y: 0, w: 0.52, h: 0.36 });
+const resL = await Tesseract.recognize(topLeft, "jpn", {
+tessedit_pageseg_mode: "6",
+logger: (m) => {
+if (m && m.status === "recognizing text" && typeof m.progress === "number") {
+updateLiveUI(20 + Math.round(m.progress * 25), `上部ヘッダー（左）を読み取り中... (${Math.round(m.progress * 100)}%)`);
+} else if (m && m.status && statusJaMap[m.status]) {
+updateLiveUI(18, statusJaMap[m.status]);
+}
+}
+});
+const resR = await Tesseract.recognize(topRight, "jpn", {
+tessedit_pageseg_mode: "6",
+logger: (m) => {
+if (m && m.status === "recognizing text" && typeof m.progress === "number") {
+updateLiveUI(45 + Math.round(m.progress * 25), `上部ヘッダー（右）を読み取り中... (${Math.round(m.progress * 100)}%)`);
+}
+}
+});
+const headerCombined = cleanOCRDisplayText((resL?.data?.text || "") + "\n" + (resR?.data?.text || ""));
+const headerParsed = parseZiWeiText(headerCombined, slot.data);
+if (headerParsed.reconstructedFromCircularHeader) {
+slot.ocrBusy = false;
+slot.rawText = headerParsed.cleanHeaderSummary || headerCombined;
+slot.data = headerParsed;
+slot.detectedBirth = headerParsed.detectedBirth;
+slot.parsedInfo = `円形命盤（ほしよみ形式）の上部ヘッダーから全12宮（${headerParsed.bureauName}・命宮${headerParsed.mingBranch}）を自動復元しました`;
+runImageReading("ziwei", slot, state);
+slot.ocrProgress = 100;
+slot.ocrStatus = "円形命盤の上部ヘッダーを認識し、全12宮と鑑定書を自動復元しました";
+helpers.renderMainPanel();
+helpers.showToast("円形命盤から全12宮を自動復元しました");
+return;
+}
+}
+updateLiveUI(55, "画像全体から文字認識を実行中...");
+const source = await preprocessImageForOCR(slot.imageDataUrl, slot.rotate || 0, !!slot.enhance);
+const lang = (kind === "vedic" || kind === "western") ? "jpn+eng" : "jpn";
 const res = await Tesseract.recognize(source, lang, {
 logger: (m) => {
 if (!m || !m.status) return;
 const label = statusJaMap[m.status] || m.status;
 const p = typeof m.progress === "number" ? Math.round(m.progress * 100) : 0;
 const mappedPct = m.status === "recognizing text"
-? Math.min(95, 35 + Math.round(p * 0.6))
-: Math.min(35, 18 + Math.round(p * 0.17));
+? Math.min(95, 55 + Math.round(p * 0.4))
+: Math.min(55, 20 + Math.round(p * 0.35));
 updateLiveUI(mappedPct, `${label}${p > 0 ? ` (${p}%)` : ""}`);
 }
 });
-const extracted = String(res?.data?.text || "").trim();
+const extracted = cleanOCRDisplayText(res?.data?.text || "");
 slot.ocrBusy = false;
 if (!extracted) {
 slot.ocrProgress = 0;
