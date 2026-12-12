@@ -550,9 +550,9 @@
     </div>
   </div>
 
-  <!-- スマホ右下 クイックジャンプボタン（PCでは非表示） -->
-  <button type="button" id="btn-jump-tabs"
-    class="no-print lg:hidden app-btn-primary fixed bottom-4 right-4 z-30 px-4 py-2.5 rounded-full text-xs font-bold cursor-pointer">
+  <!-- スマホ右下 クイックジャンプボタン（PCでは非表示・スクロール時に自動表示） -->
+  <button type="button" id="btn-jump-tabs" aria-label="占術タブ選択へ移動"
+    class="no-print lg:hidden app-btn-primary fixed bottom-4 right-4 z-30 px-4 py-2.5 rounded-full text-xs font-bold cursor-pointer shadow-lg transition-all duration-200 opacity-0 translate-y-2 pointer-events-none">
     ▲ 占術を選ぶ
   </button>
 
@@ -2360,6 +2360,16 @@ const liuYue = Array.from({ length: 12 }, (_, m) => {
 const idx = (douJunIdx + m) % 12;
 const p = palaces[idx];
 const fly = flyingTable[idx];
+const luTo = fly.flights[0].destPalace;
+const quanTo = fly.flights[1].destPalace;
+const keTo = fly.flights[2].destPalace;
+const jiTo = fly.flights[3].destPalace;
+const goodTargets = ["命宮", "財帛宮", "官禄宮", "夫妻宮", "遷移宮", "福徳宮", "田宅宮"];
+const tone = goodTargets.includes(luTo) && !["命宮", "財帛宮", "官禄宮"].includes(jiTo)
+? "◎ 好機"
+: ["命宮", "財帛宮", "官禄宮", "疾厄宮"].includes(jiTo)
+? "△ 慎重"
+: "○ 堅実";
 return {
 lunarMonth: m + 1,
 branchIdx: idx,
@@ -2367,8 +2377,118 @@ branch: BRANCHES[idx],
 palaceName: p.name,
 ganzhi: p.ganzhi,
 mainStars: p.mainStars,
-luTo: fly.flights[0].destPalace,
-jiTo: fly.flights[3].destPalace
+luTo,
+quanTo,
+keTo,
+jiTo,
+tone
+};
+});
+// 飛宮派・理気原則詳細（一路流星・二路分儀・三大進財管道・祈願の対象）
+const traceLuChain = (startIdx, maxSteps = 3) => {
+const steps = [];
+let cur = startIdx;
+const seen = new Set([cur]);
+for (let k = 0; k < maxSteps; k++) {
+const f = flyingTable[cur].flights[0]; // 化禄
+steps.push({ from: palaces[cur].name, star: f.star, to: f.destPalace, destIdx: f.destIdx, isSelf: f.isSelf });
+if (f.isSelf || seen.has(f.destIdx)) break;
+seen.add(f.destIdx);
+cur = f.destIdx;
+}
+return steps;
+};
+const careerP = palaces[(mingIdx + 4) % 12];
+const fudeP = palaces[(mingIdx + 2) % 12];
+const yiLuMing = traceLuChain(mingIdx, 3);
+const yiLuWealth = traceLuChain(wealthP.branchIdx, 3);
+const yiLuCareer = traceLuChain(careerP.branchIdx, 3);
+const checkErLu = (pIdx) => {
+const fl = flyingTable[pIdx].flights;
+const lu = fl[0], ji = fl[3];
+const same = lu.destIdx === ji.destIdx;
+const opp = (lu.destIdx + 6) % 12 === ji.destIdx;
+const mode = same ? "禄忌同宮（吉凶交錯・一点集中）" : opp ? "禄忌対衝（二極の張力・外へ動くほど転機）" : "二路分儀（獲得ルートと課題ルートが明確に分離）";
+return {
+from: palaces[pIdx].name,
+luStar: lu.star, luTo: lu.destPalace,
+jiStar: ji.star, jiTo: ji.destPalace,
+mode
+};
+};
+const erLuFenYi = [checkErLu(mingIdx), checkErLu(wealthP.branchIdx), checkErLu(careerP.branchIdx)];
+const threeWealthChannels = [
+{ label: "第1管道：命宮（才能・自己行動）", from: palaces[mingIdx].name, star: flyingTable[mingIdx].flights[0].star, to: flyingTable[mingIdx].flights[0].destPalace },
+{ label: "第2管道：財帛宮（直接の稼ぎ）", from: wealthP.name, star: flyingTable[wealthP.branchIdx].flights[0].star, to: flyingTable[wealthP.branchIdx].flights[0].destPalace },
+{ label: "第3管道：官禄宮（仕事・事業）", from: careerP.name, star: flyingTable[careerP.branchIdx].flights[0].star, to: flyingTable[careerP.branchIdx].flights[0].destPalace }
+];
+const prayerMap = {
+"紫微": "一宮・格式ある神社・氏神様（リーダーシップと品格の守護）",
+"天府": "蔵・穀物・大地の神様・氏神様（財の安定と家庭の安寧）",
+"太陽": "天照大御神・日の出の参拝・光明の仏様（公明正大さと活力）",
+"太陰": "月読命・弁財天・水辺の神社（直感・美意識・心の潤い）",
+"天機": "学問の神様・文殊菩薩・知恵の社（企画力とひらめき）",
+"天同": "福禄寿・観音菩薩・温泉や湧水地（心の余裕と良縁）",
+"天梁": "薬師如来・観音菩薩・ご先祖供養（健康長寿と厄除け）",
+"武曲": "商売繁盛の社・稲荷神社・毘沙門天（実行力と財運強化）",
+"七殺": "武神・八幡宮・不動明王（突破力と邪気払い）",
+"破軍": "開拓・海や山の自然信仰・龍神様（刷新と新天地開拓）",
+"貪狼": "縁結び・芸能の神様・弁財天（魅力開花と人脈運）",
+"廉貞": "不動明王・芸能/美学の社・火の神様（情熱の浄化と規律）",
+"巨門": "厄除け・言葉と誠実を司る社・道祖神（誤解解消と信頼構築）",
+"天相": "調和・縁結び・地域の守り神（協調性とサポート運）"
+};
+const prayerStar = fudeP.mainStars[0] || mingP.mainStars[0] || oppP.mainStars[0] || "天同";
+const rikiDetails = {
+yiLuLiuXing: [
+{ label: "命宮起点", chain: yiLuMing },
+{ label: "財帛宮起点", chain: yiLuWealth },
+{ label: "官禄宮起点", chain: yiLuCareer }
+],
+erLuFenYi,
+threeWealthChannels,
+prayer: {
+star: prayerStar,
+sourcePalace: fudeP.mainStars[0] ? "福徳宮" : mingP.mainStars[0] ? "命宮" : "遷移宮（借星）",
+target: prayerMap[prayerStar] || "氏神様・ご先祖様への日々の感謝参拝"
+}
+};
+// 流日（今日から7日間の日運）
+const todayBase = new Date();
+const liuRi = Array.from({ length: 7 }, (_, offset) => {
+const dt = new Date(todayBase.getFullYear(), todayBase.getMonth(), todayBase.getDate() + offset);
+const y = dt.getFullYear(), m = dt.getMonth() + 1, d = dt.getDate();
+const wk = ["日", "月", "火", "水", "木", "金", "土"][dt.getDay()];
+const lr = gregorianToLunar(y, m, d);
+const dayGZ = dayToGanZhi(y, m, d);
+const lrYearBranchIdx = lr.yearGanZhi ? lr.yearGanZhi.branchIdx : targetYearBranchIdx;
+const lrDouJun = ((lrYearBranchIdx - (effLunarMonth - 1) + hourBranchIdx) % 12 + 12) % 12;
+const mIdx = (lrDouJun + Math.max(0, (lr.lunarMonth || 1) - 1)) % 12;
+const dIdx = (mIdx + Math.max(0, (lr.lunarDay || 1) - 1)) % 12;
+const p = palaces[dIdx];
+const fly = flyingTable[dIdx];
+const luTo = fly.flights[0].destPalace;
+const jiTo = fly.flights[3].destPalace;
+const goodSet = ["命宮", "財帛宮", "官禄宮", "夫妻宮", "遷移宮", "福徳宮", "田宅宮"];
+const tone = goodSet.includes(luTo) && !["命宮", "財帛宮", "官禄宮"].includes(jiTo)
+? "◎ 吉日"
+: ["命宮", "財帛宮", "官禄宮", "疾厄宮"].includes(jiTo)
+? "△ 慎重"
+: "○ 平穏";
+return {
+dateLabel: `${m}/${d}(${wk})`,
+lunarLabel: `旧${lr.isLeap ? "閏" : ""}${lr.lunarMonth}/${lr.lunarDay}`,
+dayGZ: dayGZ.label,
+palaceName: p.name,
+ganzhi: p.ganzhi,
+luTo,
+jiTo,
+tone,
+tip: tone === "◎ 吉日"
+? `${luTo.replace("宮", "")}方面の連絡・提案・行動が実りやすい日`
+: tone === "△ 慎重"
+? `${jiTo.replace("宮", "")}周りの確認を丁寧に。無理な即決は控えて吉`
+: `${p.name}のテーマを整え、日々の積み上げを進めやすい日`
 };
 });
 return {
@@ -2390,6 +2510,8 @@ liuNianIdx,
 xiaoXian,
 douJunIdx,
 liuYue,
+liuRi,
+rikiDetails,
 palaces,
 natalSihua,
 daXianSihua,
@@ -9219,6 +9341,21 @@ shichu: `この四柱推命の命式画像を読み取り、以下の形式で�
 月柱：（干支2文字。例：壬午）
 日柱：（干支2文字。例：辛亥）
 時柱：（干支2文字または不明。例：癸巳）`,
+sanmei: `この算命学の命式画像（陰占・宿命表、または陽占・人体星図）を読み取り、分かる項目を以下の形式で書き出してください：
+生年月日：（例：1990年6月15日）
+性別：（男性 / 女性）
+年干支：（干支2文字。例：庚午）
+月干支：（干支2文字。例：壬午）
+日干支：（干支2文字。例：辛亥）
+【陽占・人体星図（画像に記載がある場合）】
+北：（十大主星。例：貫索星）
+南：（十大主星。例：鳳閣星）
+東：（十大主星。例：龍高星）
+西：（十大主星。例：玉堂星）
+中央：（十大主星。例：調舒星）
+初年：（十二大従星。例：天南星）
+中年：（十二大従星。例：天恍星）
+晩年：（十二大従星。例：天禄星）`,
 vedic: `このインド占星術（ジョーティッシュ）の出生図（D1ラーシチャート）画像を読み取り、各天体の星座名と度数（分かる場合）を書き出してください：
 生年月日：（分かる場合）
 ラグナ（ASC）：星座名 度数
@@ -9423,6 +9560,98 @@ gender: data.gender || "female",
 targetYear,
 timeUnknown: !!data.timeUnknown
 });
+}
+const IMG_SM_JUDAI_NAMES = ["貫索星", "石門星", "鳳閣星", "調舒星", "禄存星", "司禄星", "車騎星", "牽牛星", "龍高星", "玉堂星"];
+const IMG_SM_JUNIDAI_NAMES = ["天報星", "天印星", "天貴星", "天恍星", "天南星", "天禄星", "天将星", "天堂星", "天胡星", "天極星", "天庫星", "天馳星"];
+function parseSanMeiText(rawText, fallback = {}) {
+const txt = normalizeOCRText(rawText);
+const sc = parseShiChuText(txt, fallback);
+const result = {
+yearGZ: sc.yearGZ || fallback.yearGZ || "庚午",
+monthGZ: sc.monthGZ || fallback.monthGZ || "壬午",
+dayGZ: sc.dayGZ || fallback.dayGZ || "辛亥",
+gender: sc.gender || fallback.gender || "female",
+birthYear: sc.birthYear || fallback.birthYear || 1990,
+yosenOverride: {
+north: "", south: "", east: "", west: "", center: "",
+early: "", middle: "", late: ""
+},
+detectedBirth: sc.detectedBirth || null,
+matchedPillars: Math.min(3, sc.matchedCount || 0),
+matchedStars: 0
+};
+const findStar = (labels, starList) => {
+for (const lb of labels) {
+const re = new RegExp(`${lb}[^\\n：:]*[：:\\s]*([^\\n]{1,12})`);
+const m = txt.match(re);
+if (m) {
+const hit = starList.find(st => m[1].includes(st) || m[1].includes(st.replace("星", "")));
+if (hit) return hit;
+}
+}
+return "";
+};
+const mapJudai = [
+["north", ["北", "頭"]],
+["south", ["南", "腹"]],
+["east", ["東", "左手", "社会"]],
+["west", ["西", "右手", "家庭"]],
+["center", ["中央", "胸", "主星"]]
+];
+for (const [k, lbs] of mapJudai) {
+const hit = findStar(lbs, IMG_SM_JUDAI_NAMES);
+if (hit) { result.yosenOverride[k] = hit; result.matchedStars++; }
+}
+const mapJunidai = [
+["early", ["初年", "左肩", "若年"]],
+["middle", ["中年", "左足"]],
+["late", ["晩年", "右足"]]
+];
+for (const [k, lbs] of mapJunidai) {
+const hit = findStar(lbs, IMG_SM_JUNIDAI_NAMES);
+if (hit) { result.yosenOverride[k] = hit; result.matchedStars++; }
+}
+return result;
+}
+function buildSanMeiFromImageData(data, targetYear = 2027) {
+const year = makeGanZhiObj(data.yearGZ) || makeGanZhiObj("庚午");
+const month = makeGanZhiObj(data.monthGZ) || makeGanZhiObj("壬午");
+const day = makeGanZhiObj(data.dayGZ) || makeGanZhiObj("辛亥");
+const hour = makeGanZhiObj("癸巳");
+const baziYear = Number(data.birthYear) >= 1900 ? Number(data.birthYear) : 1990;
+const syntheticFourPillars = {
+baziYear,
+year,
+month,
+day,
+hour,
+activeTerm: { name: `${month.branch}月（画像読取）` },
+daysSinceTerm: 15,
+daysUntilNextTerm: 15
+};
+const sm = computeSanMei(syntheticFourPillars, { targetYear });
+const ov = data.yosenOverride || {};
+const judaiByName = Object.fromEntries(Object.values(JUDAI_MAP).map(v => [v.name, v]));
+const junidaiByName = Object.fromEntries(Object.values(JUNIDAI_MAP).map(v => [v.name, v]));
+for (const k of ["north", "south", "east", "west", "center"]) {
+if (ov[k] && judaiByName[ov[k]]) sm.yosen[k] = judaiByName[ov[k]];
+}
+for (const k of ["early", "middle", "late"]) {
+if (ov[k] && junidaiByName[ov[k]]) sm.yosen[k] = junidaiByName[ov[k]];
+}
+sm.yosen.totalEnergy = sm.yosen.early.pts + sm.yosen.middle.pts + sm.yosen.late.pts;
+const synReading = {
+input: { name: "画像読取", gender: data.gender || "female", year: baziYear, month: 6, day: 15, timeUnknown: true },
+targetYear,
+fourPillars: syntheticFourPillars,
+sanmei: sm
+};
+try {
+const deep = buildSanMeiDeepSections(synReading);
+const secs = Array.isArray(deep) ? deep : deep?.sections;
+if (Array.isArray(secs) && secs.length) sm.reportSections = secs;
+} catch (_) {}
+return sm;
 }
 const IMG_ZW_PALACE_NAMES = [
 "命宮", "兄弟宮", "夫妻宮", "子女宮", "財帛宮", "疾厄宮",
@@ -10877,8 +11106,13 @@ memo: showMemo && s.memo ? s.memo : null
 if (selectedSet.has("ziwei")) pushSections("欽天四化 紫微斗数", reading.ziwei.reportSections);
 if (selectedSet.has("shichu")) pushSections("四柱推命", reading.shichu.reportSections);
 if (selectedSet.has("sanmei")) pushSections("算命学", reading.sanmei.reportSections);
-if (selectedSet.has("vedic")) pushSections("インド占星術（ジョーティッシュ）", reading.vedic.reportSections);
-if (selectedSet.has("vedicHealth")) {
+if (selectedSet.has("vedic")) {
+const vedicSecs = selectedSet.has("vedicHealth")
+? reading.vedic.reportSections
+: reading.vedic.reportSections.filter(s => s.num !== 7);
+pushSections("インド占星術（ジョーティッシュ）", vedicSecs);
+}
+if (selectedSet.has("vedicHealth") && !selectedSet.has("vedic")) {
 blocks.push({
 heading: "インド占星術の健康（医療占星術）",
 items: [{ title: `アーユルヴェーダ体質：${reading.vedic.healthSection.primaryDosha}優勢`, body: fmt(reading.vedic.healthSection.advice), memo: showMemo ? reading.vedic.healthSection.memo : null }]
@@ -10886,8 +11120,13 @@ items: [{ title: `アーユルヴェーダ体質：${reading.vedic.healthSection
 }
 if (selectedSet.has("suri")) pushSections("数理占術（姓名判断・九星気学）", reading.suri.reportSections);
 if (selectedSet.has("mikkyo")) pushSections("密教占星術（宿曜占星術・七政四余）", reading.mikkyo.reportSections);
-if (selectedSet.has("western")) pushSections("西洋占星術", reading.western.reportSections);
-if (selectedSet.has("westernHealth")) {
+if (selectedSet.has("western")) {
+const westSecs = selectedSet.has("westernHealth")
+? reading.western.reportSections
+: reading.western.reportSections.filter(s => s.num !== 7);
+pushSections("西洋占星術", westSecs);
+}
+if (selectedSet.has("westernHealth") && !selectedSet.has("western")) {
 blocks.push({
 heading: "西洋占星術の健康（ボディアストロロジー）",
 items: [{ title: "星座と身体部位のセルフケア指針", body: fmt(reading.western.healthSection.advice), memo: showMemo ? reading.western.healthSection.memo : null }]
@@ -11114,6 +11353,12 @@ short: "四柱推命（画像読取）",
 subtitle: "他アプリや書籍の命式スクリーンショット・写真から四柱（年・月・日・時柱）を読み取り、通変星・五行・財運まで本格鑑定します。",
 placeholder: "例：\n性別：女性\n年柱：庚午\n月柱：壬午\n日柱：辛亥\n時柱：癸巳（または不明）"
 },
+sanmei: {
+title: "算命学 命式・人体星図の画像読取・鑑定",
+short: "算命学（画像読取）",
+subtitle: "他アプリや書籍の「陰占（宿命：年・月・日干支）」または「陽占（人体星図）」のスクリーンショット・写真から読み取り、人体星図・宇宙盤・天中殺・21項目鑑定書を作成します。",
+placeholder: "例（陰占・陽占どちらも対応）：\n年干支：庚午\n月干支：壬午\n日干支：辛亥\n中央：調舒星 / 東：龍高星 / 西：玉堂星 / 北：貫索星 / 南：鳳閣星\n初年：天南星 / 中年：天恍星 / 晩年：天禄星"
+},
 vedic: {
 title: "インド占星術 出生図の画像読取・鑑定",
 short: "インド占星術（画像読取）",
@@ -11146,6 +11391,7 @@ vedicStyle: "south"
 return {
 ziwei: mk(),
 shichu: mk(),
+sanmei: mk(),
 vedic: mk(),
 western: mk()
 };
@@ -11163,6 +11409,16 @@ hourGZ: fp.hour.label,
 timeUnknown: !!state.input.timeUnknown,
 gender: state.input.gender,
 birthYear: state.input.year
+};
+} else if (kind === "sanmei") {
+const fp = state.reading.fourPillars;
+slot.data = {
+yearGZ: fp.year.label,
+monthGZ: fp.month.label,
+dayGZ: fp.day.label,
+gender: state.input.gender,
+birthYear: state.input.year,
+yosenOverride: { north: "", south: "", east: "", west: "", center: "", early: "", middle: "", late: "" }
 };
 } else if (kind === "ziwei") {
 slot.data = createZiWeiImageSeed(state.reading);
@@ -11189,6 +11445,47 @@ return `
 }
 function renderEditorFields(kind, slot) {
 const d = slot.data;
+if (kind === "sanmei") {
+const ov = d.yosenOverride || {};
+const selStar = (key, label, list) => `
+  <label class="space-y-0.5">
+    <span class="text-[11px] text-[var(--muted-foreground)]">${label}</span>
+    <select data-img-sm-star="${key}" class="img-sm-star w-full px-1.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] text-xs">
+      <option value="">陰占から自動算出</option>
+      ${list.map(st => `<option value="${st}"${ov[key] === st ? " selected" : ""}>${st}</option>`).join("")}
+    </select>
+  </label>
+`;
+return `
+      <div class="grid grid-cols-3 gap-2 text-xs">
+        <div class="p-2 rounded-lg border border-[var(--border)] bg-[var(--content)] space-y-1">
+          <div class="font-semibold text-[var(--muted-foreground)]">年干支</div>
+          ${renderGanZhiSelect("yearGZ", d.yearGZ)}
+        </div>
+        <div class="p-2 rounded-lg border border-[var(--border)] bg-[var(--content)] space-y-1">
+          <div class="font-semibold text-[var(--muted-foreground)]">月干支</div>
+          ${renderGanZhiSelect("monthGZ", d.monthGZ)}
+        </div>
+        <div class="p-2 rounded-lg border border-[var(--border)] bg-[var(--content)] space-y-1">
+          <div class="font-semibold text-[var(--muted-foreground)]">日干支</div>
+          ${renderGanZhiSelect("dayGZ", d.dayGZ)}
+        </div>
+      </div>
+      <div class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--content)] space-y-2 text-xs">
+        <div class="font-semibold text-[var(--foreground)]">陽占（人体星図）の手動上書き（任意・空欄は陰占から自動計算）</div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          ${selStar("center", "中央（主星）", IMG_SM_JUDAI_NAMES)}
+          ${selStar("north", "北（目上・頭）", IMG_SM_JUDAI_NAMES)}
+          ${selStar("south", "南（未来・腹）", IMG_SM_JUDAI_NAMES)}
+          ${selStar("east", "東（社会・左）", IMG_SM_JUDAI_NAMES)}
+          ${selStar("west", "西（家庭・右）", IMG_SM_JUDAI_NAMES)}
+          ${selStar("early", "初年運", IMG_SM_JUNIDAI_NAMES)}
+          ${selStar("middle", "中年運", IMG_SM_JUNIDAI_NAMES)}
+          ${selStar("late", "晩年運", IMG_SM_JUNIDAI_NAMES)}
+        </div>
+      </div>
+    `;
+}
 if (kind === "shichu") {
 return `
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
@@ -11478,6 +11775,48 @@ extraHealthHtml = `
         <p class="text-xs sm:text-sm leading-relaxed whitespace-pre-line">${esc(w.healthSection.advice)}</p>
       </div>
     `;
+} else if (kind === "sanmei") {
+const sm = res;
+const y = sm.yosen;
+sections = sm.reportSections;
+const box = (sub, title, extra = "", highlight = false) => `
+  <div class="p-2 rounded-lg border text-center ${highlight ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]" : "border-[var(--border)] bg-[var(--content)] text-[var(--foreground)]"}">
+    <div class="text-[11px] opacity-80">${esc(sub)}</div>
+    <div class="text-sm font-bold">${esc(title)}</div>
+    ${extra ? `<div class="text-[11px] opacity-80">${esc(extra)}</div>` : ""}
+  </div>
+`;
+visualHtml = `
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="p-3.5 rounded-xl border border-[var(--card-border)] bg-[var(--card)] space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="text-sm font-bold text-[var(--foreground)]">読み取り陽占（人体星図）</h4>
+            <span class="text-xs text-[var(--muted-foreground)]">エネルギー計 ${y.totalEnergy}点</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 max-w-[300px] mx-auto">
+            <div></div>
+            ${box("北・頭", y.north.name)}
+            ${box("初年運", y.early.name, `${y.early.pts}点`)}
+            ${box("西・家庭", y.west.name)}
+            ${box("中央・主星", y.center.name, y.center.element, true)}
+            ${box("東・社会", y.east.name)}
+            ${box("晩年運", y.late.name, `${y.late.pts}点`)}
+            ${box("南・未来", y.south.name)}
+            ${box("中年運", y.middle.name, `${y.middle.pts}点`)}
+          </div>
+          <div class="text-center text-xs text-[var(--muted-foreground)]">
+            陰占：年 <strong>${esc(sm.insen.year.label)}</strong> ／ 月 <strong>${esc(sm.insen.month.label)}</strong> ／ 日 <strong>${esc(sm.insen.day.label)}</strong>（${esc(sm.tenchusatsu.name)}）
+          </div>
+        </div>
+        <div class="p-3.5 rounded-xl border border-[var(--card-border)] bg-[var(--card)] space-y-2">
+          <div class="flex items-center justify-between">
+            <h4 class="text-sm font-bold text-[var(--foreground)]">読み取り宇宙盤（行動領域）</h4>
+            <span class="text-xs text-[var(--muted-foreground)]">${sm.quadrantCount}象限・領域比 ${sm.areaPct}%</span>
+          </div>
+          ${renderUchubanSVG(sm)}
+        </div>
+      </div>
+    `;
 }
 return `
     <div class="space-y-4">
@@ -11487,6 +11826,7 @@ return `
           <button type="button" data-img-export="copy" data-img-kind="${kind}" class="img-export-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">鑑定文をコピー</button>
           <button type="button" data-img-export="word" data-img-kind="${kind}" class="img-export-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--content)] cursor-pointer">Wordで保存</button>
           <button type="button" data-img-export="html" data-img-kind="${kind}" class="img-export-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--content)] cursor-pointer">HTMLで保存</button>
+          <button type="button" data-img-export="memo" data-img-kind="${kind}" class="img-export-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-[var(--primary)] bg-[var(--content)] text-[var(--primary)] cursor-pointer">📝 備考に追記</button>
         </div>
       </div>
       ${visualHtml}
@@ -11644,12 +11984,24 @@ deg: Math.min(29.9, Math.max(0, parseFloat(degInp?.value || "15") || 0)),
 retrograde: retInp ? retInp.checked : false
 };
 });
+} else if (kind === "sanmei") {
+for (const pKey of ["yearGZ", "monthGZ", "dayGZ"]) {
+const s = panel.querySelector(`[data-img-sc-stem="${pKey}"]`)?.value;
+const b = panel.querySelector(`[data-img-sc-branch="${pKey}"]`)?.value;
+if (s && b) d[pKey] = s + b;
+}
+if (!d.yosenOverride) d.yosenOverride = {};
+panel.querySelectorAll(".img-sm-star").forEach(sel => {
+d.yosenOverride[sel.dataset.imgSmStar] = sel.value || "";
+});
 }
 }
 function runImageReading(kind, slot, state) {
 const ty = state.settings.targetYear || 2027;
 if (kind === "shichu") {
 slot.result = buildShiChuFromImageData(slot.data, ty);
+} else if (kind === "sanmei") {
+slot.result = buildSanMeiFromImageData(slot.data, ty);
 } else if (kind === "ziwei") {
 slot.result = buildZiWeiFromImageData(slot.data, ty);
 slot.zwSelectedBranch = slot.result.ziwei.mingIdx;
@@ -11748,6 +12100,11 @@ const parsed = parseShiChuText(slot.rawText, slot.data);
 slot.data = parsed;
 slot.detectedBirth = parsed.detectedBirth;
 slot.parsedInfo = `${parsed.matchedCount}柱を自動検出しました（${parsed.yearGZ}・${parsed.monthGZ}・${parsed.dayGZ}${parsed.timeUnknown ? "・時柱不明" : "・" + parsed.hourGZ}）`;
+} else if (kind === "sanmei") {
+const parsed = parseSanMeiText(slot.rawText, slot.data);
+slot.data = parsed;
+slot.detectedBirth = parsed.detectedBirth;
+slot.parsedInfo = `陰占${parsed.matchedPillars}柱（${parsed.yearGZ}・${parsed.monthGZ}・${parsed.dayGZ}）${parsed.matchedStars ? `・陽占${parsed.matchedStars}星` : ""}を自動検出しました`;
 } else if (kind === "ziwei") {
 const parsed = parseZiWeiText(slot.rawText, slot.data);
 slot.data = parsed;
@@ -11844,6 +12201,25 @@ helpers.showToast("Word形式（.doc）で保存しました");
 } else if (mode === "html") {
 triggerDownload(`${safeName}_${IMG_TAB_META[kind].short}.html`, formatReportHTML(expData, false), "text/html;charset=utf-8");
 helpers.showToast("HTML形式で保存しました");
+} else if (mode === "memo") {
+const summaryText = formatReportPlainText(expData).slice(0, 18000);
+const stamp = new Date().toLocaleString("ja-JP");
+const entryBlock = `\n\n【${IMG_TAB_META[kind].short}｜${stamp}】\n${summaryText}`;
+const nameKey = (state.input.name || "").trim();
+let prof = state.profiles.find(p => p.name === nameKey && p.year === state.input.year && p.month === state.input.month && p.day === state.input.day);
+if (!prof) {
+prof = {
+id: "p_" + Date.now(),
+...state.input,
+note: "",
+history: [],
+savedAt: new Date().toISOString()
+};
+state.profiles.unshift(prof);
+}
+prof.note = ((prof.note || "") + entryBlock).slice(-20000);
+if (typeof saveProfiles === "function") saveProfiles();
+helpers.showToast(`「${prof.name}」様の個人データ備考へ追記しました`);
 }
 });
 });
@@ -12816,7 +13192,8 @@ const TABS = [
 { id: "ziwei_img",    label: "📷 紫微",       accent: "var(--primary)",   subtitle: "命盤の写真・画像から読み取り＆鑑定", isImageTab: true },
 { id: "shichu",       label: "☯ 四柱推命",    accent: "var(--chart-4)",   subtitle: "二十四節気厳密基準 四柱八字・大運・流年・納音・月運" },
 { id: "shichu_img",   label: "📷 四柱",       accent: "var(--chart-4)",   subtitle: "命式の写真・画像から読み取り＆鑑定", isImageTab: true },
-{ id: "sanmei",       label: "🧭 算命学",     accent: "var(--chart-2)",   subtitle: "陰占・陽占人体星図・宇宙盤・天中殺・四季運" },
+{ id: "sanmei",       label: "🧭 算命学",     accent: "var(--chart-2)",   subtitle: "陰占・陽占人体星図・宇宙盤・天中殺・四季運・算命学暦" },
+{ id: "sanmei_img",   label: "📷 算命",       accent: "var(--chart-2)",   subtitle: "人体星図・宿命の写真・画像から読み取り＆鑑定", isImageTab: true },
 { id: "vedic",        label: "🕉 インド占星術", accent: "var(--warning)", subtitle: "恒星式D1/D9/D10・ダシャー3階層・サデサティ・医療占星術" },
 { id: "vedic_img",    label: "📷 インド",     accent: "var(--warning)",   subtitle: "出生図の写真・画像から読み取り＆鑑定", isImageTab: true },
 { id: "suri",         label: "🔢 数理占術",   accent: "var(--chart-3)",   subtitle: "数理三柱・洛書九宮盤・河図合局・姓名五格（新旧字体）・九星" },
@@ -12885,6 +13262,8 @@ zwShowArrows: true,
 zwShowSihuaFull: true,
 vedicChartStyle: "south", // "south" | "north"
 vedicChartDiv: "D1",      // "D1" | "D9"
+sanmeiCalYear: new Date().getFullYear(),
+sanmeiCalMonth: new Date().getMonth() + 1,
 exportSelected: new Set(["ziwei", "shichu", "western", "tengen", "synthesis"]),
 partnerEnabled: false,
 partnerInput: {
@@ -13254,11 +13633,62 @@ ${z.flyingTable.map(row => `
         </div>
       </div>
 
+      ${z.rikiDetails ? `
+<details class="rounded-xl border border-[var(--card-border)] bg-[var(--card)] overflow-hidden">
+<summary class="px-3.5 py-2.5 text-xs font-bold text-[var(--foreground)] cursor-pointer select-none flex items-center justify-between">
+<span>🧭 飛宮派・理気原則詳細（一路流星・二路分儀・三大進財管道・祈願の対象）</span>
+<span class="text-[var(--muted-foreground)] font-normal shrink-0 ml-2">タップで開閉</span>
+</summary>
+<div class="p-3 border-t border-[var(--card-border)] space-y-3 text-xs">
+  <div class="space-y-1.5">
+    <div class="font-bold text-[var(--primary)]">✦ 一路流星（化禄の連続飛化チェーン）</div>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      ${z.rikiDetails.yiLuLiuXing.map(item => `
+        <div class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--content)] space-y-1">
+          <div class="font-bold text-[var(--foreground)]">${esc(item.label)}</div>
+          <div class="text-[11px] leading-relaxed text-[var(--foreground)]">
+            ${item.chain.map(st => `<span class="font-semibold">${esc(st.from.replace("宮",""))}</span><span class="text-[var(--muted-foreground)]">(${esc(st.star)}禄)</span>→<span class="font-bold" style="color:var(--success);">${esc(st.to.replace("宮",""))}</span>${st.isSelf ? `<span class="text-[10px]" style="color:var(--warning);">[自化]</span>` : ""}`).join(" → ")}
+          </div>
+        </div>
+      `).join("")}
+    </div>
+  </div>
+  <div class="space-y-1.5">
+    <div class="font-bold text-[var(--primary)]">✦ 二路分儀（化禄と化忌の分岐・対極軸）</div>
+    <div class="space-y-1.5">
+      ${z.rikiDetails.erLuFenYi.map(e => `
+        <div class="p-2 rounded-lg border border-[var(--border)] bg-[var(--content)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+          <div>
+            <strong class="text-[var(--foreground)]">${esc(e.from)}</strong>：
+            <span style="color:var(--success);">禄(${esc(e.luStar)})→${esc(e.luTo)}</span> ／
+            <span style="color:var(--error);">忌(${esc(e.jiStar)})→${esc(e.jiTo)}</span>
+          </div>
+          <span class="text-[11px] px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--card-border)] text-[var(--muted-foreground)] w-fit">${esc(e.mode)}</span>
+        </div>
+      `).join("")}
+    </div>
+  </div>
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+    <div class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--content)] space-y-1">
+      <div class="font-bold text-[var(--primary)]">💰 三大進財管道（お金の入る3ルート）</div>
+      ${z.rikiDetails.threeWealthChannels.map(ch => `
+        <div class="text-[11px] leading-snug"><strong class="text-[var(--foreground)]">${esc(ch.label)}</strong>：${esc(ch.star)}化禄 → <strong style="color:var(--success);">${esc(ch.to)}</strong></div>
+      `).join("")}
+    </div>
+    <div class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--content)] space-y-1">
+      <div class="font-bold text-[var(--primary)]">⛩ 心身を整える祈願の対象（${esc(z.rikiDetails.prayer.sourcePalace)}：${esc(z.rikiDetails.prayer.star)}）</div>
+      <div class="text-[11px] leading-relaxed text-[var(--foreground)]">${esc(z.rikiDetails.prayer.target)}</div>
+    </div>
+  </div>
+</div>
+</details>
+` : ""}
+
       ${z.liuYue && z.liuYue.length ? `
 <details class="rounded-xl border border-[var(--card-border)] bg-[var(--card)] overflow-hidden">
 <summary class="px-3.5 py-2.5 text-xs font-bold text-[var(--foreground)] cursor-pointer select-none flex items-center justify-between">
-<span>📅 ${z.targetYear}年 流月運勢（旧暦1〜12月・斗君基準）＆小限飛化</span>
-<span class="text-[var(--muted-foreground)] font-normal">タップで開閉</span>
+<span>📅 ${z.targetYear}年 旧暦月運一覧（流月1〜12月・斗君基準）＆小限飛化</span>
+<span class="text-[var(--muted-foreground)] font-normal shrink-0 ml-2">タップで開閉</span>
 </summary>
 <div class="p-3 border-t border-[var(--card-border)] space-y-2.5">
 ${z.xiaoXian ? `
@@ -13267,19 +13697,68 @@ ${z.xiaoXian ? `
               ${z.xiaoXian.flights.map(f => `${esc(f.short)}:${esc(f.star)}→${esc(f.destPalace)}`).join(" ／ ")}
             </div>
           ` : ""}
-<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5 text-xs">
-${z.liuYue.map(m => `
-              <div class="p-2 rounded-lg border border-[var(--border)] bg-[var(--content)] space-y-0.5">
-                <div class="flex items-center justify-between">
-                  <span class="font-bold text-[var(--primary)]">旧${m.lunarMonth}月</span>
-                  <span class="font-mono text-[11px] text-[var(--muted-foreground)]">${esc(m.ganzhi)}</span>
-                </div>
-                <div class="font-bold text-[var(--foreground)]">${esc(m.palaceName)}</div>
-                <div class="text-[11px] text-[var(--muted-foreground)] truncate">主星：${esc(m.mainStars.join("・") || "借星")}</div>
-                <div class="text-[11px]"><span style="color:var(--success)">禄→${esc(m.luTo.replace("宮",""))}</span> ／ <span style="color:var(--error)">忌→${esc(m.jiTo.replace("宮",""))}</span></div>
-              </div>
-            `).join("")}
+<div class="w-full">
+  <table class="w-full table-fixed text-[10.5px] sm:text-xs border-collapse">
+    <thead>
+      <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+        <th class="w-[15%] sm:w-[13%] text-left py-1.5 px-1">旧暦</th>
+        <th class="w-[23%] sm:w-[22%] text-left py-1.5 px-1">流月宮</th>
+        <th class="w-[22%] sm:w-[25%] text-left py-1.5 px-1">主星</th>
+        <th class="w-[25%] sm:w-[25%] text-left py-1.5 px-1">禄・忌の飛化先</th>
+        <th class="w-[15%] sm:w-[15%] text-center py-1.5 px-1">運気</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${z.liuYue.map(m => {
+        const toneColor = m.tone && m.tone.startsWith("◎") ? "var(--success)" : m.tone && m.tone.startsWith("△") ? "var(--error)" : "var(--muted-foreground)";
+        return `
+        <tr class="border-b border-[var(--card-border)] last:border-0">
+          <td class="py-1.5 px-1 font-bold text-[var(--primary)]">旧${m.lunarMonth}月<span class="block text-[9.5px] font-mono text-[var(--muted-foreground)]">${esc(m.ganzhi)}</span></td>
+          <td class="py-1.5 px-1 font-semibold text-[var(--foreground)]">${esc(m.palaceName)}</td>
+          <td class="py-1.5 px-1 text-[var(--muted-foreground)] leading-tight">${esc(m.mainStars.join("・") || "借星")}</td>
+          <td class="py-1.5 px-1 leading-tight"><span class="block sm:inline" style="color:var(--success)">禄→${esc(m.luTo.replace("宮",""))}</span> <span class="block sm:inline" style="color:var(--error)">忌→${esc(m.jiTo.replace("宮",""))}</span></td>
+          <td class="py-1.5 px-1 text-center font-bold" style="color:${toneColor};">${esc(m.tone || "○ 堅実")}</td>
+        </tr>`;
+      }).join("")}
+    </tbody>
+  </table>
 </div>
+</div>
+</details>
+` : ""}
+
+      ${z.liuRi && z.liuRi.length ? `
+<details class="rounded-xl border border-[var(--card-border)] bg-[var(--card)] overflow-hidden">
+<summary class="px-3.5 py-2.5 text-xs font-bold text-[var(--foreground)] cursor-pointer select-none flex items-center justify-between">
+<span>📆 流日運勢（今日から7日間の日ごとの運）</span>
+<span class="text-[var(--muted-foreground)] font-normal shrink-0 ml-2">タップで開閉</span>
+</summary>
+<div class="p-3 border-t border-[var(--card-border)]">
+  <table class="w-full table-fixed text-[10.5px] sm:text-xs border-collapse">
+    <thead>
+      <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+        <th class="w-[22%] sm:w-[18%] text-left py-1.5 px-1">日付・旧暦</th>
+        <th class="w-[20%] sm:w-[16%] text-left py-1.5 px-1">流日宮</th>
+        <th class="w-[23%] sm:w-[20%] text-left py-1.5 px-1">禄・忌</th>
+        <th class="w-[35%] sm:w-[46%] text-left py-1.5 px-1">開運アクション</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${z.liuRi.map((d, idx) => {
+        const toneColor = d.tone.startsWith("◎") ? "var(--success)" : d.tone.startsWith("△") ? "var(--error)" : "var(--muted-foreground)";
+        return `
+        <tr class="border-b border-[var(--card-border)] last:border-0" style="${idx === 0 ? "background:color-mix(in srgb, var(--primary) 6%, transparent);" : ""}">
+          <td class="py-1.5 px-1 align-top">
+            <div class="font-bold text-[var(--foreground)]">${esc(d.dateLabel)}${idx === 0 ? ` <span class="text-[9px] px-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)]">今日</span>` : ""}</div>
+            <div class="text-[9.5px] font-mono text-[var(--muted-foreground)]">${esc(d.lunarLabel)}・${esc(d.dayGZ)}</div>
+          </td>
+          <td class="py-1.5 px-1 align-top font-semibold text-[var(--foreground)]">${esc(d.palaceName)}<span class="block text-[9.5px] font-bold" style="color:${toneColor};">${esc(d.tone)}</span></td>
+          <td class="py-1.5 px-1 align-top leading-tight"><span class="block" style="color:var(--success)">禄→${esc(d.luTo.replace("宮",""))}</span><span class="block" style="color:var(--error)">忌→${esc(d.jiTo.replace("宮",""))}</span></td>
+          <td class="py-1.5 px-1 align-top text-[var(--foreground)] leading-snug">${esc(d.tip)}</td>
+        </tr>`;
+      }).join("")}
+    </tbody>
+  </table>
 </div>
 </details>
 ` : ""}
@@ -13476,9 +13955,102 @@ ${(sm.ijoKanshi || []).map(k => `
 </div>
 ` : ""}
 
+      ${renderSanMeiCalendarHTML(sm, state.sanmeiCalYear, state.sanmeiCalMonth)}
+
       ${renderSectionsHtml(sm.reportSections)}
     </div>
   `;
+}
+function renderSanMeiCalendarHTML(sm, year, month) {
+const y = Number(year) || new Date().getFullYear();
+const m = Math.min(12, Math.max(1, Number(month) || (new Date().getMonth() + 1)));
+const terms = getYearSolarTerms(y);
+const monthTerm = terms.find(t => t.jst.month === m) || null;
+const lichun = terms.find(t => t.name === "立春");
+const midJD = jstToJD(y, m, 15, 12, 0);
+const effYear = lichun && midJD < lichun.jd ? y - 1 : y;
+const yearGZ = yearToGanZhi(effYear);
+const monthBranchIdx = monthTerm ? monthTerm.monthBranchIdx : ((m + 1) % 12);
+const curMonthGZ = monthGanZhi(yearGZ.stemIdx, monthBranchIdx);
+const kw = getKongWang(sm.insen.day.stemIdx, sm.insen.day.branchIdx);
+const isTenchusatsuMonth = kw.includes(curMonthGZ.branch);
+const dayStemIdx = sm.insen.day.stemIdx;
+const dayBranchIdx = sm.insen.day.branchIdx;
+const dayLabel = sm.insen.day.label;
+const sanGoGroups = [[8, 0, 4], [11, 3, 7], [2, 6, 10], [5, 9, 1]];
+const isSanGo = (b1, b2) => b1 !== b2 && sanGoGroups.some(g => g.includes(b1) && g.includes(b2));
+const isKanGo = (s1, s2) => Math.abs(s1 - s2) === 5;
+const firstDay = new Date(y, m - 1, 1);
+const startDow = firstDay.getDay();
+const daysInMonth = new Date(y, m, 0).getDate();
+const now = new Date();
+const isThisMonth = now.getFullYear() === y && (now.getMonth() + 1) === m;
+const todayDate = now.getDate();
+const cells = [];
+for (let i = 0; i < startDow; i++) cells.push(`<div class="p-1 rounded-lg bg-transparent"></div>`);
+for (let d = 1; d <= daysInMonth; d++) {
+const gz = dayToGanZhi(y, m, d);
+const star = JUDAI_MAP[getTenGod(dayStemIdx, gz.stemIdx)];
+const isTC = kw.includes(gz.branch);
+const isTermDay = monthTerm && monthTerm.jst.day === d;
+const isRitsuin = gz.label === dayLabel;
+const isDaiHankai = gz.stemIdx === dayStemIdx && isSanGo(gz.branchIdx, dayBranchIdx);
+const isGood = isRitsuin || isDaiHankai || isKanGo(gz.stemIdx, dayStemIdx);
+const isToday = isThisMonth && d === todayDate;
+const dow = (startDow + d - 1) % 7;
+const dayColor = dow === 0 ? "var(--error)" : dow === 6 ? "var(--chart-1)" : "var(--foreground)";
+const bgStyle = isTC
+? "background:color-mix(in srgb, var(--error) 8%, var(--content)); border-color:color-mix(in srgb, var(--error) 35%, var(--border));"
+: isGood
+? "background:color-mix(in srgb, var(--success) 9%, var(--content)); border-color:color-mix(in srgb, var(--success) 40%, var(--border));"
+: "background:var(--content); border-color:var(--border);";
+const tag = isDaiHankai ? "大半会" : isRitsuin ? "律音" : isGood ? "干合" : "";
+cells.push(`
+  <div class="p-1 sm:p-1.5 rounded-lg border text-center leading-tight ${isToday ? "ring-2 ring-[var(--primary)]" : ""}" style="${bgStyle}" title="${y}/${m}/${d} ${gz.label}（${star.name}）${isTC ? "・天中殺日" : ""}${tag ? "・" + tag : ""}">
+    <div class="flex items-center justify-between text-[10px] sm:text-[11px]">
+      <span class="font-bold" style="color:${dayColor};">${d}</span>
+      ${isTermDay ? `<span class="px-1 rounded text-[8.5px] font-bold bg-[var(--primary)] text-[var(--primary-foreground)]">${esc(monthTerm.name)}</span>` : isTC ? `<span class="text-[8.5px] font-bold" style="color:var(--error);">天中</span>` : isGood ? `<span class="text-[8.5px] font-bold" style="color:var(--success);">◎</span>` : ""}
+    </div>
+    <div class="font-mono text-[10.5px] sm:text-xs font-bold text-[var(--foreground)] mt-0.5">${esc(gz.label)}</div>
+    <div class="hidden sm:block text-[9.5px] text-[var(--muted-foreground)] truncate">${esc(star.name.replace("星",""))}</div>
+  </div>
+`);
+}
+return `
+  <details class="rounded-xl border border-[var(--card-border)] bg-[var(--card)] overflow-hidden" open>
+    <summary class="px-3.5 py-2.5 text-xs font-bold text-[var(--foreground)] cursor-pointer select-none flex flex-wrap items-center justify-between gap-2">
+      <span>🗓 算命学暦カレンダー（${y}年${m}月｜年:${esc(yearGZ.label)}・月:${esc(curMonthGZ.label)}${isTenchusatsuMonth ? " ⚠天中殺月" : ""}）</span>
+      <span class="text-[var(--muted-foreground)] font-normal">タップで開閉</span>
+    </summary>
+    <div class="p-3 border-t border-[var(--card-border)] space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-1.5">
+          <button type="button" data-sm-cal="prev-year" class="sanmei-cal-btn px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--content)] font-semibold cursor-pointer hover:border-[var(--primary)]">« 前年</button>
+          <button type="button" data-sm-cal="prev" class="sanmei-cal-btn px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--content)] font-semibold cursor-pointer hover:border-[var(--primary)]">◀ 前月</button>
+          <span class="font-bold text-sm text-[var(--foreground)] px-1">${y}年${m}月</span>
+          <button type="button" data-sm-cal="next" class="sanmei-cal-btn px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--content)] font-semibold cursor-pointer hover:border-[var(--primary)]">翌月 ▶</button>
+          <button type="button" data-sm-cal="next-year" class="sanmei-cal-btn px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--content)] font-semibold cursor-pointer hover:border-[var(--primary)]">翌年 »</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" data-sm-cal="today" class="sanmei-cal-btn px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--content)] font-semibold cursor-pointer hover:border-[var(--primary)]">今月</button>
+          <button type="button" data-sm-cal="target" class="sanmei-cal-btn px-2.5 py-1 rounded-lg border border-[var(--primary)] bg-[var(--content)] text-[var(--primary)] font-semibold cursor-pointer">${state.settings.targetYear}年へ</button>
+        </div>
+      </div>
+      ${monthTerm ? `<div class="text-[11px] text-[var(--muted-foreground)]">節入り：<strong>${esc(monthTerm.name)}</strong>（${m}月${monthTerm.jst.day}日 ${String(monthTerm.jst.hour).padStart(2,"0")}:${String(monthTerm.jst.minute).padStart(2,"0")}頃）より <strong>${esc(curMonthGZ.label)}月</strong> 切り替わり${isTenchusatsuMonth ? ` ／ <strong style="color:var(--error);">⚠ あなたの${esc(sm.tenchusatsu.name)}の月（学び・足元固め向き）</strong>` : ""}</div>` : ""}
+      <div class="grid grid-cols-7 gap-1 text-center text-[10.5px] font-bold text-[var(--muted-foreground)]">
+        <div style="color:var(--error);">日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div style="color:var(--chart-1);">土</div>
+      </div>
+      <div class="grid grid-cols-7 gap-1">
+        ${cells.join("")}
+      </div>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px] text-[var(--muted-foreground)]">
+        <span><strong style="color:var(--error);">天中</strong>＝天中殺日（${esc(kw.join("・"))}の日）</span>
+        <span><strong style="color:var(--success);">◎</strong>＝吉日（大半会・律音・干合）</span>
+        <span>紫バッジ＝節入り日</span>
+      </div>
+    </div>
+  </details>
+`;
 }
 function renderVedicTab() {
 const v = state.reading.vedic;
@@ -15298,8 +15870,8 @@ class="w-full p-2 rounded-lg border border-[var(--border)] bg-[var(--content)] t
 const PC_SIDEBAR_GROUPS = [
 { title: "顧客・プロフィール", ids: ["profiles"] },
 { title: "10大占術", ids: ["ziwei", "shichu", "sanmei", "vedic", "suri", "mikkyo", "western", "kabbalah", "maya", "tengen"] },
-{ title: "写真・画像から読取", ids: ["ziwei_img", "shichu_img", "vedic_img", "western_img"] },
-{ title: "総合・個別相談", ids: ["synthesis", "consult"] }
+{ title: "写真・画像から読取", ids: ["ziwei_img", "shichu_img", "sanmei_img", "vedic_img", "western_img"] },
+{ title: "総合・質問・個別相談", ids: ["synthesis", "qa", "consult"] }
 ];
 function selectTab(tabId, fromSidebar = false) {
 state.activeTab = tabId;
@@ -15393,6 +15965,7 @@ case "ziwei_img":    html = renderImageReadingTab("ziwei", state, renderSections
 case "shichu":       html = renderShiChuTab(); break;
 case "shichu_img":   html = renderImageReadingTab("shichu", state, renderSectionsHtml); break;
 case "sanmei":       html = renderSanMeiTab(); break;
+case "sanmei_img":   html = renderImageReadingTab("sanmei", state, renderSectionsHtml); break;
 case "vedic":        html = renderVedicTab(); break;
 case "vedic_img":    html = renderImageReadingTab("vedic", state, renderSectionsHtml); break;
 case "suri":         html = renderSuriTab(); break;
@@ -15652,6 +16225,29 @@ if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
 panel.querySelectorAll(".vedic-div-btn").forEach(btn => {
 btn.addEventListener("click", () => {
 state.vedicChartDiv = btn.dataset.vedicDiv;
+renderMainPanel();
+});
+});
+panel.querySelectorAll(".sanmei-cal-btn").forEach(btn => {
+btn.addEventListener("click", () => {
+const act = btn.dataset.smCal;
+if (act === "prev") {
+if (state.sanmeiCalMonth <= 1) { state.sanmeiCalYear -= 1; state.sanmeiCalMonth = 12; }
+else state.sanmeiCalMonth -= 1;
+} else if (act === "next") {
+if (state.sanmeiCalMonth >= 12) { state.sanmeiCalYear += 1; state.sanmeiCalMonth = 1; }
+else state.sanmeiCalMonth += 1;
+} else if (act === "prev-year") {
+state.sanmeiCalYear -= 1;
+} else if (act === "next-year") {
+state.sanmeiCalYear += 1;
+} else if (act === "today") {
+const n = new Date();
+state.sanmeiCalYear = n.getFullYear();
+state.sanmeiCalMonth = n.getMonth() + 1;
+} else if (act === "target") {
+state.sanmeiCalYear = Number(state.settings.targetYear) || 2027;
+}
 renderMainPanel();
 });
 });
@@ -16112,12 +16708,15 @@ badge.textContent = `${cnt}件選択中`;
 function renderExportCheckboxes() {
 const wrap = document.getElementById("export-checkboxes");
 if (!wrap) return;
-wrap.innerHTML = EXPORT_ITEMS.map(item => `
+wrap.innerHTML = EXPORT_ITEMS.map(item => {
+const isHealthOpt = item.id === "vedicHealth" || item.id === "westernHealth";
+return `
     <label class="inline-flex items-center gap-1.5 text-xs text-[var(--foreground)] cursor-pointer">
       <input type="checkbox" class="export-chk accent-[var(--primary)]" value="${item.id}" ${state.exportSelected.has(item.id) ? "checked" : ""} />
-      <span>${esc(item.label)}</span>
+      <span>${esc(item.label)}</span>${isHealthOpt ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">健康任意</span>` : ""}
     </label>
-  `).join("");
+  `;
+}).join("");
 wrap.querySelectorAll(".export-chk").forEach(chk => {
 chk.addEventListener("change", () => {
 if (chk.checked) state.exportSelected.add(chk.value);
@@ -16341,10 +16940,27 @@ syncInputFormToggle();
 try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (_) {}
 });
 }
-document.getElementById("btn-jump-tabs").addEventListener("click", () => {
+const btnJumpTabs = document.getElementById("btn-jump-tabs");
+if (btnJumpTabs) {
+const syncJumpBtn = () => {
 const tb = document.getElementById("tab-bar-anchor");
-if (tb) tb.scrollIntoView({ behavior: "smooth", block: "start" });
+const passed = tb ? tb.getBoundingClientRect().bottom < 0 : window.scrollY > 260;
+btnJumpTabs.classList.toggle("opacity-0", !passed);
+btnJumpTabs.classList.toggle("translate-y-2", !passed);
+btnJumpTabs.classList.toggle("pointer-events-none", !passed);
+};
+window.addEventListener("scroll", syncJumpBtn, { passive: true });
+window.addEventListener("resize", syncJumpBtn, { passive: true });
+syncJumpBtn();
+btnJumpTabs.addEventListener("click", () => {
+const tb = document.getElementById("tab-bar-anchor");
+if (tb) {
+tb.scrollIntoView({ behavior: "smooth", block: "start" });
+tb.style.outline = "2px solid var(--primary)";
+setTimeout(() => { tb.style.outline = ""; }, 900);
+}
 });
+}
 document.addEventListener("keydown", (e) => {
 const tag = (e.target && e.target.tagName || "").toUpperCase();
 const isEditable = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (e.target && e.target.isContentEditable);
