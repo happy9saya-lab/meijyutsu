@@ -252,7 +252,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="font-bold text-xs sm:text-sm text-[var(--foreground)] flex items-center gap-1.5">
               <span style="color:var(--primary);">▶</span>
-              <span>45秒でわかる 命術鑑定アプリ 使い方動画（女性音声ガイドつき）</span>
+              <span>54秒でわかる 命術鑑定アプリ 最新使い方動画（女性音声ガイドつき）</span>
             </div>
             <span id="tv-voice-status" class="text-[11px] px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--card-border)] text-[var(--muted-foreground)]">🎙 女性音声ON・再生で開始</span>
           </div>
@@ -263,9 +263,9 @@
           <!-- 再生コントロール -->
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" id="tv-play-btn" class="app-btn-primary px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer shrink-0">▶ 再生</button>
-            <input id="tv-seek" type="range" min="0" max="45" step="0.1" value="0" aria-label="動画シークバー"
+            <input id="tv-seek" type="range" min="0" max="54" step="0.1" value="0" aria-label="動画シークバー"
               class="flex-1 min-w-[110px] accent-[var(--primary)] cursor-pointer" />
-            <span id="tv-time" class="font-mono text-xs text-[var(--muted-foreground)] tabular-nums shrink-0">0:00 / 0:45</span>
+            <span id="tv-time" class="font-mono text-xs text-[var(--muted-foreground)] tabular-nums shrink-0">0:00 / 0:54</span>
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -9187,16 +9187,20 @@ return result;
 
 /* src/engines/image-parser.js */
 const IMAGE_AI_PROMPTS = {
-ziwei: `この紫微斗数の命盤画像を読み取り、以下の形式で正確に書き出してください（不明項目は空欄で可）：
-生年月日：（例：1990年6月15日 10:20）
-性別：（男性 / 女性）
-局数：（例：火六局）
-年干：（例：庚）
-命宮：（地支と宮干。例：己丑）
+ziwei: `この紫微斗数の命盤画像（四角い12宮盤・ほしよみシステム等の円形12等分命盤の両方に対応）を読み取り、以下の形式で正確に書き出してください（不明項目は空欄で可）：
+※円形命盤（ほしよみシステム等）の場合は、上部の「旧暦生年月日・年干支・陰陽・時支・五行局」と、円盤の内輪（干支・宮名・赤い「身」丸印）・中輪（赤い1文字副星）・外輪（黒い1文字主星）を時計回りに読み取ってください。
+※1文字略記の変換：紫=紫微 / 機=天機 / 日=太陽 / 武=武曲 / 同=天同 / 廉=廉貞 / 府=天府 / 月=太陰 / 貪=貪狼 / 巨=巨門 / 相=天相 / 梁=天梁 / 七=七殺 / 破=破軍 / 左=左輔 / 右=右弼 / 昌=文昌 / 曲=文曲 / 魁=天魁 / 鉞=天鉞 / 禄=禄存 / 馬=天馬 / 羊=擎羊 / 陀=陀羅 / 火=火星 / 鈴=鈴星 / 空=地空 / 劫=地劫 / 紅=紅鸞 / 喜=天喜
+旧暦生年月日：（例：1972年04月02日）
+年干支：（例：壬子）
+陰陽：（例：陽女 / 陰男）
+時支：（例：巳）
+局数：（例：木三局）
+年干：（例：壬）
+命宮：（地支と宮干。例：壬子）
 身宮：（宮名。例：夫妻宮）
-来因宮：（宮名。例：田宅宮）
+来因宮：（宮名。例：命宮）
 【十二宮の星配置】
-命宮(干支)：主星・吉星・煞星・生年四化(禄権科忌)
+命宮(干支)：主星・吉星・煞星
 兄弟宮(干支)：
 夫妻宮(干支)：
 子女宮(干支)：
@@ -9496,6 +9500,84 @@ birthYear: reading.input.year,
 palacesByName
 };
 }
+const HOSHIYOMI_1CHAR_STAR = {
+"紫": "紫微", "機": "天機", "日": "太陽", "武": "武曲", "同": "天同", "廉": "廉貞",
+"府": "天府", "月": "太陰", "貪": "貪狼", "巨": "巨門", "相": "天相", "梁": "天梁",
+"七": "七殺", "破": "破軍",
+"左": "左輔", "右": "右弼", "昌": "文昌", "曲": "文曲", "魁": "天魁", "鉞": "天鉞",
+"禄": "禄存", "馬": "天馬", "羊": "擎羊", "陀": "陀羅", "火": "火星", "鈴": "鈴星",
+"空": "地空", "劫": "地劫", "紅": "紅鸞", "喜": "天喜"
+};
+function reconstructZiWeiPalacesFromLunar(lunarYear, lunarMonth, lunarDay, hourBranchIdx, yearStemIdx, yearBranchIdx, gender) {
+const mingIdx = (2 + (lunarMonth - 1) - hourBranchIdx + 12) % 12;
+const shenIdx = (2 + (lunarMonth - 1) + hourBranchIdx) % 12;
+const yinStemIdx = ((yearStemIdx % 5) * 2 + 2) % 10;
+const mingStemIdx = (yinStemIdx + ((mingIdx - 2 + 12) % 12)) % 10;
+const bureau = getNaYinBureau(mingStemIdx, mingIdx) || BUREAU_MAP["火"];
+const q = Math.ceil(lunarDay / bureau.num);
+const rem = q * bureau.num - lunarDay;
+const ziweiIdx = ((2 + (q - 1) + (rem % 2 === 1 ? -rem : rem)) % 12 + 12) % 12;
+const tianfuIdx = (16 - ziweiIdx) % 12;
+const starMap = Array.from({ length: 12 }, () => []);
+const addStar = (idx, st) => {
+const i = ((idx % 12) + 12) % 12;
+if (!starMap[i].includes(st)) starMap[i].push(st);
+};
+addStar(ziweiIdx, "紫微");
+addStar(ziweiIdx - 1, "天機");
+addStar(ziweiIdx - 3, "太陽");
+addStar(ziweiIdx - 4, "武曲");
+addStar(ziweiIdx - 5, "天同");
+addStar(ziweiIdx - 8, "廉貞");
+addStar(tianfuIdx, "天府");
+addStar(tianfuIdx + 1, "太陰");
+addStar(tianfuIdx + 2, "貪狼");
+addStar(tianfuIdx + 3, "巨門");
+addStar(tianfuIdx + 4, "天相");
+addStar(tianfuIdx + 5, "天梁");
+addStar(tianfuIdx + 6, "七殺");
+addStar(tianfuIdx + 10, "破軍");
+// Major aux & bad stars
+addStar(4 + (lunarMonth - 1), "左輔");
+addStar(10 - (lunarMonth - 1), "右弼");
+addStar(10 - hourBranchIdx, "文昌");
+addStar(4 + hourBranchIdx, "文曲");
+const kuiYue = [[1,7],[0,8],[11,9],[11,9],[1,7],[0,8],[1,7],[6,2],[3,5],[3,5]][yearStemIdx] || [1,7];
+addStar(kuiYue[0], "天魁");
+addStar(kuiYue[1], "天鉞");
+const lucunIdx = [2,3,5,6,5,6,8,9,11,0][yearStemIdx] ?? 2;
+addStar(lucunIdx, "禄存");
+addStar(lucunIdx + 1, "擎羊");
+addStar(lucunIdx - 1, "陀羅");
+addStar(11 - hourBranchIdx, "地空");
+addStar(11 + hourBranchIdx, "地劫");
+const tianmaIdx = [2,11,8,5][yearBranchIdx % 4];
+addStar(tianmaIdx, "天馬");
+const hongluanIdx = (3 - yearBranchIdx + 12) % 12;
+addStar(hongluanIdx, "紅鸞");
+addStar(hongluanIdx + 6, "天喜");
+const palacesByName = {};
+let laiYinPalaceName = "命宮";
+let shenPalaceName = "命宮";
+for (let bIdx = 0; bIdx < 12; bIdx++) {
+const palOrder = (mingIdx - bIdx + 12) % 12;
+const name = IMG_ZW_PALACE_NAMES[palOrder];
+const stemIdx = (yinStemIdx + ((bIdx - 2 + 12) % 12)) % 10;
+palacesByName[name] = {
+ganzhi: STEMS[stemIdx] + BRANCHES[bIdx],
+starsText: starMap[bIdx].join("・")
+};
+if (bIdx === shenIdx) shenPalaceName = name;
+if (stemIdx === yearStemIdx && bIdx !== 0 && bIdx !== 1) laiYinPalaceName = name;
+}
+return {
+mingBranch: BRANCHES[mingIdx],
+bureauName: bureau.name,
+shenPalaceName,
+laiYinPalaceName,
+palacesByName
+};
+}
 function parseZiWeiText(rawText, fallbackSeed) {
 const txt = normalizeOCRText(rawText);
 const birth = extractBirthDateFromText(txt);
@@ -9509,28 +9591,55 @@ gender: birth.gender || fallbackSeed?.gender || "female",
 birthYear: birth.year || fallbackSeed?.birthYear || 1990,
 palacesByName: JSON.parse(JSON.stringify(fallbackSeed?.palacesByName || {})),
 detectedBirth: birth,
-matchedPalaces: 0
+matchedPalaces: 0,
+reconstructedFromCircularHeader: false
 };
 for (const pn of IMG_ZW_PALACE_NAMES) {
 if (!data.palacesByName[pn]) data.palacesByName[pn] = { ganzhi: "", starsText: "" };
 }
+// 陰陽（陽女・陰女・陽男・陰男）
+const yyMatch = txt.match(/(陽男|陰男|陽女|陰女)/);
+if (yyMatch) {
+data.gender = yyMatch[1].includes("男") ? "male" : "female";
+}
 const bMatch = txt.match(/(水二局|木三局|金四局|土五局|火六局)/);
 if (bMatch) data.bureauName = bMatch[1];
-const ysMatch = txt.match(/(?:年干|生年干|年柱)\s*[:：]?\s*([甲乙丙丁戊己庚辛壬癸])/);
-if (ysMatch) data.yearStem = ysMatch[1];
-const shenMatch = txt.match(/身宮\s*[:：]?\s*(命宮|兄弟宮|夫妻宮|子女宮|財帛宮|疾厄宮|遷移宮|僕役宮|交友宮|奴僕宮|官禄宮|事業宮|田宅宮|福徳宮|父母宮)/);
-if (shenMatch) {
-data.shenPalaceName = shenMatch[1].replace(/交友宮|奴僕宮/, "僕役宮").replace(/事業宮/, "官禄宮");
+const ysMatch = txt.match(/(?:年干支|年干|生年干|年柱)\s*[:：]?\s*([甲乙丙丁戊己庚辛壬癸])([子丑寅卯辰巳午未申酉戌亥])?/);
+let yearBranchChar = "";
+if (ysMatch) {
+data.yearStem = ysMatch[1];
+if (ysMatch[2]) yearBranchChar = ysMatch[2];
 }
-const lyMatch = txt.match(/来因宮\s*[:：]?\s*(命宮|兄弟宮|夫妻宮|子女宮|財帛宮|疾厄宮|遷移宮|僕役宮|交友宮|奴僕宮|官禄宮|事業宮|田宅宮|福徳宮|父母宮)/);
+const lunarMatch = txt.match(/旧暦(?:生年月日)?\s*[:：]?\s*(\d{4})\s*[年/\-\.]\s*(\d{1,2})\s*[月/\-\.]\s*(\d{1,2})/);
+const hourBranchMatch = txt.match(/時支\s*[:：]?\s*([子丑寅卯辰巳午未申酉戌亥])/);
+if (lunarMatch) {
+data.birthYear = Number(lunarMatch[1]);
+}
+const shenMatch = txt.match(/身宮\s*[:：]?\s*(命宮|兄弟宮?|夫妻宮?|子女宮?|財帛宮?|疾厄宮?|遷移宮?|僕役宮?|交友宮?|奴僕宮?|官禄宮?|事業宮?|田宅宮?|福徳宮?|父母宮?)/);
+if (shenMatch) {
+let sp = shenMatch[1].replace(/交友宮?|奴僕宮?/, "僕役宮").replace(/事業宮?/, "官禄宮");
+if (!sp.endsWith("宮")) sp += "宮";
+data.shenPalaceName = sp;
+}
+const lyMatch = txt.match(/来因宮\s*[:：]?\s*(命宮|兄弟宮?|夫妻宮?|子女宮?|財帛宮?|疾厄宮?|遷移宮?|僕役宮?|交友宮?|奴僕宮?|官禄宮?|事業宮?|田宅宮?|福徳宮?|父母宮?)/);
 if (lyMatch) {
-data.laiYinPalaceName = lyMatch[1].replace(/交友宮|奴僕宮/, "僕役宮").replace(/事業宮/, "官禄宮");
+let lp = lyMatch[1].replace(/交友宮?|奴僕宮?/, "僕役宮").replace(/事業宮?/, "官禄宮");
+if (!lp.endsWith("宮")) lp += "宮";
+data.laiYinPalaceName = lp;
 }
 const lines = txt.split(/\r?\n/);
-const aliasToCanon = (s) => s.replace(/交友宮|奴僕宮/g, "僕役宮").replace(/事業宮/g, "官禄宮").replace(/福德宮/g, "福徳宮").replace(/官祿宮/g, "官禄宮");
+const aliasToCanon = (s) => s
+.replace(/交友宮|奴僕宮/g, "僕役宮")
+.replace(/交友|奴僕/g, "僕役宮")
+.replace(/事業宮/g, "官禄宮")
+.replace(/福德宮/g, "福徳宮")
+.replace(/官祿宮/g, "官禄宮")
+.replace(/(?<!\S)(兄弟|夫妻|子女|財帛|疾厄|遷移|官禄|田宅|福徳|父母)(?!宮)/g, "$1宮");
 const allKnownStars = [...IMG_ZW_MAIN_STARS, ...IMG_ZW_AUX_STARS, ...IMG_ZW_BAD_STARS];
 for (const rawLine of lines) {
 const line = aliasToCanon(rawLine);
+// Skip header / sihua table rows
+if (/^(?:化禄星|化権星|化科星|化忌星|四化星表)/.test(line.trim())) continue;
 for (const pn of IMG_ZW_PALACE_NAMES) {
 const idx = line.indexOf(pn);
 if (idx === -1) continue;
@@ -9541,14 +9650,49 @@ if (gzM) {
 data.palacesByName[pn].ganzhi = gzM[1] + gzM[2];
 if (pn === "命宮") data.mingBranch = gzM[2];
 } else if (pn === "命宮") {
-const brM = tail.match(/[(\s]([子丑寅卯辰巳午未申酉戌亥])[)\s]/);
+const brM = tail.match(/[(\s（]([子丑寅卯辰巳午未申酉戌亥])[)\s）]/);
 if (brM) data.mingBranch = brM[1];
 }
-const foundStars = allKnownStars.filter(st => tail.includes(st));
+if (/身/.test(tail) && !/身宮/.test(tail)) {
+data.shenPalaceName = pn;
+}
+// Match full 2-char star names first
+const foundSet = new Set(allKnownStars.filter(st => tail.includes(st)));
+// Expand Hoshiyomi 1-char shorthand stars from remaining tail text
+let remTail = tail;
+for (const st of foundSet) remTail = remTail.split(st).join(" ");
+remTail = remTail
+.replace(/[甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]/g, " ")
+.replace(/大\d{1,3}/g, " ")
+.replace(/化[禄権科忌]/g, " ")
+.replace(/[身宮兄弟夫妻子女財帛疾厄遷移僕役官禄田宅福徳父母]/g, " ");
+for (const [ch, fullStar] of Object.entries(HOSHIYOMI_1CHAR_STAR)) {
+if (remTail.includes(ch)) foundSet.add(fullStar);
+}
+const foundStars = [...foundSet];
 if (foundStars.length > 0 || /なし|空宮|無正曜/.test(tail)) {
 data.palacesByName[pn].starsText = foundStars.join("・");
 data.matchedPalaces++;
 }
+}
+}
+// Circular chart fallback: if Hoshiyomi header (旧暦生年月日 + 時支) is present and < 4 palaces matched from wheel OCR, reconstruct all 12 palaces accurately!
+if (data.matchedPalaces < 4 && lunarMatch && hourBranchMatch) {
+const lYear = Number(lunarMatch[1]);
+const lMonth = Number(lunarMatch[2]);
+const lDay = Number(lunarMatch[3]);
+const hIdx = BRANCHES.indexOf(hourBranchMatch[1]);
+const yStemIdx = Math.max(0, STEMS.indexOf(data.yearStem));
+const yBranchIdx = yearBranchChar ? Math.max(0, BRANCHES.indexOf(yearBranchChar)) : (((lYear - 4) % 12) + 12) % 12;
+if (lMonth >= 1 && lMonth <= 12 && lDay >= 1 && lDay <= 30 && hIdx >= 0) {
+const rec = reconstructZiWeiPalacesFromLunar(lYear, lMonth, lDay, hIdx, yStemIdx, yBranchIdx, data.gender);
+data.mingBranch = rec.mingBranch;
+if (!bMatch) data.bureauName = rec.bureauName;
+if (!shenMatch) data.shenPalaceName = rec.shenPalaceName;
+if (!lyMatch) data.laiYinPalaceName = rec.laiYinPalaceName;
+data.palacesByName = rec.palacesByName;
+data.matchedPalaces = 12;
+data.reconstructedFromCircularHeader = true;
 }
 }
 return data;
@@ -10961,8 +11105,8 @@ const IMG_TAB_META = {
 ziwei: {
 title: "紫微斗数 命盤の画像読取・鑑定",
 short: "紫微斗数（画像読取）",
-subtitle: "文墨天機・紫微斗数アプリ・紙の命盤写真から十二宮の星配置と四化を読み取り、鑑定書を作成します。",
-placeholder: "例：\n局数：火六局\n年干：庚\n命宮(己丑)：太陽・太陰・天魁\n夫妻宮(丁亥)：天同・巨門\n官禄宮(癸巳)：天機・天梁\n財帛宮(乙酉)：なし\n田宅宮(庚辰)：武曲・天相 ..."
+subtitle: "ほしよみシステム（円形12等分命盤・1文字略記・旧暦/時支ヘッダー自動復元）・文墨天機・紙の命盤写真から十二宮の星配置と四化を読み取り、鑑定書を作成します。",
+placeholder: "例（四角い命盤）：\n局数：火六局 / 年干：庚\n命宮(己丑)：太陽・太陰・天魁 ...\n\n例（ほしよみシステム円形命盤のOCRそのまま貼付OK）：\n旧暦生年月日 1972年04月02日\n年干支 壬子 / 陰陽 陽女 / 時支 巳 / 五行局 木三局\nまたは 命宮(壬子)：機・刑・羊 / 夫妻(庚戌)：身 ..."
 },
 shichu: {
 title: "四柱推命 命式の画像読取・鑑定",
@@ -11608,7 +11752,9 @@ slot.parsedInfo = `${parsed.matchedCount}柱を自動検出しました（${pars
 const parsed = parseZiWeiText(slot.rawText, slot.data);
 slot.data = parsed;
 slot.detectedBirth = parsed.detectedBirth;
-slot.parsedInfo = `${parsed.matchedPalaces}宮の星配置と基本情報（${parsed.bureauName}・命宮${parsed.mingBranch}）を反映しました`;
+slot.parsedInfo = parsed.reconstructedFromCircularHeader
+? `円形命盤（ほしよみ形式）の旧暦・時支ヘッダーから全12宮（${parsed.bureauName}・命宮${parsed.mingBranch}）を自動復元しました`
+: `${parsed.matchedPalaces}宮の星配置と基本情報（${parsed.bureauName}・命宮${parsed.mingBranch}）を反映しました`;
 } else if (kind === "vedic") {
 const parsed = parseVedicText(slot.rawText, slot.data);
 slot.data = parsed;
@@ -11707,76 +11853,90 @@ helpers.showToast("HTML形式で保存しました");
 const TV_SCENES = [
 {
 id: 1,
-shortLabel: "① 入力・作成",
-title: "Step 1：生年月日・出生地を入力して命盤作成",
+shortLabel: "① 入力・2027年",
+title: "Step 1：生年月日・出生地を入力して命盤作成（2027年運）",
 start: 0,
 end: 9,
 accentKey: "--primary",
 subtitles: [
-{ at: 0, text: "お名前・生年月日・出生時刻・出生地を入力します" },
-{ at: 3.2, text: "時刻が不明な場合は「時刻不明」にチェックを入れます" },
-{ at: 6.0, text: "「✦ 命盤を作る」を押すと全10大占術を一斉に計算します" }
+{ at: 0, text: "お名前・生年月日・出生時刻・出生地を入力（鑑定年は2027年標準）" },
+{ at: 3.2, text: "時刻不明チェックや真太陽時補正・流派設定にも柔軟に対応" },
+{ at: 6.0, text: "「✦ 命盤を作る」で全10大占術・各21項目を一斉に算出します" }
 ],
-voice: "ステップ1。お名前・生年月日・出生時刻・出生地を入力し、命盤を作るボタンを押すと、全10大占術を一斉に計算します。"
+voice: "ステップ1。お名前・生年月日・出生時刻・出生地を入力して命盤を作るを押すと、2027年運を含む全10大占術・各21項目を一斉に算出します。"
 },
 {
 id: 2,
-shortLabel: "② 占術・鑑定",
-title: "Step 2：10大占術タブ切替＆本格21項目鑑定書",
+shortLabel: "② 占術・飛化矢印",
+title: "Step 2：冒頭ジャンプ目次・得意分野・紫微飛化矢印＆全四化表",
 start: 9,
 end: 18,
 accentKey: "--chart-5",
 subtitles: [
-{ at: 0, text: "色分けされたタブで10大占術をワンタップ切替できます" },
-{ at: 3.2, text: "紫微斗数は色分け四化表と十二宮命盤＋全21項目（約1.3万字）" },
-{ at: 6.0, text: "「📑 鑑定項目 目次」から読みたい項目へ瞬時に移動できます" }
+{ at: 0, text: "各占術タブ冒頭の「📑 ジャンプ目次」から全21項目へ即移動" },
+{ at: 3.2, text: "紫微斗数は宮タップで飛化先を4色矢印表示＆十干四化表も全表示" },
+{ at: 6.0, text: "全10占術それぞれに「★ 得意分野」専用評価項目を収録しています" }
 ],
-voice: "ステップ2。アイコン付きタブで10大占術を切り替えられます。紫微斗数は色分け四化表と全21項目の本格鑑定書を収録し、目次からすぐ移動できます。"
+voice: "ステップ2。各占術タブ冒頭のジャンプ目次から全21項目へすぐ移動でき、紫微斗数では宮をタップすると飛化先が矢印で表示されます。"
 },
 {
 id: 3,
-shortLabel: "③ 個人データ",
-title: "Step 3：個人データ34名の呼び出し＆相性鑑定",
+shortLabel: "③ 相性・宇宙盤",
+title: "Step 3：10大占術詳細相性（4軸スコア）＆2人の宇宙盤重ね図",
 start: 18,
 end: 27,
 accentKey: "--chart-2",
 subtitles: [
-{ at: 0, text: "「👤 個人データ」タブに34名分のデータが登録されています" },
-{ at: 3.2, text: "ふりがなや備考で検索し「鑑定する」で即座に命盤を表示" },
-{ at: 6.0, text: "「相性の相手に」を押せば総合タブで多角的な相性診断ができます" }
+{ at: 0, text: "「👤 個人データ」や入力欄からお相手を設定すると相性鑑定が起動" },
+{ at: 3.2, text: "総合タブと全10占術タブすべてに4軸スコア・強み・注意点を表示" },
+{ at: 6.0, text: "算命学タブでは2人の宇宙盤を重ねた行動領域図と重なり率を表示" }
 ],
-voice: "ステップ3。個人データタブでは名前やふりがなで検索し、ワンタップで鑑定や相性のお相手設定ができます。"
+voice: "ステップ3。お相手を設定すると、総合タブだけでなく全10占術タブそれぞれに4軸スコアの詳細相性と、算命学の2人の宇宙盤重ね図が表示されます。"
 },
 {
 id: 4,
-shortLabel: "④ 写真読取",
-title: "Step 4：写真・画像から命盤を読み取る（📷タブ）",
+shortLabel: "④ 写真・円形命盤",
+title: "Step 4：写真・円形命盤（ほしよみ形式）の自動読取（📷タブ）",
 start: 27,
 end: 36,
 accentKey: "--warning",
 subtitles: [
-{ at: 0, text: "点線枠の「📷 紫微・四柱・インド・西洋」タブを開きます" },
-{ at: 3.2, text: "命盤や出生図の写真を選び、拡大・回転・見やすく補正できます" },
-{ at: 6.0, text: "読取テキストを貼るだけで命盤を再構成し鑑定書を自動生成します" }
+{ at: 0, text: "「📷 紫微・四柱・インド・西洋」タブで命盤写真を拡大・補正" },
+{ at: 3.2, text: "ほしよみシステム等の円形12等分命盤・1文字略記にも完全対応" },
+{ at: 6.0, text: "旧暦・時支ヘッダーや読取テキストから全12宮と鑑定書を自動復元" }
 ],
-voice: "ステップ4。点線枠のカメラタブでは、紙や画面の命盤写真から読み取って命盤と鑑定書を自動作成できます。"
+voice: "ステップ4。カメラタブでは四角い命盤だけでなく、ほしよみシステムなどの円形命盤も読み取り、全12宮と鑑定書を自動復元できます。"
 },
 {
 id: 5,
-shortLabel: "⑤ 保存・出力",
-title: "Step 5：鑑定師メモ切替＆Word・HTML・コピー保存",
+shortLabel: "⑤ 質問チャット",
+title: "Step 5：「❓ 質問」チャットで深掘り＆カルテ履歴へ記録保存",
 start: 36,
 end: 45,
+accentKey: "--chart-1",
+subtitles: [
+{ at: 0, text: "「✨ 総合」の隣にある「❓ 質問」タブで鑑定結果に自由質問" },
+{ at: 3.2, text: "チャット形式で何度でも続けて深掘りでき、該当項目へも即移動" },
+{ at: 6.0, text: "「💾 記録保存」で質問と回答を個人データの鑑定履歴に残せます" }
+],
+voice: "ステップ5。総合の隣にある質問タブでは、チャット形式で何度でも鑑定結果に質問でき、そのまま個人データの鑑定履歴へ記録保存できます。"
+},
+{
+id: 6,
+shortLabel: "⑥ 保存・出力",
+title: "Step 6：鑑定師メモ切替＆Word・HTML・コピー保存",
+start: 45,
+end: 54,
 accentKey: "--success",
 subtitles: [
-{ at: 0, text: "「鑑定師メモを表示」をONにすると専門用語と根拠が見られます" },
-{ at: 3.2, text: "「📋 コピー」「📝 Word保存」「🌐 HTML保存」に対応" },
+{ at: 0, text: "「鑑定師メモを表示」をONにすると専門用語と算出根拠を確認可能" },
+{ at: 3.2, text: "「📋 コピー」「📝 Word保存」「🌐 HTML保存」にすべて対応" },
 { at: 6.0, text: "出力する占術を自由に選んでお客様へそのままお渡しできます" }
 ],
-voice: "ステップ5。鑑定師メモの表示切り替えや、テキストコピー、ワード形式・HTML形式での鑑定書保存に対応しています。"
+voice: "ステップ6。鑑定師メモの表示切り替えや、テキストコピー、ワード形式・HTML形式での鑑定書保存に対応しています。"
 }
 ];
-const TV_DURATION = 45;
+const TV_DURATION = 54;
 function tvFormatTime(sec) {
 const s = Math.max(0, Math.min(TV_DURATION, Math.floor(sec)));
 const m = Math.floor(s / 60);
@@ -12084,16 +12244,30 @@ ctx.fillStyle = C.content;
 ctx.fill();
 ctx.strokeStyle = C.border;
 ctx.stroke();
-for (let r = 0; r < 3; r++) {
-for (let c = 0; c < 3; c++) {
+// Draw circular 12-sector Hoshiyomi wheel inside preview
+const wcx = px + pw / 2, wcy = py + ph / 2, wr = 56;
+ctx.beginPath();
+ctx.arc(wcx, wcy, wr, 0, Math.PI * 2);
+ctx.strokeStyle = accent;
+ctx.lineWidth = 1.5;
+ctx.stroke();
+ctx.beginPath();
+ctx.arc(wcx, wcy, wr * 0.56, 0, Math.PI * 2);
 ctx.strokeStyle = C.border;
-ctx.strokeRect(px + 18 + c * 68, py + 16 + r * 38, 64, 34);
-}
+ctx.lineWidth = 1;
+ctx.stroke();
+for (let k = 0; k < 12; k++) {
+const ang = (k * 30 - 90) * Math.PI / 180;
+ctx.beginPath();
+ctx.moveTo(wcx + wr * 0.25 * Math.cos(ang), wcy + wr * 0.25 * Math.sin(ang));
+ctx.lineTo(wcx + wr * Math.cos(ang), wcy + wr * Math.sin(ang));
+ctx.strokeStyle = C.border;
+ctx.stroke();
 }
 ctx.fillStyle = C.fg;
-ctx.font = "bold 12px sans-serif";
+ctx.font = "bold 11px sans-serif";
 ctx.textAlign = "center";
-ctx.fillText("命盤写真", px + pw / 2, py + ph / 2 + 4);
+ctx.fillText("円形・四角命盤", wcx, wcy + 4);
 ctx.textAlign = "left";
 const scanY = py + 12 + ((localT * 48) % (ph - 24));
 ctx.fillStyle = accent;
@@ -12114,13 +12288,66 @@ ctx.lineWidth = 1.5;
 ctx.stroke();
 ctx.fillStyle = accent;
 ctx.font = "bold 13px sans-serif";
-ctx.fillText("✦ 自動解析・命盤再構成", rx + 14, ry + 28);
+ctx.fillText("✦ 円形命盤も自動解析・復元", rx + 14, ry + 28);
 ctx.fillStyle = C.fg;
-ctx.font = "12px sans-serif";
-ctx.fillText("・命宮・十二宮・主星を自動反映", rx + 14, ry + 58);
-ctx.fillText("・生年四化＆飛化を自動算出", rx + 14, ry + 84);
-ctx.fillText("・個別Word/HTML出力もワンタップ", rx + 14, ry + 110);
+ctx.font = "11.5px sans-serif";
+ctx.fillText("・ほしよみ円形12等分・1文字星対応", rx + 14, ry + 56);
+ctx.fillText("・旧暦・時支ヘッダーから全12宮復元", rx + 14, ry + 82);
+ctx.fillText("・飛化矢印＆鑑定書を自動生成", rx + 14, ry + 108);
 ctx.globalAlpha = 1;
+} else if (sceneIdx === 4) {
+// Scene 5: Q&A Chat Tab & Save to Profile History
+const qProg = tvEaseOut((localT - 0.3) / 0.8);
+ctx.globalAlpha = qProg;
+tvRoundRect(ctx, mx + 230, my + 48, 336, 36, 12);
+ctx.fillStyle = C.primary;
+ctx.fill();
+ctx.fillStyle = C.primaryFg;
+ctx.font = "bold 12px sans-serif";
+ctx.fillText("2027年の仕事運と化忌の活かし方は？", mx + 246, my + 70);
+ctx.globalAlpha = 1;
+if (localT > 1.4) {
+const aProg = tvEaseOut((localT - 1.4) / 0.9);
+ctx.globalAlpha = aProg;
+tvRoundRect(ctx, mx + 22, my + 96, 468, 86, 12);
+ctx.fillStyle = C.content;
+ctx.fill();
+ctx.strokeStyle = accent;
+ctx.lineWidth = 1.5;
+ctx.stroke();
+ctx.fillStyle = accent;
+ctx.font = "bold 12px sans-serif";
+ctx.fillText("🔮 鑑定Q&Aチャット回答（全10占術・210項目から抽出）", mx + 36, my + 116);
+ctx.fillStyle = C.fg;
+ctx.font = "11.5px sans-serif";
+ctx.fillText("・流年化禄・喜神の追い風と、化忌の具体対策を要点まとめ", mx + 36, my + 138);
+ctx.fillText("・該当する占術項目へワンタップ移動＆続けて何度でも質問OK", mx + 36, my + 160);
+ctx.globalAlpha = 1;
+}
+// Bottom action bar: Save record button + follow-up input
+const saveLit = localT > 5.0;
+tvRoundRect(ctx, mx + 22, my + 196, 224, 38, 10);
+ctx.fillStyle = saveLit ? C.success : C.content;
+ctx.fill();
+ctx.strokeStyle = C.success;
+ctx.lineWidth = 1.5;
+ctx.stroke();
+ctx.fillStyle = saveLit ? C.primaryFg : C.fg;
+ctx.font = "bold 12px sans-serif";
+ctx.textAlign = "center";
+ctx.fillText(saveLit ? "✓ カルテ履歴に記録保存済み" : "💾 やり取りをカルテに記録保存", mx + 134, my + 220);
+tvRoundRect(ctx, mx + 260, my + 196, 306, 38, 10);
+ctx.fillStyle = C.content;
+ctx.fill();
+ctx.strokeStyle = C.border;
+ctx.stroke();
+ctx.fillStyle = C.muted;
+ctx.font = "11.5px sans-serif";
+ctx.textAlign = "left";
+ctx.fillText("続けて質問を入力…  送信 ➤", mx + 276, my + 220);
+if (localT >= 5.0 && localT < 6.0) {
+tvDrawTapRipple(ctx, mx + 134, my + 215, (localT - 5.0) / 1.0, C.success);
+}
 } else {
 tvRoundRect(ctx, mx + 24, my + 50, 260, 36, 10);
 ctx.fillStyle = C.content;
