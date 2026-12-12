@@ -12600,8 +12600,8 @@ const TABS = [
 { id: "maya",         label: "☀ マヤ暦",     accent: "var(--chart-4)",   subtitle: "ツォルキンKIN・太陽の紋章・銀河の音・52年周期" },
 { id: "tengen",       label: "⛩ 天源術",     accent: "var(--chart-3)",   subtitle: "天源十二宮・淘宮術｜懐胎/出生切替・三輪・七変化・月運" },
 { id: "synthesis",    label: "✨ 総合",       accent: "var(--success)",   subtitle: "10大占術クロス総合鑑定＆10占術相性診断" },
-{ id: "consult",      label: "💬 相談",       accent: "var(--primary)",   subtitle: "お悩みテーマ別・10大占術横断アドバイス作成" },
-{ id: "qa",           label: "❓ 質問",       accent: "var(--chart-1)",   subtitle: "鑑定結果に対する自由質問・占術別Q&Aチャット" }
+{ id: "qa",           label: "❓ 質問",       accent: "var(--chart-1)",   subtitle: "鑑定結果へのチャット質問・深掘り＆カルテ記録保存" },
+{ id: "consult",      label: "💬 相談",       accent: "var(--primary)",   subtitle: "お悩みテーマ別・10大占術横断アドバイス作成" }
 ];
 const DEFAULT_INPUT = {
 name: "阿部 さやか",
@@ -14524,11 +14524,14 @@ const QA_SUGGESTIONS = [
 "天中殺・空亡・凌犯期間など注意時期はいつ？",
 "この人の最大の強みと開運ポイントを要約して"
 ];
-function answerReadingQuestion(reading, compat, rawQuestion, scopeId = "all") {
+function answerReadingQuestion(reading, compat, rawQuestion, scopeId = "all", prevEntry = null) {
 const q = (rawQuestion || "").trim();
 const ty = reading.targetYear;
 const name = reading.input.name;
-const qLower = q.toLowerCase();
+// If the user writes a short follow-up like「もっと詳しく」「対策は？」「時期は？」, carry over prior intent/keywords
+const isShortFollowUp = prevEntry && q.length <= 18 && /(詳しく|深掘り|具体|対策|時期|仕事|恋愛|金運|健康|それ|他|別|なぜ|どう)/.test(q);
+const effectiveQ = isShortFollowUp ? `${prevEntry.question} ${q}` : q;
+const qLower = effectiveQ.toLowerCase();
 const INTENT_RULES = [
 { id: "compat",  label: "相性・パートナー関係", keys: ["相性", "相手", "二人", "2人", "彼", "彼女", "夫", "妻", "距離感", "シナストリー", "重なり", "宇宙盤相性"] },
 { id: "love",    label: "恋愛・結婚・婚期",     keys: ["恋愛", "結婚", "婚期", "出会い", "配偶者", "夫妻", "プロポーズ", "入籍", "復縁", "パートナー", "愛"] },
@@ -14544,7 +14547,20 @@ const INTENT_RULES = [
 const detectedIntents = INTENT_RULES.filter(r => r.keys.some(k => qLower.includes(k.toLowerCase())));
 const primaryIntent = detectedIntents[0]?.id || "mission";
 
-// Detect explicit divination mentions
+const FOLLOWUP_MAP = {
+compat:  ["恋愛・結婚面での相性をさらに詳しく", "仕事・協力面での役割分担は？", "すれ違いを防ぐ具体策は？"],
+love:    ["直近5年間の婚期・出会い運は？", "紫微斗数の夫妻宮と化忌の影響は？", "良いご縁を引き寄せる開運行動は？"],
+work:    [`${ty}年の仕事運と動きやすい月は？`, "独立・転職するならいつが好機？", "四柱推命の喜神と適職の活かし方は？"],
+money:   [`${ty}年の金運で気をつけるべき時期は？`, "紫微斗数の財帛宮・化禄の活かし方は？", "長期的に資産を増やすコツは？"],
+health:  ["今年特に気をつけたい体調の波は？", "アーユルヴェーダ・五行の養生法は？", "ストレスを溜めない休み方は？"],
+timing:  ["天中殺・空亡・凌犯期間の回避策は？", "今年最大の追い風を活かす行動は？", "直近5年間の大きな転機はいつ？"],
+karma:   ["生年化忌と自化・串聯の具体対策は？", "淘宮術で気質の癖を整えるコツは？", "この課題を強みに変える開運法は？"],
+family:  ["家系から受け継いだ強みは何？", "親や家族との心地よい距離感は？", "住まい・田宅宮を整えるコツは？"],
+moving:  ["引越し・移転に避けるべき時期は？", "九星気学の開運方位の活かし方は？", "今年住まいを整えるポイントは？"],
+mission: [`${ty}年の最大のチャンスと注意点は？`, "この強みを仕事や金運に活かすには？", "気をつけるべき課題・化忌の対策は？"]
+};
+const followUps = FOLLOWUP_MAP[primaryIntent] || FOLLOWUP_MAP.mission;
+
 const mentionedTradIds = QA_TRADITION_META.filter(m => m.keys.some(k => qLower.includes(k.toLowerCase()))).map(m => m.id);
 const activeScope = scopeId || "all";
 const scopeMeta = activeScope === "all"
@@ -14553,8 +14569,7 @@ const scopeMeta = activeScope === "all"
 ? { label: "相性鑑定（全10占術）" }
 : (QA_TRADITION_META.find(m => m.id === activeScope) || { label: "全10大占術（横断）" });
 
-// Build search tokens from question
-const rawTokens = q
+const rawTokens = effectiveQ
 .replace(/[？?！!。、,.\s　「」『』（）()・／/：:]/g, " ")
 .split(/\s+/)
 .filter(t => t.length >= 2);
@@ -14566,13 +14581,15 @@ const isCompatQuery = activeScope === "compat" || (activeScope === "all" && prim
 if (isCompatQuery) {
 if (!compat) {
 return {
-id: "qa_" + Date.now(),
+id: "qa_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
 time: new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }),
 question: q,
 scopeLabel: scopeMeta.label,
 targetName: name,
 targetYear: ty,
-summary: `現在「相性鑑定のお相手」が有効になっていません。左側の入力フォーム（または上部の入力欄）で「💕 相性鑑定のお相手を追加する」にチェックを入れてお相手の生年月日を入力すると、全10大占術＋宇宙盤重ね図で相性への質問に詳しくお答えできます。`,
+saved: false,
+followUps: ["今年の最大のチャンスと注意点は？", "恋愛・結婚のタイミングは？"],
+summary: `現在「相性鑑定のお相手」が有効になっていません。入力欄で「💕 相性鑑定のお相手を追加する」にチェックを入れてお相手の生年月日を入力すると、全10大占術＋宇宙盤重ね図で相性への質問に詳しくお答えできます。`,
 citations: [],
 actionTips: ["入力欄の「💕 相性鑑定のお相手を追加する」をONにして「鑑定を実行」を押してから、再度ご質問ください。"],
 plainText: `【質問】${q}\n【回答】お相手情報が未設定です。「相性鑑定のお相手を追加する」を有効にしてからご質問ください。`
@@ -14609,10 +14626,9 @@ targetCompatItems[0]?.caution || "意見が異なる場面では結論を急が�
 const plainText = `【質問】${q}\n【対象】${compat.selfName}様 × ${compat.partnerName}様（${scopeMeta.label}）\n\n■ 結論\n${summary}\n\n■ 該当する相性鑑定\n` +
 citations.map(c => `・${c.title}\n${c.excerpt}`).join("\n\n") +
 `\n\n■ 具体アクション\n` + actionTips.map((a, i) => `${i + 1}. ${a}`).join("\n");
-return { id: "qa_" + Date.now(), time: new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }), question: q, scopeLabel: scopeMeta.label, targetName: `${compat.selfName} × ${compat.partnerName}`, targetYear: ty, summary, citations, actionTips, plainText };
+return { id: "qa_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5), time: new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }), question: q, scopeLabel: scopeMeta.label, targetName: `${compat.selfName} × ${compat.partnerName}`, targetYear: ty, saved: false, followUps, summary, citations, actionTips, plainText };
 }
 
-// Search across selected divinations' 21 sections
 const searchTrads = activeScope !== "all"
 ? QA_TRADITION_META.filter(m => m.id === activeScope)
 : QA_TRADITION_META;
@@ -14641,7 +14657,6 @@ if (plainL.includes(il)) score += 2;
 if (sec.specialty && (isMentioned || primaryIntent === "mission" || primaryIntent === "karma" || primaryIntent === "timing")) {
 score += 4;
 }
-// Boost "今年の..." sections when asking about this year/timing
 if ((qLower.includes("今年") || qLower.includes(String(ty))) && titleL.includes("今年")) score += 12;
 if (qLower.includes("5年") && titleL.includes("5年")) score += 18;
 if (score > 0) {
@@ -14651,7 +14666,6 @@ scored.push({ meta, sec, score });
 }
 scored.sort((a, b) => b.score - a.score);
 
-// Pick diverse top results (max 1 per tradition when in "all" mode without single mention, else up to 4)
 const picked = [];
 const usedTrads = new Set();
 const maxPick = activeScope === "all" && mentionedTradIds.length === 0 ? 5 : 4;
@@ -14661,7 +14675,6 @@ if (activeScope === "all" && mentionedTradIds.length === 0 && usedTrads.has(item
 usedTrads.add(item.meta.id);
 picked.push(item);
 }
-// Fallback if nothing matched strongly
 if (picked.length === 0) {
 const fallbackTrads = activeScope === "all" ? searchTrads.slice(0, 4) : searchTrads;
 for (const meta of fallbackTrads) {
@@ -14670,12 +14683,12 @@ if (sec) picked.push({ meta, sec, score: 1 });
 }
 }
 
-const trimExcerpt = (txt, maxLen = 260) => {
+const trimExcerpt = (txt, maxLen = 240) => {
 const clean = String(txt || "").trim();
 if (clean.length <= maxLen) return clean;
 const cut = clean.slice(0, maxLen);
 const lastPeriod = Math.max(cut.lastIndexOf("。"), cut.lastIndexOf("\n"));
-return (lastPeriod > 100 ? cut.slice(0, lastPeriod + 1) : cut) + "…";
+return (lastPeriod > 90 ? cut.slice(0, lastPeriod + 1) : cut) + "…";
 };
 for (const { meta, sec } of picked) {
 citations.push({
@@ -14686,12 +14699,11 @@ accent: meta.accent,
 secNum: sec.num,
 jumpTarget: `sec-item-${sec.num}`,
 title: `${sec.num}. ${sec.title}`,
-excerpt: trimExcerpt(sec.plain, activeScope === "all" ? 240 : 380),
+excerpt: trimExcerpt(sec.plain, activeScope === "all" ? 220 : 340),
 memo: sec.memo || ""
 });
 }
 
-// Build chart-grounded executive summary tailored to primaryIntent
 const z = reading.ziwei, sc = reading.shichu, sm = reading.sanmei, v = reading.vedic, m = reading.mikkyo, k = reading.kabbalah, my = reading.maya, tg = reading.tengen;
 const summaryByIntent = {
 timing: `${name}様の${ty}年運は、紫微斗数の流年化禄が「${z.liuNianSihua?.[0]?.palaceName || "—"}」・流年化忌が「${z.liuNianSihua?.[3]?.palaceName || "—"}」、四柱推命は「${sc.annualGZ.label}（${sc.annualTenGod}）」、カバラはパーソナルイヤー「${k.personalYear}（${k.pyInfo.name}）」が巡ります。${sm.isTenchusatsuYear ? "※算命学で天中殺年に該当するため守りと学び重視が吉。" : ""}${v.sadeSati?.active ? `※インド占星術でサデサティ（${v.sadeSati.phase}）期間中です。` : ""}${(m.ryohanPeriods || []).length ? `宿曜の凌犯期間は${m.ryohanPeriods.slice(0, 2).map(p => `${p.startStr}〜${p.endStr}`).join("・")}が警戒区間です。` : ""}`,
@@ -14714,136 +14726,212 @@ citations.map(c => `・[${c.tabLabel}] ${c.title}\n${c.excerpt}`).join("\n\n") +
 `\n\n■ おすすめの具体アクション\n` + actionTips.map((a, i) => `${i + 1}. ${a}`).join("\n");
 
 return {
-id: "qa_" + Date.now(),
+id: "qa_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
 time: new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }),
 question: q,
 scopeLabel: scopeMeta.label,
 targetName: name,
 targetYear: ty,
+saved: false,
+followUps,
 summary,
 citations,
 actionTips,
 plainText
 };
 }
+function saveQaEntriesToProfile(entries) {
+if (!Array.isArray(entries) || entries.length === 0) return null;
+const inp = state.input;
+let prof = state.profiles.find(p =>
+p.name === inp.name && p.year === inp.year && p.month === inp.month && p.day === inp.day
+);
+if (!prof) {
+prof = {
+id: "cl_" + Date.now(),
+...inp,
+note: "",
+history: []
+};
+state.profiles.unshift(prof);
+}
+if (!Array.isArray(prof.history)) prof.history = [];
+const todayStr = new Date().toISOString().slice(0, 10);
+const theme = entries.length === 1
+? `【質問】${entries[0].question.slice(0, 32)}${entries[0].question.length > 32 ? "…" : ""}`
+: `【質問チャット全${entries.length}件】${entries[0].question.slice(0, 22)}${entries[0].question.length > 22 ? "…" : ""} 他`;
+const note = entries.map((e, i) =>
+`Q${i + 1}: ${e.question}\nA${i + 1}: ${e.summary.replace(/\n+/g, " ").slice(0, 180)}${e.summary.length > 180 ? "…" : ""}`
+).join("\n---\n");
+prof.history.unshift({
+id: "h_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+date: todayStr,
+theme,
+note
+});
+entries.forEach(e => { e.saved = true; });
+saveProfiles();
+return prof;
+}
 function renderQaTab() {
 const r = state.reading;
 const scopes = [
-{ id: "all", label: "✨ 全10大占術（横断）" },
-...(state.compatibility ? [{ id: "compat", label: "💕 相性鑑定" }] : []),
-...QA_TRADITION_META.map(m => ({ id: m.id, label: `${m.icon} ${m.label}` }))
+{ id: "all", label: "✨ 全10占術" },
+...(state.compatibility ? [{ id: "compat", label: "💕 相性" }] : []),
+...QA_TRADITION_META.map(m => ({ id: m.id, label: `${m.icon} ${m.label.replace(/占星術|占術|数秘術/, "")}` }))
 ];
+const msgCount = state.qaHistory.length;
 return `
-    <div class="space-y-4">
-      <div class="app-card p-4 rounded-2xl space-y-3">
+    <div class="app-card rounded-2xl overflow-hidden flex flex-col" style="border-color:color-mix(in srgb, var(--chart-1) 40%, var(--card-border));">
+      <!-- チャット上部ヘッダー -->
+      <div class="px-3.5 py-3 border-b border-[var(--card-border)] space-y-2"
+        style="background:color-mix(in srgb, var(--chart-1) 9%, var(--card));">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
+          <div class="min-w-0">
             <h3 class="text-sm font-bold text-[var(--foreground)] flex items-center gap-1.5">
               <span style="color:var(--chart-1);">❓</span>
-              <span>鑑定結果に質問する（${esc(r.input.name)} 様・${r.targetYear}年運）</span>
+              <span>鑑定Q&amp;Aチャット（${esc(r.input.name)} 様・${r.targetYear}年）</span>
             </h3>
-            <p class="text-[11.5px] text-[var(--muted-foreground)] mt-0.5">
-              算出済みの10大占術（全210項目${state.compatibility ? "＋相性鑑定" : ""}）から根拠を抽出して即座に回答します。
+            <p class="text-[11px] text-[var(--muted-foreground)] mt-0.5">
+              何度でも続けて質問・深掘りでき、やり取りをそのまま個人データ（鑑定履歴）へ記録保存できます。
             </p>
           </div>
-          ${state.qaHistory.length > 0 ? `<button type="button" id="btn-qa-clear" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">🗑 履歴クリア</button>` : ""}
-        </div>
-
-        <div class="space-y-1">
-          <div class="text-[11px] font-bold text-[var(--muted-foreground)]">対象占術（絞り込み可）</div>
-          <div class="flex flex-wrap gap-1.5">
-            ${scopes.map(sc => {
-              const on = state.qaScope === sc.id;
-              return `<button type="button" data-qa-scope="${esc(sc.id)}" class="qa-scope-btn px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer transition ${on ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]" : "bg-[var(--content)] text-[var(--foreground)] border-[var(--border)]"}">${esc(sc.label)}</button>`;
-            }).join("")}
-          </div>
-        </div>
-
-        <div class="space-y-1.5">
-          <div class="text-[11px] font-bold text-[var(--muted-foreground)]">よくある質問（タップで即質問）</div>
-          <div class="flex flex-wrap gap-1.5">
-            ${QA_SUGGESTIONS.map(sq => `<button type="button" data-qa-suggest="${esc(sq)}" class="qa-suggest-btn px-2.5 py-1 rounded-xl border border-[var(--border)] bg-[var(--content)] text-[11px] text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer transition text-left">💬 ${esc(sq)}</button>`).join("")}
-            ${state.compatibility ? `<button type="button" data-qa-suggest="二人の相性の強みと、すれ違いを防ぐコツは？" class="qa-suggest-btn px-2.5 py-1 rounded-xl border text-[11px] font-semibold text-[var(--foreground)] cursor-pointer transition text-left" style="border-color:color-mix(in srgb, var(--chart-4) 50%, var(--border)); background:color-mix(in srgb, var(--chart-4) 10%, var(--content));">💕 二人の相性の強みと、すれ違いを防ぐコツは？</button>` : ""}
-          </div>
-        </div>
-
-        <div class="space-y-2">
-          <textarea id="qa-input" rows="2" placeholder="例：2027年に転職するなら何月頃がいい？／紫微斗数の化忌はどう活かせばいい？／金運を上げるコツは？"
-            class="app-input w-full p-2.5 rounded-xl text-xs sm:text-sm">${esc(state.qaDraft)}</textarea>
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-[11px] text-[var(--muted-foreground)]">Ctrl+Enter（Macは⌘+Enter）でも送信できます</span>
-            <button type="button" id="btn-qa-send" class="app-btn-primary px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">
-              ❓ 鑑定結果から回答する
-            </button>
-          </div>
-        </div>
-      </div>
-
-      ${state.qaHistory.length > 0 ? `
-      <div class="space-y-3">
-        ${state.qaHistory.map((item, idx) => `
-          <div class="app-card p-4 rounded-2xl space-y-3" style="border-left:4px solid var(--chart-1);">
-            <div class="flex flex-wrap items-start justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
-              <div class="space-y-0.5 min-w-0">
-                <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--muted-foreground)]">
-                  <span class="font-bold text-[var(--chart-1)]">Q${state.qaHistory.length - idx}</span>
-                  <span>${esc(item.time)}</span>
-                  <span class="px-2 py-0.5 rounded-full bg-[var(--content)] border border-[var(--border)] font-semibold">${esc(item.scopeLabel)}</span>
-                </div>
-                <div class="text-sm font-bold text-[var(--foreground)] leading-snug">${esc(item.question)}</div>
-              </div>
-              <button type="button" data-qa-copy="${idx}" class="qa-copy-btn shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer">
-                📋 回答コピー
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            ${msgCount > 0 ? `
+              <button type="button" id="btn-qa-save-all" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer transition"
+                style="background:var(--primary); color:var(--primary-foreground);">
+                💾 会話全体を記録保存（${msgCount}件）
               </button>
-            </div>
-
-            <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-1">
-              <div class="text-xs font-bold text-[var(--primary)]">✦ 結論・要点まとめ</div>
-              <p class="text-xs sm:text-sm text-[var(--foreground)] leading-[1.82] whitespace-pre-line">${formatPlainRichHtml(item.summary)}</p>
-            </div>
-
-            ${item.citations && item.citations.length > 0 ? `
-            <div class="space-y-2">
-              <div class="text-xs font-bold text-[var(--muted-foreground)]">🔎 該当する鑑定結果からの根拠（タップで元項目へ移動）</div>
-              <div class="space-y-2">
-                ${item.citations.map(c => `
-                  <div class="p-3 rounded-xl border border-[var(--card-border)] bg-[var(--card)] space-y-1.5" style="border-left:3px solid ${c.accent};">
-                    <div class="flex flex-wrap items-center justify-between gap-1.5">
-                      <div class="text-xs font-bold text-[var(--foreground)] flex items-center gap-1">
-                        <span style="color:${c.accent};">${c.icon}</span>
-                        <span>${esc(c.tabLabel)}：${esc(c.title)}</span>
-                      </div>
-                      <button type="button" data-qa-jump-tab="${esc(c.tabId)}" data-qa-jump-target="${esc(c.jumpTarget || "")}"
-                        class="qa-jump-btn px-2 py-0.5 rounded-lg text-[10.5px] font-bold border border-[var(--border)] bg-[var(--content)] text-[var(--primary)] cursor-pointer">
-                        該当項目へ移動 →
-                      </button>
-                    </div>
-                    <p class="text-xs text-[var(--foreground)] leading-relaxed whitespace-pre-line">${formatPlainRichHtml(c.excerpt)}</p>
-                    ${state.showMemo && c.memo ? `<div class="text-[11px] font-mono text-[var(--muted-foreground)] pt-1 border-t border-dashed border-[var(--border)]">🔎 ${esc(c.memo)}</div>` : ""}
-                  </div>
-                `).join("")}
-              </div>
-            </div>
-            ` : ""}
-
-            ${item.actionTips && item.actionTips.length > 0 ? `
-            <div class="p-3 rounded-xl border space-y-1 text-xs leading-relaxed"
-              style="background:color-mix(in srgb, var(--success) 7%, var(--card)); border-color:color-mix(in srgb, var(--success) 28%, var(--border));">
-              <div class="font-bold" style="color:var(--success);">💡 おすすめの具体アクション</div>
-              <ul class="space-y-1 text-[var(--foreground)]">
-                ${item.actionTips.map(a => `<li>・${formatPlainRichHtml(a)}</li>`).join("")}
-              </ul>
-            </div>
+              <button type="button" id="btn-qa-clear" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+                🗑 クリア
+              </button>
             ` : ""}
           </div>
-        `).join("")}
+        </div>
+        <div class="flex flex-wrap gap-1">
+          ${scopes.map(sc => {
+            const on = state.qaScope === sc.id;
+            return `<button type="button" data-qa-scope="${esc(sc.id)}" class="qa-scope-btn px-2 py-0.5 rounded-full text-[10.5px] font-semibold border cursor-pointer transition ${on ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]" : "bg-[var(--card)] text-[var(--foreground)] border-[var(--border)]"}">${esc(sc.label)}</button>`;
+          }).join("")}
+        </div>
       </div>
-      ` : `
-      <div class="p-5 rounded-2xl border border-dashed border-[var(--border)] text-center text-xs text-[var(--muted-foreground)] space-y-1">
-        <div class="font-bold text-[var(--foreground)]">気になることを何でも質問してみてください</div>
-        <div>上の「よくある質問」をタップするか、自由入力欄に質問を書いて送信すると、現在の鑑定結果から根拠となる占術項目を横断抽出してお答えします。</div>
+
+      <!-- チャットタイムライン -->
+      <div id="qa-chat-feed" class="p-3 sm:p-4 space-y-4 bg-[var(--content)] max-h-[58vh] min-h-[260px] overflow-y-auto">
+        <!-- 初期ウェルカムメッセージ -->
+        <div class="flex items-start gap-2 max-w-[92%] sm:max-w-[85%]">
+          <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 mt-0.5"
+            style="background:color-mix(in srgb, var(--chart-1) 18%, var(--card)); border:1px solid color-mix(in srgb, var(--chart-1) 40%, var(--border));">🔮</div>
+          <div class="p-3 rounded-2xl rounded-tl-sm border border-[var(--card-border)] bg-[var(--card)] text-xs text-[var(--foreground)] leading-relaxed space-y-1.5">
+            <div><strong>${esc(r.input.name)} 様</strong>の${r.targetYear}年鑑定（全10大占術・210項目${state.compatibility ? `＋${esc(state.partnerInput.name)}様との相性鑑定` : ""}）を読み込んでいます。</div>
+            <div class="text-[11.5px] text-[var(--muted-foreground)]">下の入力欄から気になることを自由に質問してください。「もっと詳しく」「仕事面は？」のように続けて深掘りもできます。</div>
+          </div>
+        </div>
+
+        ${state.qaHistory.map((item, idx) => {
+          const isLast = idx === state.qaHistory.length - 1;
+          return `
+            <!-- ユーザー発言バブル（右寄せ） -->
+            <div class="flex justify-end">
+              <div class="max-w-[86%] sm:max-w-[75%] space-y-1">
+                <div class="flex items-center justify-end gap-1.5 text-[10px] text-[var(--muted-foreground)]">
+                  <span class="px-1.5 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)]">${esc(item.scopeLabel)}</span>
+                  <span>${esc(item.time)}</span>
+                </div>
+                <div class="px-3.5 py-2.5 rounded-2xl rounded-tr-sm text-xs sm:text-sm font-semibold leading-relaxed whitespace-pre-line"
+                  style="background:var(--primary); color:var(--primary-foreground);">
+                  ${esc(item.question)}
+                </div>
+              </div>
+            </div>
+
+            <!-- 鑑定回答バブル（左寄せ） -->
+            <div class="flex items-start gap-2 max-w-[96%] sm:max-w-[90%]">
+              <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 mt-0.5"
+                style="background:color-mix(in srgb, var(--chart-1) 18%, var(--card)); border:1px solid color-mix(in srgb, var(--chart-1) 40%, var(--border));">🔮</div>
+              <div class="flex-1 min-w-0 p-3 sm:p-3.5 rounded-2xl rounded-tl-sm border border-[var(--card-border)] bg-[var(--card)] space-y-2.5 shadow-sm">
+                <div class="text-xs sm:text-sm text-[var(--foreground)] leading-[1.82] whitespace-pre-line">${formatPlainRichHtml(item.summary)}</div>
+
+                ${item.citations && item.citations.length > 0 ? `
+                <details ${isLast ? "open" : ""} class="rounded-xl border border-[var(--border)] bg-[var(--content)] overflow-hidden">
+                  <summary class="px-3 py-2 text-[11px] font-bold text-[var(--muted-foreground)] cursor-pointer select-none flex items-center justify-between">
+                    <span>🔎 該当する鑑定根拠（${item.citations.length}件・タップで開閉）</span>
+                    <span class="text-[10px]">元項目へ移動可</span>
+                  </summary>
+                  <div class="p-2.5 pt-1.5 border-t border-[var(--card-border)] space-y-2">
+                    ${item.citations.map(c => `
+                      <div class="p-2.5 rounded-xl border border-[var(--card-border)] bg-[var(--card)] space-y-1" style="border-left:3px solid ${c.accent};">
+                        <div class="flex flex-wrap items-center justify-between gap-1">
+                          <div class="text-[11.5px] font-bold text-[var(--foreground)] flex items-center gap-1">
+                            <span style="color:${c.accent};">${c.icon}</span>
+                            <span>${esc(c.tabLabel)}：${esc(c.title)}</span>
+                          </div>
+                          <button type="button" data-qa-jump-tab="${esc(c.tabId)}" data-qa-jump-target="${esc(c.jumpTarget || "")}"
+                            class="qa-jump-btn px-2 py-0.5 rounded-lg text-[10px] font-bold border border-[var(--border)] bg-[var(--content)] text-[var(--primary)] cursor-pointer">
+                            項目へ →
+                          </button>
+                        </div>
+                        <p class="text-[11.5px] text-[var(--foreground)] leading-relaxed whitespace-pre-line">${formatPlainRichHtml(c.excerpt)}</p>
+                      </div>
+                    `).join("")}
+                  </div>
+                </details>
+                ` : ""}
+
+                ${item.actionTips && item.actionTips.length > 0 ? `
+                <div class="p-2.5 rounded-xl border text-[11.5px] leading-relaxed space-y-0.5"
+                  style="background:color-mix(in srgb, var(--success) 7%, var(--card)); border-color:color-mix(in srgb, var(--success) 26%, var(--border));">
+                  <div class="font-bold" style="color:var(--success);">💡 具体アクション</div>
+                  ${item.actionTips.map(a => `<div class="text-[var(--foreground)]">・${formatPlainRichHtml(a)}</div>`).join("")}
+                </div>
+                ` : ""}
+
+                <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-[var(--card-border)]">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" data-qa-save-one="${idx}" class="qa-save-one-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition"
+                      style="${item.saved ? "background:color-mix(in srgb, var(--success) 15%, var(--card)); border-color:var(--success); color:var(--success);" : "background:var(--content); border-color:var(--border); color:var(--foreground);"}">
+                      ${item.saved ? "✓ 記録保存済み" : "💾 このやり取りを記録保存"}
+                    </button>
+                    <button type="button" data-qa-copy="${idx}" class="qa-copy-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer">
+                      📋 コピー
+                    </button>
+                  </div>
+                  <button type="button" data-qa-goto-profiles="1" class="qa-goto-profiles-btn text-[10.5px] text-[var(--primary)] hover:underline cursor-pointer">
+                    👤 カルテ履歴を見る
+                  </button>
+                </div>
+
+                ${isLast && item.followUps && item.followUps.length > 0 ? `
+                <div class="pt-1.5 space-y-1">
+                  <div class="text-[10.5px] font-bold text-[var(--muted-foreground)]">続けて質問する（ワンタップ）</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${item.followUps.map(fu => `<button type="button" data-qa-suggest="${esc(fu)}" class="qa-suggest-btn px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--content)] text-[11px] text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer transition">💬 ${esc(fu)}</button>`).join("")}
+                  </div>
+                </div>
+                ` : ""}
+              </div>
+            </div>
+          `;
+        }).join("")}
       </div>
-      `}
+
+      <!-- チャット下部入力エリア -->
+      <div class="p-3 border-t border-[var(--card-border)] bg-[var(--card)] space-y-2">
+        <details ${msgCount === 0 ? "open" : ""} class="text-[11px]">
+          <summary class="font-bold text-[var(--muted-foreground)] cursor-pointer select-none">💡 よくある質問候補（タップで送信）</summary>
+          <div class="flex flex-wrap gap-1.5 pt-2">
+            ${QA_SUGGESTIONS.map(sq => `<button type="button" data-qa-suggest="${esc(sq)}" class="qa-suggest-btn px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--content)] text-[11px] text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer transition text-left">${esc(sq)}</button>`).join("")}
+            ${state.compatibility ? `<button type="button" data-qa-suggest="二人の相性の強みと、すれ違いを防ぐコツは？" class="qa-suggest-btn px-2.5 py-1 rounded-full border text-[11px] font-semibold text-[var(--foreground)] cursor-pointer transition text-left" style="border-color:color-mix(in srgb, var(--chart-4) 50%, var(--border)); background:color-mix(in srgb, var(--chart-4) 10%, var(--content));">💕 二人の相性の強みとコツは？</button>` : ""}
+          </div>
+        </details>
+        <div class="flex items-end gap-2">
+          <textarea id="qa-input" rows="2" placeholder="鑑定結果について質問を入力…（続けて何度でも質問できます）"
+            class="app-input flex-1 p-2.5 rounded-xl text-xs sm:text-sm resize-none">${esc(state.qaDraft)}</textarea>
+          <button type="button" id="btn-qa-send" class="app-btn-primary px-4 py-2.5 rounded-xl text-xs font-bold shrink-0 cursor-pointer">
+            送信 ➤
+          </button>
+        </div>
+      </div>
     </div>
   `;
 }
@@ -15227,6 +15315,12 @@ state.qaScope = btn.dataset.qaScope || "all";
 renderMainPanel();
 });
 });
+const qaFeed = panel.querySelector("#qa-chat-feed");
+if (qaFeed && state.qaHistory.length > 0) {
+requestAnimationFrame(() => {
+qaFeed.scrollTop = qaFeed.scrollHeight;
+});
+}
 const submitQa = (questionOverride = null) => {
 const qInput = panel.querySelector("#qa-input");
 const text = (questionOverride !== null ? questionOverride : (qInput ? qInput.value : state.qaDraft)).trim();
@@ -15234,10 +15328,17 @@ if (!text) {
 showToast("質問を入力してください");
 return;
 }
-const ans = answerReadingQuestion(state.reading, state.compatibility, text, state.qaScope);
-state.qaHistory = [ans, ...state.qaHistory].slice(0, 30);
+const prevEntry = state.qaHistory.length > 0 ? state.qaHistory[state.qaHistory.length - 1] : null;
+const ans = answerReadingQuestion(state.reading, state.compatibility, text, state.qaScope, prevEntry);
+state.qaHistory = [...state.qaHistory, ans].slice(-40);
 state.qaDraft = "";
 renderMainPanel();
+requestAnimationFrame(() => {
+const feed = document.getElementById("qa-chat-feed");
+if (feed) feed.scrollTop = feed.scrollHeight;
+const inp = document.getElementById("qa-input");
+if (inp && questionOverride === null) inp.focus();
+});
 };
 const qaInputEl = panel.querySelector("#qa-input");
 if (qaInputEl) {
@@ -15260,12 +15361,42 @@ btn.addEventListener("click", () => {
 submitQa(btn.dataset.qaSuggest || "");
 });
 });
+const qaSaveAllBtn = panel.querySelector("#btn-qa-save-all");
+if (qaSaveAllBtn) {
+qaSaveAllBtn.addEventListener("click", () => {
+const prof = saveQaEntriesToProfile(state.qaHistory);
+if (prof) {
+renderMainPanel();
+showToast(`${prof.name} 様の個人データ（鑑定履歴）に会話全体（${state.qaHistory.length}件）を保存しました`);
+}
+});
+}
+panel.querySelectorAll(".qa-save-one-btn").forEach(btn => {
+btn.addEventListener("click", () => {
+const idx = Number(btn.dataset.qaSaveOne);
+const item = state.qaHistory[idx];
+if (!item) return;
+const prof = saveQaEntriesToProfile([item]);
+if (prof) {
+renderMainPanel();
+showToast(`${prof.name} 様の個人データ（鑑定履歴）に質問記録を保存しました`);
+}
+});
+});
+panel.querySelectorAll(".qa-goto-profiles-btn").forEach(btn => {
+btn.addEventListener("click", () => {
+const inp = state.input;
+const prof = state.profiles.find(p => p.name === inp.name && p.year === inp.year && p.month === inp.month && p.day === inp.day);
+if (prof) state.editingHistoryId = prof.id;
+selectTab("profiles", true);
+});
+});
 const qaClearBtn = panel.querySelector("#btn-qa-clear");
 if (qaClearBtn) {
 qaClearBtn.addEventListener("click", () => {
 state.qaHistory = [];
 renderMainPanel();
-showToast("質問履歴をクリアしました");
+showToast("チャット履歴をクリアしました");
 });
 }
 panel.querySelectorAll(".qa-copy-btn").forEach(btn => {
