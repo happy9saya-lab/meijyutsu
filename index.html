@@ -12600,7 +12600,8 @@ const TABS = [
 { id: "maya",         label: "☀ マヤ暦",     accent: "var(--chart-4)",   subtitle: "ツォルキンKIN・太陽の紋章・銀河の音・52年周期" },
 { id: "tengen",       label: "⛩ 天源術",     accent: "var(--chart-3)",   subtitle: "天源十二宮・淘宮術｜懐胎/出生切替・三輪・七変化・月運" },
 { id: "synthesis",    label: "✨ 総合",       accent: "var(--success)",   subtitle: "10大占術クロス総合鑑定＆10占術相性診断" },
-{ id: "consult",      label: "💬 相談",       accent: "var(--primary)",   subtitle: "お悩みテーマ別・10大占術横断アドバイス作成" }
+{ id: "consult",      label: "💬 相談",       accent: "var(--primary)",   subtitle: "お悩みテーマ別・10大占術横断アドバイス作成" },
+{ id: "qa",           label: "❓ 質問",       accent: "var(--chart-1)",   subtitle: "鑑定結果に対する自由質問・占術別Q&Aチャット" }
 ];
 const DEFAULT_INPUT = {
 name: "阿部 さやか",
@@ -12670,6 +12671,9 @@ lat: 35.6938, lon: 139.7034, tzOffset: 9, timeUnknown: false
 consultThemes: new Set(["work", "love"]),
 consultQuestion: "",
 consultResult: null,
+qaScope: "all",
+qaDraft: "",
+qaHistory: [],
 profiles: [],
 profileSearch: "",
 deleteConfirmId: null,
@@ -14498,6 +14502,351 @@ ${s.actionPlan.map(act => `<li>${formatPlainRichHtml(act)}</li>`).join("")}
     </div>
   `;
 }
+const QA_TRADITION_META = [
+{ id: "ziwei",    label: "紫微斗数",   icon: "✦",  accent: "var(--primary)", keys: ["紫微", "四化", "化禄", "化権", "化科", "化忌", "来因", "命宮", "夫妻宮", "自化", "串聯", "飛星", "大限", "小限", "文昌", "文曲"] },
+{ id: "shichu",   label: "四柱推命",   icon: "☯",  accent: "var(--chart-4)", keys: ["四柱", "日主", "日干", "通変星", "喜神", "用神", "忌神", "空亡", "大運", "納音", "神殺", "干合", "支合", "伏吟", "身強", "身弱"] },
+{ id: "sanmei",   label: "算命学",     icon: "🧭", accent: "var(--chart-2)", keys: ["算命", "陽占", "陰占", "宇宙盤", "天中殺", "従星", "主星", "位相法", "三業", "異常干支", "調候", "四季運"] },
+{ id: "vedic",    label: "インド占星術", icon: "🕉", accent: "var(--warning)", keys: ["インド", "ダシャー", "ナクシャトラ", "ラグナ", "サデサティ", "D9", "D10", "ナヴァムシャ", "ヨーガ", "ラーフ", "ケートゥ", "ドーシャ", "アーユルヴェーダ"] },
+{ id: "suri",     label: "数理占術",   icon: "🔢", accent: "var(--chart-3)", keys: ["数理", "九星", "本命星", "月命星", "姓名", "五格", "総格", "三才", "洛書", "合局", "八方塞がり", "吉方位"] },
+{ id: "mikkyo",   label: "密教占星術", icon: "🌙", accent: "var(--chart-5)", keys: ["密教", "宿曜", "本命宿", "三九", "凌犯", "七政", "四余", "栄親", "安壊", "危成", "友衰", "業胎", "二十八宿"] },
+{ id: "western",  label: "西洋占星術", icon: "♈", accent: "var(--chart-1)", keys: ["西洋", "ホロスコープ", "星座", "ハウス", "アスペクト", "シナストリー", "トランジット", "プログレス", "サターンリターン", "キロン", "リリス", "MC", "ASC", "ドラゴンヘッド"] },
+{ id: "kabbalah", label: "カバラ数秘術", icon: "🌳", accent: "var(--chart-6)", keys: ["カバラ", "数秘", "誕生数", "ライフパス", "パーソナルイヤー", "生命の樹", "セフィラ", "三本の柱", "ディスティニー", "ソウル数", "マスターナンバー"] },
+{ id: "maya",     label: "マヤ暦",     icon: "☀",  accent: "var(--chart-4)", keys: ["マヤ", "KIN", "キン", "紋章", "ウェイブスペル", "銀河の音", "黒KIN", "類似", "神秘", "反対", "ガイド", "鏡の向こう", "52年", "出生城"] },
+{ id: "tengen",   label: "天源術",     icon: "⛩", accent: "var(--chart-3)", keys: ["天源", "淘宮", "大輪", "中輪", "小輪", "三界", "四相", "八品", "七変化", "懐胎", "近隣星", "重宮"] }
+];
+const QA_SUGGESTIONS = [
+"今年の最大のチャンスと注意点は？",
+"転職・独立に向いている時期と適職は？",
+"恋愛・結婚のタイミングと良いご縁の鍵は？",
+"金運を伸ばす具体的な行動と気をつける点は？",
+"健康面で気をつけるべき体質・養生法は？",
+"紫微斗数の生年四化・化忌の活かし方は？",
+"天中殺・空亡・凌犯期間など注意時期はいつ？",
+"この人の最大の強みと開運ポイントを要約して"
+];
+function answerReadingQuestion(reading, compat, rawQuestion, scopeId = "all") {
+const q = (rawQuestion || "").trim();
+const ty = reading.targetYear;
+const name = reading.input.name;
+const qLower = q.toLowerCase();
+const INTENT_RULES = [
+{ id: "compat",  label: "相性・パートナー関係", keys: ["相性", "相手", "二人", "2人", "彼", "彼女", "夫", "妻", "距離感", "シナストリー", "重なり", "宇宙盤相性"] },
+{ id: "love",    label: "恋愛・結婚・婚期",     keys: ["恋愛", "結婚", "婚期", "出会い", "配偶者", "夫妻", "プロポーズ", "入籍", "復縁", "パートナー", "愛"] },
+{ id: "work",    label: "仕事・適職・転職",     keys: ["仕事", "適職", "転職", "独立", "起業", "キャリア", "天職", "副業", "昇進", "職場", "ビジネス", "働き方", "官禄"] },
+{ id: "money",   label: "金運・財運・資産",     keys: ["金運", "お金", "財運", "収入", "稼", "投資", "貯蓄", "資産", "出費", "財帛", "不動産"] },
+{ id: "health",  label: "健康・体質・養生",     keys: ["健康", "体調", "病気", "体質", "養生", "睡眠", "疲れ", "ストレス", "ドーシャ", "ボディ", "疾厄"] },
+{ id: "timing",  label: "時期・年運・注意期",   keys: ["いつ", "時期", "今年", "来年", "5年", "年運", "月運", "大運", "大限", "流年", "ダシャー", "サデサティ", "天中殺", "空亡", "凌犯", "注意", "チャンス", "転機", "タイミング", String(ty), String(ty + 1)] },
+{ id: "karma",   label: "課題・カルマ・化忌",   keys: ["カルマ", "因縁", "課題", "化忌", "自化", "串聯", "忌神", "宿業", "悩み", "癖", "解消", "対策", "弱点", "気をつけ"] },
+{ id: "family",  label: "家族・親・先祖",       keys: ["家族", "親", "父", "母", "先祖", "家系", "子ども", "子供", "実家", "ルーツ", "父母"] },
+{ id: "moving",  label: "引越し・方位・住まい", keys: ["引越", "引っ越", "方位", "移転", "住まい", "旅行", "吉方位", "八方塞がり", "田宅"] },
+{ id: "mission", label: "強み・使命・開運要約", keys: ["使命", "強み", "資質", "性格", "才能", "長所", "開運", "幸福", "特徴", "要約", "まとめ", "全体", "向いて", "活か"] }
+];
+const detectedIntents = INTENT_RULES.filter(r => r.keys.some(k => qLower.includes(k.toLowerCase())));
+const primaryIntent = detectedIntents[0]?.id || "mission";
+
+// Detect explicit divination mentions
+const mentionedTradIds = QA_TRADITION_META.filter(m => m.keys.some(k => qLower.includes(k.toLowerCase()))).map(m => m.id);
+const activeScope = scopeId || "all";
+const scopeMeta = activeScope === "all"
+? { label: "全10大占術（横断）" }
+: activeScope === "compat"
+? { label: "相性鑑定（全10占術）" }
+: (QA_TRADITION_META.find(m => m.id === activeScope) || { label: "全10大占術（横断）" });
+
+// Build search tokens from question
+const rawTokens = q
+.replace(/[？?！!。、,.\s　「」『』（）()・／/：:]/g, " ")
+.split(/\s+/)
+.filter(t => t.length >= 2);
+const intentBonusKeys = detectedIntents.flatMap(r => r.keys);
+
+const citations = [];
+const isCompatQuery = activeScope === "compat" || (activeScope === "all" && primaryIntent === "compat");
+
+if (isCompatQuery) {
+if (!compat) {
+return {
+id: "qa_" + Date.now(),
+time: new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }),
+question: q,
+scopeLabel: scopeMeta.label,
+targetName: name,
+targetYear: ty,
+summary: `現在「相性鑑定のお相手」が有効になっていません。左側の入力フォーム（または上部の入力欄）で「💕 相性鑑定のお相手を追加する」にチェックを入れてお相手の生年月日を入力すると、全10大占術＋宇宙盤重ね図で相性への質問に詳しくお答えできます。`,
+citations: [],
+actionTips: ["入力欄の「💕 相性鑑定のお相手を追加する」をONにして「鑑定を実行」を押してから、再度ご質問ください。"],
+plainText: `【質問】${q}\n【回答】お相手情報が未設定です。「相性鑑定のお相手を追加する」を有効にしてからご質問ください。`
+};
+}
+const targetCompatItems = mentionedTradIds.length > 0
+? compat.items.filter(it => mentionedTradIds.includes(it.id))
+: [...compat.items].sort((a, b) => b.score - a.score).slice(0, 5);
+for (const it of targetCompatItems) {
+const meta = QA_TRADITION_META.find(m => m.id === it.id) || { icon: "💕", accent: "var(--chart-4)", label: it.tradition };
+citations.push({
+tabId: it.id,
+tabLabel: meta.label,
+icon: meta.icon,
+accent: meta.accent,
+secNum: null,
+jumpTarget: "tab-compat-card",
+title: `${it.tradition} 相性鑑定（${it.score}点・${it.badge}）`,
+excerpt: [
+it.detail,
+it.strength ? `【強み】${it.strength}` : "",
+it.caution ? `【注意点】${it.caution}` : "",
+it.advice ? `【アドバイス】${it.advice}` : ""
+].filter(Boolean).join("\n"),
+memo: it.subScores ? `恋${it.subScores.love} / 仕事${it.subScores.work} / 対話${it.subScores.talk} / 長期${it.subScores.long}` : ""
+});
+}
+const topItem = [...compat.items].sort((a, b) => b.score - a.score)[0];
+const summary = `${compat.selfName}様 × ${compat.partnerName}様の10大占術総合相性は【${compat.totalScore}点】です。特に調和が際立つのは「${topItem.tradition}（${topItem.score}点：${topItem.badge}）」です。\n${compat.advice}`;
+const actionTips = [
+targetCompatItems[0]?.strength || "互いの強みと安心感のポイントを言葉で共有しましょう。",
+targetCompatItems[0]?.caution || "意見が異なる場面では結論を急がず一拍おいて話し合うと調和が保てます。"
+];
+const plainText = `【質問】${q}\n【対象】${compat.selfName}様 × ${compat.partnerName}様（${scopeMeta.label}）\n\n■ 結論\n${summary}\n\n■ 該当する相性鑑定\n` +
+citations.map(c => `・${c.title}\n${c.excerpt}`).join("\n\n") +
+`\n\n■ 具体アクション\n` + actionTips.map((a, i) => `${i + 1}. ${a}`).join("\n");
+return { id: "qa_" + Date.now(), time: new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }), question: q, scopeLabel: scopeMeta.label, targetName: `${compat.selfName} × ${compat.partnerName}`, targetYear: ty, summary, citations, actionTips, plainText };
+}
+
+// Search across selected divinations' 21 sections
+const searchTrads = activeScope !== "all"
+? QA_TRADITION_META.filter(m => m.id === activeScope)
+: QA_TRADITION_META;
+
+const scored = [];
+for (const meta of searchTrads) {
+const secs = reading[meta.id]?.reportSections || [];
+const isMentioned = mentionedTradIds.includes(meta.id);
+for (const sec of secs) {
+let score = 0;
+const titleL = (sec.title || "").toLowerCase();
+const plainL = (sec.plain || "").toLowerCase();
+const memoL = (sec.memo || "").toLowerCase();
+if (isMentioned) score += 25;
+for (const tok of rawTokens) {
+const tl = tok.toLowerCase();
+if (titleL.includes(tl)) score += 14;
+if (plainL.includes(tl)) score += 6;
+if (memoL.includes(tl)) score += 4;
+}
+for (const ik of intentBonusKeys) {
+const il = ik.toLowerCase();
+if (titleL.includes(il)) score += 10;
+if (plainL.includes(il)) score += 2;
+}
+if (sec.specialty && (isMentioned || primaryIntent === "mission" || primaryIntent === "karma" || primaryIntent === "timing")) {
+score += 4;
+}
+// Boost "今年の..." sections when asking about this year/timing
+if ((qLower.includes("今年") || qLower.includes(String(ty))) && titleL.includes("今年")) score += 12;
+if (qLower.includes("5年") && titleL.includes("5年")) score += 18;
+if (score > 0) {
+scored.push({ meta, sec, score });
+}
+}
+}
+scored.sort((a, b) => b.score - a.score);
+
+// Pick diverse top results (max 1 per tradition when in "all" mode without single mention, else up to 4)
+const picked = [];
+const usedTrads = new Set();
+const maxPick = activeScope === "all" && mentionedTradIds.length === 0 ? 5 : 4;
+for (const item of scored) {
+if (picked.length >= maxPick) break;
+if (activeScope === "all" && mentionedTradIds.length === 0 && usedTrads.has(item.meta.id)) continue;
+usedTrads.add(item.meta.id);
+picked.push(item);
+}
+// Fallback if nothing matched strongly
+if (picked.length === 0) {
+const fallbackTrads = activeScope === "all" ? searchTrads.slice(0, 4) : searchTrads;
+for (const meta of fallbackTrads) {
+const sec = (reading[meta.id]?.reportSections || [])[1] || (reading[meta.id]?.reportSections || [])[0];
+if (sec) picked.push({ meta, sec, score: 1 });
+}
+}
+
+const trimExcerpt = (txt, maxLen = 260) => {
+const clean = String(txt || "").trim();
+if (clean.length <= maxLen) return clean;
+const cut = clean.slice(0, maxLen);
+const lastPeriod = Math.max(cut.lastIndexOf("。"), cut.lastIndexOf("\n"));
+return (lastPeriod > 100 ? cut.slice(0, lastPeriod + 1) : cut) + "…";
+};
+for (const { meta, sec } of picked) {
+citations.push({
+tabId: meta.id,
+tabLabel: meta.label,
+icon: meta.icon,
+accent: meta.accent,
+secNum: sec.num,
+jumpTarget: `sec-item-${sec.num}`,
+title: `${sec.num}. ${sec.title}`,
+excerpt: trimExcerpt(sec.plain, activeScope === "all" ? 240 : 380),
+memo: sec.memo || ""
+});
+}
+
+// Build chart-grounded executive summary tailored to primaryIntent
+const z = reading.ziwei, sc = reading.shichu, sm = reading.sanmei, v = reading.vedic, m = reading.mikkyo, k = reading.kabbalah, my = reading.maya, tg = reading.tengen;
+const summaryByIntent = {
+timing: `${name}様の${ty}年運は、紫微斗数の流年化禄が「${z.liuNianSihua?.[0]?.palaceName || "—"}」・流年化忌が「${z.liuNianSihua?.[3]?.palaceName || "—"}」、四柱推命は「${sc.annualGZ.label}（${sc.annualTenGod}）」、カバラはパーソナルイヤー「${k.personalYear}（${k.pyInfo.name}）」が巡ります。${sm.isTenchusatsuYear ? "※算命学で天中殺年に該当するため守りと学び重視が吉。" : ""}${v.sadeSati?.active ? `※インド占星術でサデサティ（${v.sadeSati.phase}）期間中です。` : ""}${(m.ryohanPeriods || []).length ? `宿曜の凌犯期間は${m.ryohanPeriods.slice(0, 2).map(p => `${p.startStr}〜${p.endStr}`).join("・")}が警戒区間です。` : ""}`,
+work: `${name}様の仕事・適職軸は、四柱推命の中心星「${sc.centerStar}（${sc.strengthLabel}）」・喜神「${sc.yongShen.join("・")}」、算命学の東の星「${sm.yosen.east.name}」×宇宙盤「${sm.areaPct}%（${sm.quadrantCount}象限）」、インド占星術D10上昇宮「${v.lagnaD10Sign?.ja || "—"}」、天源術の大輪「${tg.yearPalace.kanji}」×中輪「${tg.monthPalace.kanji}」が核になります。${ty}年は流年化禄「${z.liuNianSihua?.[0]?.palaceName || "—"}」と年運通変星「${sc.annualTenGod}」を活かす動きが追い風です。`,
+love: `${name}様の恋愛・結婚運は、紫微斗数の夫妻宮「${z.palaces[(z.mingIdx + 10) % 12]?.mainStars?.join("・") || "借星"}」、四柱推命の日支「${sc.pillars[2].gz.branch}（${sc.pillars[2].zokanTenGod}）」、算命学の西の星「${sm.yosen.west.name}」、インド占星術D9上昇宮「${v.lagnaD9Sign?.ja || "—"}」、宿曜の本命宿「${m.mansion.name}」から読み解けます。${ty}年はカバラPY「${k.personalYear}」・宿曜当年関係「${m.annualRel.type}」の波を活かすのがポイントです。`,
+money: `${name}様の金運構造は、紫微斗数の生年化禄「${z.natalSihua?.[0]?.palaceName || "—"}」・${ty}年流年化禄「${z.liuNianSihua?.[0]?.palaceName || "—"}」、四柱推命の喜神「${sc.yongShen.join("・")}」、インド占星術の木星（第${v.grahas.find(g => g.key === "jupiter")?.house || "—"}室）、天源術「${tg.yearPalace.kanji}」が鍵です。収入の入口は「${z.liuNianSihua?.[0]?.palaceName || "—"}」に関わる発信・提案にあり、化忌宮「${z.liuNianSihua?.[3]?.palaceName || "—"}」の衝動出費を防ぐ仕組みづくりが財運を安定させます。`,
+health: `${name}様の健康・養生軸は、インド占星術アーユルヴェーダの優勢ドーシャ「${v.healthSection?.primaryDosha || "—"}」、四柱推命の五行バランス（最多：${Object.entries(sc.elements).sort((a,b)=>b[1]-a[1])[0][0]}／最小：${Object.entries(sc.elements).sort((a,b)=>a[1]-b[1])[0][0]}）、算命学のエネルギー総量「${sm.yosen.totalEnergy}点」、天源術の本宮「${tg.yearPalace.kanji}」の気質養生が指針になります。`,
+karma: `${name}様の課題と昇華の軸は、紫微斗数の来因宮「${z.laiYinIdx >= 0 ? z.palaces[z.laiYinIdx].name : "—"}」・生年化忌「${z.natalSihua?.[3]?.star}@${z.natalSihua?.[3]?.palaceName}」（救済は化科「${z.natalSihua?.[2]?.palaceName}」）、四柱推命の空亡「${sc.kongWang.join("・")}」、算命学「${sm.tenchusatsu.name}」、天源術「${tg.yearPalace.kanji}」の淘宮修養に表れています。弱点を力で抑えるより「境界線を決めて仕組み化する」ことで最大の強みへ反転します。`,
+family: `${name}様の家系・ルーツ軸は、紫微斗数の父母宮「${z.palaces[(z.mingIdx + 1) % 12]?.mainStars?.join("・") || "借星"}」・兄弟宮(母の宮)「${z.palaces[(z.mingIdx + 11) % 12]?.mainStars?.join("・") || "借星"}」、四柱推命の年柱「${sc.pillars[0].gz.label}」、算命学の北の星「${sm.yosen.north.name}」、天源術の懐胎大輪「${tg.yearPalace.kanji}」に色濃く受け継がれています。`,
+moving: `${name}様の引越し・住まい・方位は、九星本命星「${reading.suri.honmei.name}」（${ty}年中宮：${reading.suri.targetYearStar.name}${reading.suri.honmei.num === reading.suri.targetYearStar.num ? "・八方塞がり年のため慎重選定推奨" : ""}）、紫微斗数の田宅宮、宿曜の凌犯期間回避を組み合わせて時期と方位を選ぶのが最善です。`,
+mission: `${name}様の本質と最大の強みは、紫微斗数の命宮「${z.palaces[z.mingIdx].mainStars.join("・") || "借星"}」・来因宮「${z.laiYinIdx >= 0 ? z.palaces[z.laiYinIdx].name : "—"}」、四柱推命の日主「${sc.pillars[2].gz.stem}」・中心星「${sc.centerStar}」、算命学の主星「${sm.yosen.center.name}」、カバラ誕生数「${k.lifePath}」、マヤ暦「KIN ${my.kin}（${my.seal.name}）」、天源術大輪「${tg.yearPalace.kanji}」に一貫して表れています。${ty}年は「${z.liuNianSihua?.[0]?.palaceName || "—"}」と喜神「${sc.yongShen.join("・")}」を意識して動くことで運気が大きく開けます。`
+};
+const summary = summaryByIntent[primaryIntent] || summaryByIntent.mission;
+const actionTips = [
+`【追い風の活かし方】${ty}年の流年化禄「${z.liuNianSihua?.[0]?.palaceName || "—"}」と四柱の喜神「${sc.yongShen.join("・")}」のテーマを日常の選択や発信へ優先的に取り入れましょう。`,
+`【リスク予防】流年化忌「${z.liuNianSihua?.[3]?.palaceName || "—"}」に関わる契約・対人判断は即決を避け、生年化科「${z.natalSihua?.[2]?.palaceName || "—"}」の冷静な確認と記録を習慣にすると安心です。`
+];
+const plainText = `【質問】${q}\n【対象】${name}様（${ty}年運 ／ ${scopeMeta.label}）\n\n■ 結論・要点\n${summary}\n\n■ 該当する鑑定結果からの根拠\n` +
+citations.map(c => `・[${c.tabLabel}] ${c.title}\n${c.excerpt}`).join("\n\n") +
+`\n\n■ おすすめの具体アクション\n` + actionTips.map((a, i) => `${i + 1}. ${a}`).join("\n");
+
+return {
+id: "qa_" + Date.now(),
+time: new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }),
+question: q,
+scopeLabel: scopeMeta.label,
+targetName: name,
+targetYear: ty,
+summary,
+citations,
+actionTips,
+plainText
+};
+}
+function renderQaTab() {
+const r = state.reading;
+const scopes = [
+{ id: "all", label: "✨ 全10大占術（横断）" },
+...(state.compatibility ? [{ id: "compat", label: "💕 相性鑑定" }] : []),
+...QA_TRADITION_META.map(m => ({ id: m.id, label: `${m.icon} ${m.label}` }))
+];
+return `
+    <div class="space-y-4">
+      <div class="app-card p-4 rounded-2xl space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-[var(--foreground)] flex items-center gap-1.5">
+              <span style="color:var(--chart-1);">❓</span>
+              <span>鑑定結果に質問する（${esc(r.input.name)} 様・${r.targetYear}年運）</span>
+            </h3>
+            <p class="text-[11.5px] text-[var(--muted-foreground)] mt-0.5">
+              算出済みの10大占術（全210項目${state.compatibility ? "＋相性鑑定" : ""}）から根拠を抽出して即座に回答します。
+            </p>
+          </div>
+          ${state.qaHistory.length > 0 ? `<button type="button" id="btn-qa-clear" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-[var(--border)] bg-[var(--content)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">🗑 履歴クリア</button>` : ""}
+        </div>
+
+        <div class="space-y-1">
+          <div class="text-[11px] font-bold text-[var(--muted-foreground)]">対象占術（絞り込み可）</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${scopes.map(sc => {
+              const on = state.qaScope === sc.id;
+              return `<button type="button" data-qa-scope="${esc(sc.id)}" class="qa-scope-btn px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer transition ${on ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]" : "bg-[var(--content)] text-[var(--foreground)] border-[var(--border)]"}">${esc(sc.label)}</button>`;
+            }).join("")}
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-bold text-[var(--muted-foreground)]">よくある質問（タップで即質問）</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${QA_SUGGESTIONS.map(sq => `<button type="button" data-qa-suggest="${esc(sq)}" class="qa-suggest-btn px-2.5 py-1 rounded-xl border border-[var(--border)] bg-[var(--content)] text-[11px] text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer transition text-left">💬 ${esc(sq)}</button>`).join("")}
+            ${state.compatibility ? `<button type="button" data-qa-suggest="二人の相性の強みと、すれ違いを防ぐコツは？" class="qa-suggest-btn px-2.5 py-1 rounded-xl border text-[11px] font-semibold text-[var(--foreground)] cursor-pointer transition text-left" style="border-color:color-mix(in srgb, var(--chart-4) 50%, var(--border)); background:color-mix(in srgb, var(--chart-4) 10%, var(--content));">💕 二人の相性の強みと、すれ違いを防ぐコツは？</button>` : ""}
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <textarea id="qa-input" rows="2" placeholder="例：2027年に転職するなら何月頃がいい？／紫微斗数の化忌はどう活かせばいい？／金運を上げるコツは？"
+            class="app-input w-full p-2.5 rounded-xl text-xs sm:text-sm">${esc(state.qaDraft)}</textarea>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] text-[var(--muted-foreground)]">Ctrl+Enter（Macは⌘+Enter）でも送信できます</span>
+            <button type="button" id="btn-qa-send" class="app-btn-primary px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">
+              ❓ 鑑定結果から回答する
+            </button>
+          </div>
+        </div>
+      </div>
+
+      ${state.qaHistory.length > 0 ? `
+      <div class="space-y-3">
+        ${state.qaHistory.map((item, idx) => `
+          <div class="app-card p-4 rounded-2xl space-y-3" style="border-left:4px solid var(--chart-1);">
+            <div class="flex flex-wrap items-start justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+              <div class="space-y-0.5 min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--muted-foreground)]">
+                  <span class="font-bold text-[var(--chart-1)]">Q${state.qaHistory.length - idx}</span>
+                  <span>${esc(item.time)}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-[var(--content)] border border-[var(--border)] font-semibold">${esc(item.scopeLabel)}</span>
+                </div>
+                <div class="text-sm font-bold text-[var(--foreground)] leading-snug">${esc(item.question)}</div>
+              </div>
+              <button type="button" data-qa-copy="${idx}" class="qa-copy-btn shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer">
+                📋 回答コピー
+              </button>
+            </div>
+
+            <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-1">
+              <div class="text-xs font-bold text-[var(--primary)]">✦ 結論・要点まとめ</div>
+              <p class="text-xs sm:text-sm text-[var(--foreground)] leading-[1.82] whitespace-pre-line">${formatPlainRichHtml(item.summary)}</p>
+            </div>
+
+            ${item.citations && item.citations.length > 0 ? `
+            <div class="space-y-2">
+              <div class="text-xs font-bold text-[var(--muted-foreground)]">🔎 該当する鑑定結果からの根拠（タップで元項目へ移動）</div>
+              <div class="space-y-2">
+                ${item.citations.map(c => `
+                  <div class="p-3 rounded-xl border border-[var(--card-border)] bg-[var(--card)] space-y-1.5" style="border-left:3px solid ${c.accent};">
+                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                      <div class="text-xs font-bold text-[var(--foreground)] flex items-center gap-1">
+                        <span style="color:${c.accent};">${c.icon}</span>
+                        <span>${esc(c.tabLabel)}：${esc(c.title)}</span>
+                      </div>
+                      <button type="button" data-qa-jump-tab="${esc(c.tabId)}" data-qa-jump-target="${esc(c.jumpTarget || "")}"
+                        class="qa-jump-btn px-2 py-0.5 rounded-lg text-[10.5px] font-bold border border-[var(--border)] bg-[var(--content)] text-[var(--primary)] cursor-pointer">
+                        該当項目へ移動 →
+                      </button>
+                    </div>
+                    <p class="text-xs text-[var(--foreground)] leading-relaxed whitespace-pre-line">${formatPlainRichHtml(c.excerpt)}</p>
+                    ${state.showMemo && c.memo ? `<div class="text-[11px] font-mono text-[var(--muted-foreground)] pt-1 border-t border-dashed border-[var(--border)]">🔎 ${esc(c.memo)}</div>` : ""}
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+            ` : ""}
+
+            ${item.actionTips && item.actionTips.length > 0 ? `
+            <div class="p-3 rounded-xl border space-y-1 text-xs leading-relaxed"
+              style="background:color-mix(in srgb, var(--success) 7%, var(--card)); border-color:color-mix(in srgb, var(--success) 28%, var(--border));">
+              <div class="font-bold" style="color:var(--success);">💡 おすすめの具体アクション</div>
+              <ul class="space-y-1 text-[var(--foreground)]">
+                ${item.actionTips.map(a => `<li>・${formatPlainRichHtml(a)}</li>`).join("")}
+              </ul>
+            </div>
+            ` : ""}
+          </div>
+        `).join("")}
+      </div>
+      ` : `
+      <div class="p-5 rounded-2xl border border-dashed border-[var(--border)] text-center text-xs text-[var(--muted-foreground)] space-y-1">
+        <div class="font-bold text-[var(--foreground)]">気になることを何でも質問してみてください</div>
+        <div>上の「よくある質問」をタップするか、自由入力欄に質問を書いて送信すると、現在の鑑定結果から根拠となる占術項目を横断抽出してお答えします。</div>
+      </div>
+      `}
+    </div>
+  `;
+}
 function renderProfilesTab() {
 const q = state.profileSearch.trim().toLowerCase();
 const list = state.profiles.filter(p => !q || (p.name || "").toLowerCase().includes(q) || (p.yomi || "").toLowerCase().includes(q) || (p.note || "").toLowerCase().includes(q));
@@ -14740,6 +15089,7 @@ case "maya":         html = renderMayaTab(); break;
 case "tengen":       html = renderTengenTab(); break;
 case "synthesis":    html = renderSynthesisTab(); break;
 case "consult":      html = renderConsultTab(); break;
+case "qa":           html = renderQaTab(); break;
 default:             html = renderZiWeiTab();
 }
 const bannerHtml = `
@@ -14871,6 +15221,76 @@ state.zwShowFlyingAll = !state.zwShowFlyingAll;
 renderMainPanel();
 });
 }
+panel.querySelectorAll(".qa-scope-btn").forEach(btn => {
+btn.addEventListener("click", () => {
+state.qaScope = btn.dataset.qaScope || "all";
+renderMainPanel();
+});
+});
+const submitQa = (questionOverride = null) => {
+const qInput = panel.querySelector("#qa-input");
+const text = (questionOverride !== null ? questionOverride : (qInput ? qInput.value : state.qaDraft)).trim();
+if (!text) {
+showToast("質問を入力してください");
+return;
+}
+const ans = answerReadingQuestion(state.reading, state.compatibility, text, state.qaScope);
+state.qaHistory = [ans, ...state.qaHistory].slice(0, 30);
+state.qaDraft = "";
+renderMainPanel();
+};
+const qaInputEl = panel.querySelector("#qa-input");
+if (qaInputEl) {
+qaInputEl.addEventListener("input", () => {
+state.qaDraft = qaInputEl.value;
+});
+qaInputEl.addEventListener("keydown", (e) => {
+if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+e.preventDefault();
+submitQa();
+}
+});
+}
+const qaSendBtn = panel.querySelector("#btn-qa-send");
+if (qaSendBtn) {
+qaSendBtn.addEventListener("click", () => submitQa());
+}
+panel.querySelectorAll(".qa-suggest-btn").forEach(btn => {
+btn.addEventListener("click", () => {
+submitQa(btn.dataset.qaSuggest || "");
+});
+});
+const qaClearBtn = panel.querySelector("#btn-qa-clear");
+if (qaClearBtn) {
+qaClearBtn.addEventListener("click", () => {
+state.qaHistory = [];
+renderMainPanel();
+showToast("質問履歴をクリアしました");
+});
+}
+panel.querySelectorAll(".qa-copy-btn").forEach(btn => {
+btn.addEventListener("click", () => {
+const idx = Number(btn.dataset.qaCopy);
+const item = state.qaHistory[idx];
+if (item && item.plainText) {
+copyText(item.plainText, "質問への回答をコピーしました");
+}
+});
+});
+panel.querySelectorAll(".qa-jump-btn").forEach(btn => {
+btn.addEventListener("click", () => {
+const tabId = btn.dataset.qaJumpTab;
+const targetId = btn.dataset.qaJumpTarget;
+if (!tabId) return;
+selectTab(tabId, false);
+if (targetId) {
+requestAnimationFrame(() => {
+const el = document.getElementById(targetId);
+if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+}
+});
+});
 panel.querySelectorAll(".vedic-div-btn").forEach(btn => {
 btn.addEventListener("click", () => {
 state.vedicChartDiv = btn.dataset.vedicDiv;
