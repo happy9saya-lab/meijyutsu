@@ -12654,6 +12654,7 @@ activeTab: "ziwei",
 zwSelectedBranch: null,
 zwShowFlyingAll: false,
 zwShowArrows: true,
+zwShowSihuaFull: true,
 vedicChartStyle: "south", // "south" | "north"
 vedicChartDiv: "D1",      // "D1" | "D9"
 exportSelected: new Set(["ziwei", "shichu", "western", "tengen", "synthesis"]),
@@ -12914,12 +12915,77 @@ return `
         ${sihuaRow("生年四化", z.natalSihua)}
         ${sihuaRow("大限四化", z.daXianSihua)}
         ${sihuaRow(`${z.targetYear}流年`, z.liuNianSihua)}
-        <div class="mt-2.5">
+        <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+          <button type="button" id="toggle-zw-sihua-full" class="text-xs font-bold text-[var(--primary)] hover:underline cursor-pointer">
+            ${state.zwShowSihuaFull ? "▼ 四化表（全表示：甲〜癸）を閉じる" : "▶ 四化表（全表示：甲〜癸）を表示"}
+          </button>
           <button type="button" id="toggle-zw-flying" class="text-xs font-bold text-[var(--primary)] hover:underline cursor-pointer">
             ${state.zwShowFlyingAll ? "▼ 十二宮の宮干四化（飛化）を閉じる" : "▶ 十二宮の宮干四化（飛化）を表示"}
           </button>
-          ${state.zwShowFlyingAll ? `
-<div class="mt-2 overflow-x-auto">
+        </div>
+        ${state.zwShowSihuaFull ? (() => {
+          const tbl = r.settings.sihuaSchool === "sango" ? SIHUA_SANGO : SIHUA_KINTEN;
+          const starPalaceMap = {};
+          for (const p of z.palaces) {
+            for (const st of [...p.mainStars, ...p.auxStars, ...p.badStars, ...p.minorStars]) {
+              if (!starPalaceMap[st]) starPalaceMap[st] = p.name.replace(/宮$/, "");
+            }
+          }
+          const natalStem = z.lunar?.yearGanZhi?.stem || "";
+          const daxianStem = z.palaces[z.activeDaXianIdx]?.stem || "";
+          const liunianStem = (z.targetYearGanZhi || "").charAt(0);
+          const selStem = selFly?.stem || "";
+          return `
+<div class="mt-2.5 pt-2.5 border-t border-[var(--card-border)] space-y-1.5">
+  <div class="flex flex-wrap items-center justify-between gap-1 text-[11px] text-[var(--muted-foreground)]">
+    <span class="font-bold text-[var(--foreground)]">📋 十干四化表（全表示：甲〜癸 ／ ${r.settings.sihuaSchool === "sango" ? "三合派" : "欽天四化"}）</span>
+    <span>（）内はこの命盤での所在宮</span>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-xs border-collapse min-w-[420px]">
+      <thead>
+        <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+          <th class="text-left py-1.5 px-2 whitespace-nowrap">天干</th>
+          <th class="text-left py-1.5 px-2 whitespace-nowrap" style="color:var(--success);">化禄</th>
+          <th class="text-left py-1.5 px-2 whitespace-nowrap" style="color:var(--chart-5);">化権</th>
+          <th class="text-left py-1.5 px-2 whitespace-nowrap" style="color:var(--chart-1);">化科</th>
+          <th class="text-left py-1.5 px-2 whitespace-nowrap" style="color:var(--error);">化忌</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${STEMS.map(stem => {
+          const stars = tbl[stem] || [];
+          const tags = [];
+          if (stem === natalStem) tags.push(`<span class="px-1 py-0.5 rounded text-[9px] font-bold bg-[var(--primary)] text-[var(--primary-foreground)] leading-none">生年</span>`);
+          if (stem === daxianStem) tags.push(`<span class="px-1 py-0.5 rounded text-[9px] font-bold leading-none" style="background:color-mix(in srgb, var(--chart-2) 22%, transparent); color:var(--chart-2);">大限</span>`);
+          if (stem === liunianStem) tags.push(`<span class="px-1 py-0.5 rounded text-[9px] font-bold leading-none" style="background:color-mix(in srgb, var(--chart-4) 22%, transparent); color:var(--chart-4);">流年</span>`);
+          if (stem === selStem) tags.push(`<span class="px-1 py-0.5 rounded text-[9px] font-bold leading-none" style="background:color-mix(in srgb, var(--warning) 22%, transparent); color:var(--warning);">選択宮</span>`);
+          const isHighlight = tags.length > 0;
+          const cols = ["var(--success)", "var(--chart-5)", "var(--chart-1)", "var(--error)"];
+          return `
+            <tr class="border-b border-[var(--card-border)] last:border-0" style="${isHighlight ? "background:color-mix(in srgb, var(--primary) 6%, transparent);" : ""}">
+              <td class="py-1.5 px-2 font-bold whitespace-nowrap">
+                <div class="flex flex-wrap items-center gap-1">
+                  <span class="font-mono text-[var(--foreground)]">${esc(stem)}</span>
+                  ${tags.join("")}
+                </div>
+              </td>
+              ${stars.map((st, idx) => {
+                const pal = starPalaceMap[st] || "";
+                return `<td class="py-1.5 px-2 whitespace-nowrap"><span class="font-bold" style="color:${cols[idx]};">${esc(st)}</span>${pal ? `<span class="text-[10.5px] text-[var(--muted-foreground)] ml-0.5">(${esc(pal)})</span>` : ""}</td>`;
+              }).join("")}
+            </tr>
+          `;
+        }).join("")}
+      </tbody>
+    </table>
+  </div>
+  <div class="text-[10.5px] text-[var(--muted-foreground)]">※流派差：庚干化科（欽天＝太陰／三合＝天府）、壬干化科（欽天＝左輔／三合＝天府）。設定欄から流派を切り替えられます。</div>
+</div>
+`;
+        })() : ""}
+        ${state.zwShowFlyingAll ? `
+<div class="mt-2.5 pt-2.5 border-t border-[var(--card-border)] overflow-x-auto">
 <table class="w-full text-xs border-collapse min-w-[460px]">
 <thead>
 <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
@@ -12941,7 +13007,6 @@ ${z.flyingTable.map(row => `
 </table>
 </div>
 ` : ""}
-        </div>
       </div>
 
       ${renderZiWeiGrid(r, selIdx, state.zwShowArrows)}
@@ -14792,6 +14857,13 @@ state.zwSelectedBranch = Number(btn.dataset.zwBranch);
 renderMainPanel();
 });
 });
+const sihuaFullBtn = panel.querySelector("#toggle-zw-sihua-full");
+if (sihuaFullBtn) {
+sihuaFullBtn.addEventListener("click", () => {
+state.zwShowSihuaFull = !state.zwShowSihuaFull;
+renderMainPanel();
+});
+}
 const flyBtn = panel.querySelector("#toggle-zw-flying");
 if (flyBtn) {
 flyBtn.addEventListener("click", () => {
