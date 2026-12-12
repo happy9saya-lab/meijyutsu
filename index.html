@@ -9940,20 +9940,44 @@ const ZW_GRID_POS = [
 { b: 3,  r: 3, c: 1 },                                                { b: 10, r: 3, c: 4 },
 { b: 2,  r: 4, c: 1 }, { b: 1,  r: 4, c: 2 }, { b: 0,  r: 4, c: 3 }, { b: 11, r: 4, c: 4 }
 ];
-function renderZiWeiGrid(reading, selectedBranchIdx) {
+function renderZiWeiGrid(reading, selectedBranchIdx, showArrows = true) {
 const z = reading.ziwei;
 const ct = reading.correctedTime;
 const fp = reading.fourPillars;
 const sel = selectedBranchIdx ?? z.mingIdx;
 const sanFangSet = new Set([sel, (sel + 6) % 12, (sel + 4) % 12, (sel + 8) % 12]);
+const selFly = z.flyingTable?.[sel] || null;
+const flyColorMap = { "禄": "var(--success)", "権": "var(--chart-5)", "科": "var(--chart-1)", "忌": "var(--error)" };
+const flyDestMap = new Map();
+const flightsPayload = [];
+if (selFly && Array.isArray(selFly.flights)) {
+for (const f of selFly.flights) {
+if (typeof f.destIdx === "number" && f.destIdx >= 0) {
+if (!flyDestMap.has(f.destIdx)) flyDestMap.set(f.destIdx, []);
+flyDestMap.get(f.destIdx).push(f);
+flightsPayload.push({
+from: sel,
+to: f.destIdx,
+short: f.short,
+star: f.star,
+destPalace: f.destPalace,
+isSelf: !!f.isSelf,
+isCentripetal: !!f.isCentripetal
+});
+}
+}
+}
 const cells = ZW_GRID_POS.map(({ b, r, c }) => {
 const p = z.palaces[b];
 const isSel = b === sel;
 const isSanFang = sanFangSet.has(b) && !isSel;
 const isDaXian = b === z.activeDaXianIdx;
 const isLiuNian = b === z.liuNianIdx;
+const incomingFlights = showArrows ? (flyDestMap.get(b) || []) : [];
 const borderStyle = isSel
-? "border-color: var(--primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 35%, transparent);"
+? "border-color: var(--primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 42%, transparent); background: color-mix(in srgb, var(--primary) 7%, var(--card));"
+: incomingFlights.length > 0
+? `border-color: ${flyColorMap[incomingFlights[0].short] || "var(--primary)"}; box-shadow: 0 0 0 1.5px color-mix(in srgb, ${flyColorMap[incomingFlights[0].short] || "var(--primary)"} 30%, transparent);`
 : isSanFang
 ? "border-color: color-mix(in srgb, var(--primary) 48%, var(--border)); background: color-mix(in srgb, var(--primary) 6%, var(--card));"
 : "";
@@ -9963,16 +9987,26 @@ if (p.isShen) badges.push(`<span class="px-1 py-0.5 rounded text-[9px] sm:text-[
 if (p.isLaiYin) badges.push(`<span class="px-1 py-0.5 rounded text-[9px] sm:text-[11px] font-bold leading-none" style="background:color-mix(in srgb, var(--warning) 20%, transparent); color:var(--warning);">来因</span>`);
 if (isDaXian) badges.push(`<span class="px-1 py-0.5 rounded text-[9px] sm:text-[11px] font-bold leading-none" style="background:color-mix(in srgb, var(--chart-2) 20%, transparent); color:var(--chart-2);">大限</span>`);
 if (isLiuNian) badges.push(`<span class="px-1 py-0.5 rounded text-[9px] sm:text-[11px] font-bold leading-none" style="background:color-mix(in srgb, var(--chart-4) 20%, transparent); color:var(--chart-4);">流年</span>`);
+const incomingHtml = incomingFlights.length > 0 ? `
+  <div class="flex flex-wrap gap-0.5 mb-0.5">
+    ${incomingFlights.map(f => {
+      const c = flyColorMap[f.short] || "var(--primary)";
+      const tag = f.isSelf ? `自${f.short}` : f.isCentripetal ? `向${f.short}` : `→${f.short}`;
+      return `<span class="px-1 py-0.5 rounded text-[8.5px] sm:text-[10px] font-bold leading-none" style="background:${c}; color:#fff;">${esc(tag)}</span>`;
+    }).join("")}
+  </div>
+` : "";
 const shortPalace = p.name.replace(/宮$/, "");
 return `
       <button type="button" data-zw-branch="${b}"
         style="grid-row:${r}; grid-column:${c}; ${borderStyle}"
-        class="zw-palace-btn text-left p-1 sm:p-2 lg:p-2.5 rounded-lg lg:rounded-xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] transition flex flex-col justify-between min-h-[108px] sm:min-h-[132px] lg:min-h-[154px] min-w-0 overflow-hidden cursor-pointer">
+        class="zw-palace-btn relative text-left p-1 sm:p-2 lg:p-2.5 rounded-lg lg:rounded-xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] transition flex flex-col justify-between min-h-[108px] sm:min-h-[132px] lg:min-h-[154px] min-w-0 overflow-hidden cursor-pointer">
         <div class="min-w-0">
           <div class="flex items-center justify-between gap-0.5 mb-0.5 sm:mb-1">
             <span class="text-[10.5px] sm:text-xs lg:text-[13px] font-bold text-[var(--foreground)] truncate"><span class="sm:hidden">${esc(shortPalace)}</span><span class="hidden sm:inline">${esc(p.name)}</span></span>
             <span class="text-[9.5px] sm:text-xs font-mono text-[var(--muted-foreground)] shrink-0">${esc(p.ganzhi)}</span>
           </div>
+          ${incomingHtml}
           <div class="flex flex-wrap gap-x-1 lg:gap-x-1.5 gap-y-0.5 mb-0.5 sm:mb-1">
             ${p.mainStars.length > 0
               ? p.mainStars.map(s => `<span class="text-[10.5px] sm:text-xs lg:text-[13.5px] font-bold text-[var(--primary)] leading-tight">${esc(s)}</span>`).join("")
@@ -10008,18 +10042,151 @@ const centerCard = `
         <div class="truncate"><span class="text-[var(--muted-foreground)]">限/流：</span>${esc(z.palaces[z.activeDaXianIdx].name.replace(/宮$/,""))}(${esc(z.palaces[z.activeDaXianIdx].ganzhi)})/${esc(z.palaces[z.liuNianIdx].name.replace(/宮$/,""))}</div>
       </div>
       <div class="text-center text-[9px] sm:text-xs text-[var(--muted-foreground)] pt-0.5 sm:pt-1 border-t border-[var(--card-border)]">
-        ※宮タップ・クリックで詳細・飛化表示
+        ※宮タップで飛化先を矢印表示
       </div>
     </div>
   `;
+const legendHtml = selFly && flightsPayload.length > 0 ? `
+    <div class="mt-2 p-2.5 rounded-xl border border-[var(--card-border)] bg-[var(--content)] flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+        <span class="font-bold text-[var(--foreground)] shrink-0">🏹 ${esc(z.palaces[sel].name)}(${esc(selFly.stem)})の飛化：</span>
+        ${flightsPayload.map(f => {
+          const c = flyColorMap[f.short] || "var(--primary)";
+          const suffix = f.isSelf ? "[自化]" : f.isCentripetal ? "[向心]" : "";
+          return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border bg-[var(--card)]" style="border-color:color-mix(in srgb, ${c} 45%, var(--border));"><strong style="color:${c};">${esc(f.short)}</strong><span class="text-[var(--foreground)]">${esc(f.star)}→${esc(f.destPalace)}</span>${suffix ? `<span class="text-[10px]" style="color:${c};">${suffix}</span>` : ""}</span>`;
+        }).join("")}
+      </div>
+      <button type="button" class="zw-arrow-toggle-btn shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:border-[var(--primary)] cursor-pointer transition">
+        ${showArrows ? "🏹 矢印 ON" : "🏹 矢印 OFF"}
+      </button>
+    </div>
+  ` : "";
 return `
     <div class="w-full">
-      <div class="grid grid-cols-4 gap-1 sm:gap-1.5 lg:gap-2 w-full">
-        ${cells}
-        ${centerCard}
+      <div class="zw-grid-wrap relative w-full" data-zw-sel="${sel}" data-zw-show-arrows="${showArrows ? "1" : "0"}" data-zw-flights="${esc(JSON.stringify(flightsPayload))}">
+        <div class="grid grid-cols-4 gap-1 sm:gap-1.5 lg:gap-2 w-full">
+          ${cells}
+          ${centerCard}
+        </div>
+        <svg class="zw-flying-svg pointer-events-none absolute inset-0 w-full h-full z-20 overflow-visible" aria-hidden="true"></svg>
       </div>
+      ${legendHtml}
     </div>
   `;
+}
+function drawZiWeiFlyingArrows(rootEl) {
+if (!rootEl) return;
+const wraps = rootEl.querySelectorAll(".zw-grid-wrap");
+if (!wraps.length) return;
+const colorMap = { "禄": "var(--success)", "権": "var(--chart-5)", "科": "var(--chart-1)", "忌": "var(--error)" };
+wraps.forEach((wrap, wrapIdx) => {
+const svg = wrap.querySelector(".zw-flying-svg");
+if (!svg) return;
+if (wrap.dataset.zwShowArrows !== "1") {
+svg.innerHTML = "";
+return;
+}
+let flights = [];
+try { flights = JSON.parse(wrap.dataset.zwFlights || "[]"); } catch { flights = []; }
+if (!flights.length) {
+svg.innerHTML = "";
+return;
+}
+const wrapRect = wrap.getBoundingClientRect();
+if (wrapRect.width < 10 || wrapRect.height < 10) return;
+const W = wrapRect.width, H = wrapRect.height;
+svg.setAttribute("viewBox", `0 0 ${W.toFixed(1)} ${H.toFixed(1)}`);
+const cellRects = new Map();
+wrap.querySelectorAll(".zw-palace-btn").forEach(btn => {
+const b = Number(btn.dataset.zwBranch);
+const r = btn.getBoundingClientRect();
+cellRects.set(b, {
+x: r.left - wrapRect.left,
+y: r.top - wrapRect.top,
+w: r.width,
+h: r.height,
+cx: r.left - wrapRect.left + r.width / 2,
+cy: r.top - wrapRect.top + r.height / 2
+});
+});
+// Group flights by destination so parallel arrows fan out cleanly
+const pairGroups = new Map();
+flights.forEach((f, i) => {
+const key = `${f.from}-${f.to}`;
+if (!pairGroups.has(key)) pairGroups.set(key, []);
+pairGroups.get(key).push(i);
+});
+const defs = Object.entries(colorMap).map(([short, col]) => `
+  <marker id="zw-ah-${wrapIdx}-${short}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1 L 9 5 L 0 9 z" fill="${col}" />
+  </marker>
+`).join("");
+const parts = [`<defs>${defs}</defs>`];
+const cxGrid = W / 2, cyGrid = H / 2;
+flights.forEach((f, i) => {
+const src = cellRects.get(f.from);
+const dst = cellRects.get(f.to);
+if (!src || !dst) return;
+const col = colorMap[f.short] || "var(--primary)";
+const group = pairGroups.get(`${f.from}-${f.to}`) || [i];
+const idxInGroup = group.indexOf(i);
+const spreadIdx = idxInGroup - (group.length - 1) / 2;
+if (f.isSelf || f.from === f.to) {
+// Draw a curved self-transformation loop inside top-right of the palace
+const lx = src.x + src.w - 18 - idxInGroup * 16;
+const ly = src.y + 22;
+const dPath = `M ${(lx - 10).toFixed(1)} ${(ly + 6).toFixed(1)} C ${(lx - 14).toFixed(1)} ${(ly - 14).toFixed(1)}, ${(lx + 14).toFixed(1)} ${(ly - 14).toFixed(1)}, ${(lx + 8).toFixed(1)} ${(ly + 7).toFixed(1)}`;
+parts.push(`
+  <path d="${dPath}" fill="none" stroke="var(--card)" stroke-width="4.5" stroke-opacity="0.85" stroke-linecap="round" />
+  <path d="${dPath}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linecap="round" marker-end="url(#zw-ah-${wrapIdx}-${f.short})" />
+  <g transform="translate(${lx.toFixed(1)}, ${(ly - 8).toFixed(1)})">
+    <rect x="-12" y="-8" width="24" height="16" rx="8" fill="${col}" stroke="var(--card)" stroke-width="1.5" />
+    <text x="0" y="3.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#fff">自${esc(f.short)}</text>
+  </g>
+`);
+return;
+}
+const dx = dst.cx - src.cx;
+const dy = dst.cy - src.cy;
+const dist = Math.hypot(dx, dy) || 1;
+const ux = dx / dist, uy = dy / dist;
+const nx = -uy, ny = ux;
+// Start near the inner edge of source, end near the inner edge of destination
+const startPad = Math.min(src.w, src.h) * 0.24;
+const endPad = Math.min(dst.w, dst.h) * 0.28;
+const shift = spreadIdx * 10;
+const sx = src.cx + ux * startPad + nx * shift;
+const sy = src.cy + uy * startPad + ny * shift;
+const ex = dst.cx - ux * endPad + nx * shift;
+const ey = dst.cy - uy * endPad + ny * shift;
+// Gentle curve bowed slightly toward the center of the board + fan spread
+const mx = (sx + ex) / 2, my = (sy + ey) / 2;
+const toCenterX = cxGrid - mx, toCenterY = cyGrid - my;
+const centerProj = (toCenterX * nx + toCenterY * ny);
+const baseBow = Math.max(-24, Math.min(24, centerProj * 0.18));
+const curveOffset = baseBow + spreadIdx * 28;
+const qx = mx + nx * curveOffset;
+const qy = my + ny * curveOffset;
+const dPath = `M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${qx.toFixed(1)} ${qy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+// Label at t = 0.68 along the quadratic curve
+const t = 0.68;
+const omt = 1 - t;
+const bx = omt * omt * sx + 2 * omt * t * qx + t * t * ex;
+const by = omt * omt * sy + 2 * omt * t * qy + t * t * ey;
+const labelText = f.isCentripetal ? `向${f.short}` : f.short;
+const pillW = f.isCentripetal ? 24 : 18;
+parts.push(`
+  <path d="${dPath}" fill="none" stroke="var(--card)" stroke-width="4.5" stroke-opacity="0.82" stroke-linecap="round" />
+  <path d="${dPath}" fill="none" stroke="${col}" stroke-width="${f.isCentripetal ? "2.8" : "2.3"}" stroke-opacity="0.92" stroke-linecap="round" ${f.isCentripetal ? 'stroke-dasharray="6 3"' : ""} marker-end="url(#zw-ah-${wrapIdx}-${f.short})" />
+  <circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="3.2" fill="${col}" stroke="var(--card)" stroke-width="1.2" />
+  <g transform="translate(${bx.toFixed(1)}, ${by.toFixed(1)})">
+    <rect x="${(-pillW / 2).toFixed(1)}" y="-9" width="${pillW}" height="18" rx="9" fill="${col}" stroke="var(--card)" stroke-width="1.6" />
+    <text x="0" y="3.5" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">${esc(labelText)}</text>
+  </g>
+`);
+});
+svg.innerHTML = parts.join("");
+});
 }
 function renderUchubanSVG(sanmei) {
 const cx = 140, cy = 140, r = 104;
@@ -11093,7 +11260,7 @@ sections = z.reportSections;
 const selIdx = slot.zwSelectedBranch ?? z.mingIdx;
 visualHtml = `
       <div class="space-y-3">
-        ${renderZiWeiGrid(synReading, selIdx)}
+        ${renderZiWeiGrid(synReading, selIdx, state.zwShowArrows)}
       </div>
     `;
 } else if (kind === "vedic") {
@@ -12486,6 +12653,7 @@ inputFormCollapsed: false,
 activeTab: "ziwei",
 zwSelectedBranch: null,
 zwShowFlyingAll: false,
+zwShowArrows: true,
 vedicChartStyle: "south", // "south" | "north"
 vedicChartDiv: "D1",      // "D1" | "D9"
 exportSelected: new Set(["ziwei", "shichu", "western", "tengen", "synthesis"]),
@@ -12776,7 +12944,7 @@ ${z.flyingTable.map(row => `
         </div>
       </div>
 
-      ${renderZiWeiGrid(r, selIdx)}
+      ${renderZiWeiGrid(r, selIdx, state.zwShowArrows)}
 
       <div class="p-3.5 rounded-xl border border-[var(--primary)] bg-[var(--card)] space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -14582,6 +14750,26 @@ targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 });
 });
+panel.querySelectorAll(".zw-arrow-toggle-btn").forEach(btn => {
+btn.addEventListener("click", () => {
+state.zwShowArrows = !state.zwShowArrows;
+renderMainPanel();
+});
+});
+if (panel.querySelector(".zw-grid-wrap")) {
+requestAnimationFrame(() => drawZiWeiFlyingArrows(panel));
+if (!window.__zwArrowResizeBound) {
+window.__zwArrowResizeBound = true;
+let zwResizeTimer = null;
+window.addEventListener("resize", () => {
+clearTimeout(zwResizeTimer);
+zwResizeTimer = setTimeout(() => {
+const mp = document.getElementById("main-panel");
+if (mp && mp.querySelector(".zw-grid-wrap")) drawZiWeiFlyingArrows(mp);
+}, 80);
+});
+}
+}
 if (panel.querySelector("[data-image-tab-root]")) {
 bindImageTabEvents(panel, state, {
 renderMainPanel,
