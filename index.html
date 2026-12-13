@@ -1986,6 +1986,14 @@ palaces[hongluanIdx].minorStars.push("紅鸞");
 palaces[(hongluanIdx + 6) % 12].minorStars.push("天喜");
 palaces[(9 + effLunarMonth - 1) % 12].minorStars.push("天刑");
 palaces[(1 + effLunarMonth - 1) % 12].minorStars.push("天姚");
+// 龍池（辰を子年として時計回り）・鳳閣（戌を子年として反時計回り）
+palaces[(4 + yearBranchIdx) % 12].minorStars.push("龍池");
+palaces[(10 - yearBranchIdx + 12) % 12].minorStars.push("鳳閣");
+// 孤辰・寡宿（三会方局：亥子丑→寅/戌、寅卯辰→巳/丑、巳午未→申/辰、申酉戌→亥/未）
+const guchenMap = { 11: 2, 0: 2, 1: 2, 2: 5, 3: 5, 4: 5, 5: 8, 6: 8, 7: 8, 8: 11, 9: 11, 10: 11 };
+const guasuMap  = { 11: 10, 0: 10, 1: 10, 2: 1, 3: 1, 4: 1, 5: 4, 6: 4, 7: 4, 8: 7, 9: 7, 10: 7 };
+palaces[guchenMap[yearBranchIdx]].minorStars.push("孤辰");
+palaces[guasuMap[yearBranchIdx]].minorStars.push("寡宿");
 const xunkongStart = (yearBranchIdx - yearStemIdx + 12) % 12;
 const xk1 = (xunkongStart + 10) % 12;
 const xk2 = (xunkongStart + 11) % 12;
@@ -1995,6 +2003,8 @@ for (let step = 0; step < 12; step++) {
 const b = isClockwiseDaXian ? (mingIdx + step) % 12 : (mingIdx - step + 12) % 12;
 const startAge = bureau.num + step * 10;
 palaces[b].daXianRange = [startAge, startAge + 9];
+const startYr = lunar.lunarYear + startAge - 1;
+palaces[b].daXianYearRange = [startYr, startYr + 9];
 }
 const nominalAge = targetYear - lunar.lunarYear + 1;
 let activeDaXianIdx = mingIdx;
@@ -2315,10 +2325,86 @@ name: "陽梁昌禄格",
 desc: "学問・資格・専門知識を通じて高い社会的評価と実利を得やすい吉格です。"
 });
 }
-if (mingP.mainStars.length === 0) {
+// 解体新書・第7章：主要格局＆夾命パターン拡充
+const mingBranch = BRANCHES[mingIdx];
+if (mingBranch === "午" && mingP.mainStars.length === 1 && mingP.mainStars[0] === "紫微") {
 patterns.push({
-name: "命無正曜格（借星）",
-desc: "命宮に主星がなく、対宮（遷移宮）の主星（" + (oppP.mainStars.join("・") || "なし") + "）の影響を柔軟に取り入れる器用さ・適応力を持つ配置です。"
+name: "極向離明格（紫微午宮独主）",
+desc: "紫微星が最高位「午」に独主する帝王の極み。大きな志と統率力を持ち、公明正大な立場で周囲を率いる格局です。"
+});
+}
+if (mingP.mainStars.includes("紫微") && ((sanFangStars.has("左輔") && sanFangStars.has("右弼")) || (sanFangStars.has("天魁") && sanFangStars.has("天鉞")))) {
+patterns.push({
+name: "君臣慶会格",
+desc: "紫微星に左右・魁鉞などの補佐星が三方四正で会する吉格。優れた参謀や支援者に恵まれ、組織の要として力を発揮します。"
+});
+}
+if (mingBranch === "未" && mingP.mainStars.length === 0 && palaces[3].mainStars.includes("太陽") && palaces[11].mainStars.includes("太陰")) {
+patterns.push({
+name: "明珠出海格",
+desc: "未宮の命無星曜に、三合から廟位の太陽（卯）と太陰（亥）が照らす大吉格。内面の柔軟さと表舞台の輝きを兼ね備え、実力で大きく飛躍します。"
+});
+}
+if ((mingBranch === "亥" && mingP.mainStars.includes("巨門") && oppP.mainStars.includes("太陽")) || (mingBranch === "巳" && mingP.mainStars.includes("太陽") && oppP.mainStars.includes("巨門"))) {
+patterns.push({
+name: "明日駆暗格",
+desc: "太陽の光が巨門の探求心と表現力を照らし出す格局。専門的な分析力と言葉・表現の力で圧倒的な存在感を放ちます。"
+});
+}
+if (mingBranch === "午" && mingP.mainStars.length === 1 && mingP.mainStars[0] === "天梁") {
+patterns.push({
+name: "寿星入廟格（天梁午宮独主）",
+desc: "清廉潔白で博識、後進育成やトラブル処理に優れた「風紀委員・守護者」の吉格。文昌・文曲と会えば文梁振紀格としてさらに品格が高まります。"
+});
+}
+if ((mingBranch === "午" || mingBranch === "子") && mingP.mainStars.length === 1 && mingP.mainStars[0] === "七殺") {
+patterns.push({
+name: mingBranch === "午" ? "七殺朝斗格" : "七殺仰斗格",
+desc: "情に流されないクールな判断力と圧倒的な行動力を備えた戦略家の格局。逆境や未開拓の領域で真価を発揮します。"
+});
+}
+if ((mingBranch === "子" || mingBranch === "午") && mingP.mainStars.length === 1 && mingP.mainStars[0] === "破軍") {
+patterns.push({
+name: "英星入廟格（破軍子午独主）",
+desc: "既成概念を打ち破る最前線の開拓者・革命家の格局。人と群れず媚びず、独自の道を切り拓く突破力が光ります。"
+});
+}
+const parentP = palaces[(mingIdx + 1) % 12];
+const broP = palaces[(mingIdx + 11) % 12];
+const clampStars = new Set([...parentP.badStars, ...broP.badStars]);
+if ((parentP.badStars.includes("擎羊") && broP.badStars.includes("陀羅")) || (parentP.badStars.includes("陀羅") && broP.badStars.includes("擎羊"))) {
+patterns.push({
+name: "羊陀夾命",
+desc: "命宮の両隣（父母宮・兄弟宮）から擎羊・陀羅に挟まれる配置。周囲からの強い期待やプレッシャーを受けやすく、それをバネに自己規律を磨くことで大成します。"
+});
+}
+if ((parentP.badStars.includes("火星") && broP.badStars.includes("鈴星")) || (parentP.badStars.includes("鈴星") && broP.badStars.includes("火星"))) {
+patterns.push({
+name: "火鈴夾命",
+desc: "命宮の両隣を火星・鈴星が挟む配置。身内や身近な環境から突発的な刺激や課題が持ち込まれやすいため、適切な距離感と冷静な境界線が鍵になります。"
+});
+}
+// 命無星曜格の立体鑑定（第7-15章：建前×本音×副星・四化）
+const fudePalaceForMW = palaces[(mingIdx + 2) % 12];
+let mingWuXingYao = null;
+if (mingP.mainStars.length === 0) {
+const mingSubStars = [...mingP.auxStars, ...mingP.badStars, ...mingP.minorStars];
+const fudeMain = fudePalaceForMW.mainStars.join("・") || "主星なし（対宮財帛宮を借星）";
+const fudeSub = [...fudePalaceForMW.auxStars, ...fudePalaceForMW.badStars, ...fudePalaceForMW.minorStars];
+const tatemae = [
+oppP.mainStars.length ? `遷移宮（外面）：${oppP.mainStars.join("・")}` : "遷移宮：空宮",
+triA.mainStars.length ? `官禄宮：${triA.mainStars.join("・")}` : "官禄宮：空宮",
+triB.mainStars.length ? `財帛宮：${triB.mainStars.join("・")}` : "財帛宮：空宮"
+].join(" ／ ");
+mingWuXingYao = {
+tatemae,
+honne: `福徳宮（本音・心の安らぎ）：${fudeMain}${fudeSub.length ? `（副星：${fudeSub.join("・")}）` : ""}`,
+mingSubStars: mingSubStars.length ? mingSubStars.join("・") : "副星なし（非常に純粋・環境順応型）",
+summary: `命宮に主星がない「命無星曜格」は全体の約17%に見られる柔軟な配置です。遷移宮（外面）だけで性格を決めず、三方四正（建前・社会的な顔：${tatemae}）と福徳宮（本音：${fudeMain}）、さらに命宮の副星（${mingSubStars.join("・") || "なし"}）を合わせて立体的に読むのが本来の見方です。`
+};
+patterns.push({
+name: "命無星曜格（立体鑑定：建前×本音）",
+desc: mingWuXingYao.summary
 });
 }
 if (patterns.length === 0) {
@@ -2327,6 +2413,134 @@ name: "基本調和配置（特定格局なし・三方四正の均衡重視）"
 desc: "特定の極端な偏りよりも、命宮・財帛宮・官禄宮・遷移宮のバランスを活かして堅実に力を伸ばす配置です。"
 });
 }
+// 解体新書・第8章：破格（内面の葛藤）＆多重破格の自動判定
+const HAKAKU_CODE = { "化禄": "A", "化権": "B", "化科": "C", "化忌": "D" };
+const HAKAKU_DESC = {
+"A+A": { kind: "同象（出すぎ）", text: "施しすぎて自分が損をしやすい（お人好しの過剰）" },
+"B+B": { kind: "同象（出すぎ）", text: "自己主張が強すぎて摩擦→反省して自らセーブし、化権の良さが消えやすい" },
+"C+C": { kind: "同象（出すぎ）", text: "他人軸・体裁意識が強まりすぎ、自分で決めにくくなる" },
+"D+D": { kind: "同象（出すぎ）", text: "こだわりすぎて自分で自分を苦しめやすい（完璧主義・執着の過剰）" },
+"A+D": { kind: "同組（矛盾）", text: "仲良くしたい・大らかに構えたいのに、後天的な苦手意識やこだわりで化禄が活きにくい" },
+"B+C": { kind: "同組（矛盾）", text: "自分軸で動きたいのに体裁や周囲の目を気にし始め、無理をすると大きなストレスになる" },
+"C+B": { kind: "同組（矛盾）", text: "本来は平和主義・協調的なのに後天的に主導的になり、相反する態度が同居する" },
+"D+A": { kind: "同組（矛盾）", text: "自分の世界に没入したいのに仲良くしたい気持ちも生まれ、強い葛藤を抱えやすい" }
+};
+const hakakuList = [];
+const hakakuCountByPalace = {};
+for (const ns of natalSihua) {
+if (ns.palaceIdx < 0) continue;
+const nCode = HAKAKU_CODE[ns.kind];
+const oppIdx = (ns.palaceIdx + 6) % 12;
+const isSelfGong = ZW_WOGONG.has(ns.palaceName);
+// ① 同宮の自化（最も作用が強い）
+for (const sf of selfTransforms.filter(x => x.branchIdx === ns.palaceIdx)) {
+const sCode = HAKAKU_CODE[sf.kind];
+const key = `${nCode}+${sCode}`;
+if (HAKAKU_DESC[key]) {
+hakakuList.push({
+palace: ns.palaceName,
+palaceIdx: ns.palaceIdx,
+isSelfGong,
+route: "同宮の自化（最重要）",
+combo: `生年${ns.short}(${ns.star})＋自化${sf.short}(${sf.star})`,
+type: HAKAKU_DESC[key].kind,
+desc: HAKAKU_DESC[key].text
+});
+hakakuCountByPalace[ns.palaceName] = (hakakuCountByPalace[ns.palaceName] || 0) + 1;
+}
+}
+// ② 対宮の自化による破格
+for (const sf of selfTransforms.filter(x => x.branchIdx === oppIdx)) {
+const sCode = HAKAKU_CODE[sf.kind];
+const key = `${nCode}+${sCode}`;
+if (HAKAKU_DESC[key]) {
+hakakuList.push({
+palace: ns.palaceName,
+palaceIdx: ns.palaceIdx,
+isSelfGong,
+route: `対宮（${palaces[oppIdx].name}）の自化`,
+combo: `生年${ns.short}(${ns.star})×対宮自化${sf.short}(${sf.star})`,
+type: HAKAKU_DESC[key].kind,
+desc: `${HAKAKU_DESC[key].text}（対宮「${palaces[oppIdx].name}」からの揺さぶりとして現れやすい）`
+});
+hakakuCountByPalace[ns.palaceName] = (hakakuCountByPalace[ns.palaceName] || 0) + 1;
+}
+}
+// ③ 向心力自化による破格
+for (const ct of centripetalTransforms.filter(x => x.toIdx === ns.palaceIdx)) {
+const cCode = HAKAKU_CODE[ct.kind];
+const key = `${nCode}+${cCode}`;
+if (HAKAKU_DESC[key]) {
+hakakuList.push({
+palace: ns.palaceName,
+palaceIdx: ns.palaceIdx,
+isSelfGong,
+route: `${ct.fromPalace}からの向心力自化`,
+combo: `生年${ns.short}(${ns.star})×向心${ct.short}(${ct.star})`,
+type: HAKAKU_DESC[key].kind,
+desc: `${HAKAKU_DESC[key].text}（${ct.fromPalace}の意識が引き金になって葛藤が生じやすい）`
+});
+hakakuCountByPalace[ns.palaceName] = (hakakuCountByPalace[ns.palaceName] || 0) + 1;
+}
+}
+}
+const multiHakakuPalaces = Object.entries(hakakuCountByPalace).filter(([, cnt]) => cnt >= 2).map(([pal, cnt]) => ({ palace: pal, count: cnt }));
+const hakakuAnalysis = {
+items: hakakuList,
+multiHakakuPalaces,
+note: "破格は『凶事』ではなく『心が何を求めどう揺れるか（内面の葛藤・ストレスの構造）』を示します。自分のパターンに気づくことで無意識の空回りを防げます。"
+};
+// 解体新書・第2-3章＆第8-1〜8-8章：自宮/他宮の読み分け＋生年四化2つ同宮（全6パターン＋禄随忌走・科随権走）
+const DUAL_NATAL_DESC = {
+"A+B": { self: "大らかさと管理能力を併せ持つ管理者向き", other: "協力しつつ自分の意見も伝えられる関係" },
+"A+C": { self: "過度に忖度する「気疲れするお人好し」になりやすい", other: "好かれるが譲歩しがちで逆らいにくい関係" },
+"A+D": { self: "人柄は良いが無視できないこだわり（禄随忌走：内面の矛盾がストレス）", other: "親しくしたい気持ちと殻にこもる気持ちが交錯（禄随忌走）" },
+"B+C": { self: "コントロールしたいのに衝突を恐れて抑え込む（科随権走）", other: "行動は自分軸・気持ちは他人軸で言い過ぎて後悔しやすい（科随権走）" },
+"B+D": { self: "強い自分軸とこだわり、頑固一徹な職人気質", other: "主張はするが本音では深く関わりたくない距離感" },
+"C+D": { self: "好印象だが対人はストレス。特定分野に没頭しやすい", other: "関わるのは苦手だが嫌われたくもなく葛藤しやすい" }
+};
+const SIHUA_ROLE_MAP = {
+"化禄": { strength: "移ろいやすい（柔軟）", self: "余裕・施しの気持ち・プラス思考・好印象", other: "良好で穏やかな関係を築きやすい" },
+"化権": { strength: "絶対的（強い力）", self: "強い自分軸・効率と結果重視・責任感・向上心", other: "主導権争いや強気な関わりになりやすい" },
+"化科": { strength: "移ろいやすい（柔軟）", self: "体裁・調和・聡明さ・他人軸で合わせやすい", other: "礼儀正しく好印象だが譲歩しすぎに注意" },
+"化忌": { strength: "絶対的（強い力）", self: "強いこだわり・専門への執着・変化が苦手", other: "適切な距離感を取りにくい（遠ざけるか気になり続けるか）" }
+};
+const sihuaByGong = natalSihua.filter(ns => ns.palaceIdx >= 0).map(ns => {
+const isSelfGong = ZW_WOGONG.has(ns.palaceName);
+const oppPalace = palaces[(ns.palaceIdx + 6) % 12].name;
+const role = SIHUA_ROLE_MAP[ns.kind];
+return {
+...ns,
+gongType: isSelfGong ? "自宮（自分でコントロール可）" : "他宮（対人・環境）",
+isSelfGong,
+oppPalace,
+strength: role.strength,
+reading: isSelfGong ? role.self : role.other
+};
+});
+const dualNatalSihua = [];
+const codeOrder = ["A", "B", "C", "D"];
+for (const p of palaces) {
+const natals = natalSihua.filter(ns => ns.palaceIdx === p.branchIdx);
+if (natals.length >= 2) {
+const sorted = [...natals].sort((a, b) => codeOrder.indexOf(HAKAKU_CODE[a.kind]) - codeOrder.indexOf(HAKAKU_CODE[b.kind]));
+const key = `${HAKAKU_CODE[sorted[0].kind]}+${HAKAKU_CODE[sorted[1].kind]}`;
+const isSelfGong = ZW_WOGONG.has(p.name);
+const info = DUAL_NATAL_DESC[key];
+dualNatalSihua.push({
+palace: p.name,
+ganzhi: p.ganzhi,
+gongType: isSelfGong ? "自宮" : "他宮",
+combo: sorted.map(n => `${n.kind}(${n.star})`).join("＋"),
+principle: key === "A+D" ? "禄随忌走" : key === "B+C" ? "科随権走" : "二象同宮",
+desc: info ? (isSelfGong ? info.self : info.other) : "複数の生年四化が集中し、その宮への強いこだわりと成功の原動力になります。"
+});
+}
+}
+const sihuaKaitai = {
+sihuaByGong,
+dualNatalSihua
+};
 const wealthP = palaces[(mingIdx + 8) % 12];   // 財帛宮（稼ぐ力）
 const propertyP = palaces[(mingIdx + 3) % 12]; // 田宅宮（貯める・資産の蔵）
 const brotherP = palaces[(mingIdx + 11) % 12]; // 兄弟宮（手元の現金・資金繰り）
@@ -2527,6 +2741,9 @@ chuanLian,
 chuanLianDetail,
 moneyFormulas,
 patterns,
+mingWuXingYao,
+hakakuAnalysis,
+sihuaKaitai,
 wealthAnalysis,
 reportSections: [] // deep-reports-ziwei.js の buildZiWei21Sections で21項目を展開
 };
@@ -7877,10 +8094,25 @@ memo: `大限夫妻宮=${daXianSpouseP.name} ｜ ${z.targetYear}〜${z.targetYea
 },
 {
 num: 20,
-title: "その他の特筆すべき事項",
+title: "その他の特筆すべき事項（格局・破格・自宮他宮・重要副星）",
 plain:
-`あなたの命盤には、基本の14主星以外にも運勢の質感を大きく左右する重要な格局や吉星・煞星・副星が配置されています。\n` +
+`あなたの命盤には、基本の14主星以外にも運勢の質感を大きく左右する重要な格局・欽天四化の「破格（内面の葛藤）」・吉星・煞星・副星が配置されています。\n` +
 `・【命盤の格局】${z.patterns.map(p => `「${p.name}」— ${p.desc}`).join(" ")}\n` +
+(z.mingWuXingYao ? `・【命無星曜格の立体鑑定】${z.mingWuXingYao.tatemae} ／ ${z.mingWuXingYao.honne}\n` : "") +
+(z.hakakuAnalysis ? (
+`・【欽天四化・破格（内面の葛藤）と多重破格】` +
+(z.hakakuAnalysis.items.length > 0
+? z.hakakuAnalysis.items.map(h => `\n  - ${h.palace}（${h.isSelfGong ? "自宮" : "他宮"}｜${h.route}）：${h.combo}【${h.type}】— ${h.desc}`).join("") +
+  (z.hakakuAnalysis.multiHakakuPalaces.length ? `\n  ※多重破格：${z.hakakuAnalysis.multiHakakuPalaces.map(m => `${m.palace}(${m.count}重)`).join("・")}は意識が強く揺れやすいため、自分のパターンを知って一呼吸置くのが開運の鍵です。` : "")
+: "生年四化と自化・向心力による破格は見られず、内面の葛藤が少なく素直に力を伸ばしやすい配置です。") +
+`\n`
+) : "") +
+(z.sihuaKaitai ? (
+`・【生年四化の自宮／他宮と強弱（化権・化忌＝絶対的／化禄・化科＝柔軟）】` +
+z.sihuaKaitai.sihuaByGong.map(s => `${s.kind}(${s.star})→${s.palaceName}[${s.isSelfGong ? "自宮" : "他宮"}・対宮${s.oppPalace}へ照射]`).join(" ／ ") +
+(z.sihuaKaitai.dualNatalSihua.length ? `\n  ※生年四化同宮（${z.sihuaKaitai.dualNatalSihua.map(d => `${d.palace}[${d.gongType}]：${d.combo}（${d.principle}）— ${d.desc}`).join(" ／ ")}）` : "") +
+`\n`
+) : "") +
 `・【注目の吉星・副星】` +
 (specialFound.length > 0
 ? specialFound.slice(0, 8).map(x => `${x.star}（${x.palace.name}）：${x.desc}`).join("\n")
@@ -7889,7 +8121,7 @@ plain:
 (badFound.length > 0
 ? badFound.map(x => `${x.star}（${x.palace.name}）：${x.desc}`).join("\n")
 : "六煞星の強い偏りは見られません。"),
-memo: `吉副星=${specialFound.map(x => `${x.star}@${x.palace.name}`).join(" / ")} ｜ 六煞=${badFound.map(x => `${x.star}@${x.palace.name}`).join(" / ")}`
+memo: `吉副星=${specialFound.map(x => `${x.star}@${x.palace.name}`).join(" / ")} ｜ 六煞=${badFound.map(x => `${x.star}@${x.palace.name}`).join(" / ")} ｜ 破格=${z.hakakuAnalysis ? z.hakakuAnalysis.items.length + "件" : "0件"}`
 },
 {
 num: 21,
@@ -7897,7 +8129,7 @@ title: "その他の補足事項",
 plain:
 `本鑑定書は、出生地の経度・均時差を加味した真太陽時（${String(ct.effJST.hour).padStart(2, "0")}:${String(ct.effJST.minute).padStart(2, "0")}／補正${ct.roundedOffsetMin >= 0 ? "+" : ""}${ct.roundedOffsetMin}分${ct.dstApplied ? "・夏時間補正適用" : ""}）および高精度な日本旧暦（${z.lunar.yearGanZhi.label}年${z.lunar.isLeap ? "閏" : ""}${z.lunar.lunarMonth}月${z.lunar.lunarDay}日・${z.hourBranch}時）に基づき、${reading.settings.sihuaSchool === "sango" ? "三合派" : "欽天四化（飛星派）"}の四化規則で算出しています。\n` +
 `・【出生時刻の精度について】${reading.input.timeUnknown ? "現在「時刻不明（12:00仮）」で算出しているため、命宮や十二宮の位置は参考値となります。母子手帳等で正確な出生時刻が判明した際は再計算をおすすめします。" : "出生時刻が入力されているため、命宮・身宮・十二宮・大限および文昌文曲の位置まで精密に反映されています。なお、2時間ごとの時辰境界付近生まれの方は、前後の時辰との照合も有効です。"}\n` +
-`・【今後の見直し目安】現在の大限（${daXianP.name}：${daXianP.daXianRange[0]}〜${daXianP.daXianRange[1]}歳）は${daXianP.daXianRange[1]}歳で節目を迎え、${nextDaXian ? `次は「${nextDaXian.name}（${nextDaXian.daXianRange[0]}〜${nextDaXian.daXianRange[1]}歳）」へ切り替わります。` : "次の大限へ移行します。"}また、紫微斗数の流年は旧正月（旧暦1月1日）を境に切り替わるため、毎年初春にその年の流年四化と流年各宮を確認すると一年の方針が立てやすくなります。\n` +
+`・【今後の見直し目安】現在の大限（${daXianP.name}：${daXianP.daXianRange[0]}〜${daXianP.daXianRange[1]}歳${daXianP.daXianYearRange ? `／西暦${daXianP.daXianYearRange[0]}〜${daXianP.daXianYearRange[1]}年旧正月〜` : ""}）は${daXianP.daXianRange[1]}歳で節目を迎え、${nextDaXian ? `次は「${nextDaXian.name}（${nextDaXian.daXianRange[0]}〜${nextDaXian.daXianRange[1]}歳${nextDaXian.daXianYearRange ? `／西暦${nextDaXian.daXianYearRange[0]}〜${nextDaXian.daXianYearRange[1]}年` : ""}）」へ切り替わります。` : "次の大限へ移行します。"}また、紫微斗数の流年は旧正月（旧暦1月1日）を境に切り替わるため、毎年初春にその年の流年四化と流年各宮を確認すると一年の方針が立てやすくなります。\n` +
 `命盤は「変えられない運命の宣告」ではなく、ご自身の資質と追い風のタイミングを最大限に活かすための航海図です。気になる項目を日常の選択のヒントとしてお役立てください。`,
 memo: `四柱参考=${fp.year.label} ${fp.month.label} ${fp.day.label} ${fp.hour.label} ｜ 流派=${reading.settings.sihuaSchool === "sango" ? "三合派" : "欽天四化"} ｜ 閏月設定=${reading.settings.leapMonthMode}`
 }
@@ -10019,6 +10251,7 @@ natalSihua: [],
 sihuaMarks: [],
 selfTransform: [],
 daXianRange: [daStart, daStart + 9],
+daXianYearRange: [(Number(data.birthYear) || 1990) + daStart - 1, (Number(data.birthYear) || 1990) + daStart + 8],
 isMing: bIdx === mingIdx,
 isShen: name === data.shenPalaceName,
 isLaiYin: name === data.laiYinPalaceName,
@@ -10445,7 +10678,7 @@ return `
         </div>
         <div class="flex flex-wrap items-center justify-between gap-0.5 mt-1 pt-0.5 sm:pt-1 border-t border-[var(--card-border)]">
           <div class="flex flex-wrap gap-0.5">${badges.join("")}</div>
-          <span class="text-[9px] sm:text-xs font-mono text-[var(--muted-foreground)] ml-auto">${p.daXianRange[0]}-${p.daXianRange[1]}</span>
+          <span class="text-[9px] sm:text-xs font-mono text-[var(--muted-foreground)] ml-auto" title="${p.daXianYearRange ? `大限 ${p.daXianRange[0]}〜${p.daXianRange[1]}歳（西暦${p.daXianYearRange[0]}〜${p.daXianYearRange[1]}年旧正月〜）` : ""}">${p.daXianRange[0]}-${p.daXianRange[1]}${p.daXianYearRange ? `<span class="hidden md:inline text-[10px] opacity-80 ml-1">(${p.daXianYearRange[0]}〜${String(p.daXianYearRange[1]).slice(-2)})</span>` : ""}</span>
         </div>
       </button>
     `;
@@ -13955,7 +14188,7 @@ ${z.flyingTable.map(row => `
       <div class="p-3.5 rounded-xl border border-[var(--primary)] bg-[var(--card)] space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="text-sm font-bold text-[var(--foreground)]">選択中：${esc(selP.name)}（${esc(selP.ganzhi)}）— ${esc(selP.meaning)}</div>
-          <span class="text-xs font-mono text-[var(--muted-foreground)]">大限 ${selP.daXianRange[0]}〜${selP.daXianRange[1]}歳</span>
+          <span class="text-xs font-mono text-[var(--muted-foreground)]">大限 ${selP.daXianRange[0]}〜${selP.daXianRange[1]}歳${selP.daXianYearRange ? `（西暦${selP.daXianYearRange[0]}〜${selP.daXianYearRange[1]}年旧正月〜）` : ""}</span>
         </div>
         <div class="text-xs text-[var(--foreground)] space-y-1">
           <div><span class="text-[var(--muted-foreground)]">主星：</span><strong>${selP.mainStars.length ? esc(selP.mainStars.join("・")) : "なし（対宮 " + esc(z.palaces[(selIdx + 6) % 12].mainStars.join("・")) + " を借星）"}</strong></div>
@@ -13963,6 +14196,84 @@ ${z.flyingTable.map(row => `
           <div><span class="text-[var(--muted-foreground)]">この宮からの飛化（宮干 ${esc(selFly.stem)}）：</span>${selFly.flights.map(f => `${esc(f.short)}:${esc(f.star)}→${esc(f.destPalace)}${f.isSelf ? "(自化)" : f.isCentripetal ? "(向心)" : ""}`).join(" ／ ")}</div>
         </div>
       </div>
+
+      ${(z.hakakuAnalysis || z.sihuaKaitai) ? `
+<details class="rounded-xl border border-[var(--card-border)] bg-[var(--card)] overflow-hidden" open>
+<summary class="px-3.5 py-2.5 text-xs font-bold text-[var(--foreground)] cursor-pointer select-none flex items-center justify-between">
+<span>🔎 欽天四化・解体新書解析（破格・多重破格／自宮・他宮／同宮四化・格局）</span>
+<span class="text-[var(--muted-foreground)] font-normal shrink-0 ml-2">タップで開閉</span>
+</summary>
+<div class="p-3 border-t border-[var(--card-border)] space-y-3 text-xs">
+  ${z.patterns && z.patterns.length ? `
+    <div class="space-y-1">
+      <div class="font-bold text-[var(--primary)]">✦ 検出された格局・夾命</div>
+      <div class="flex flex-wrap gap-1.5">
+        ${z.patterns.map(pt => `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)]" title="${esc(pt.desc)}">${esc(pt.name)}</span>`).join("")}
+      </div>
+    </div>
+  ` : ""}
+  ${z.mingWuXingYao ? `
+    <div class="p-2.5 rounded-lg border border-[var(--primary)] bg-[var(--content)] space-y-1">
+      <div class="font-bold text-[var(--primary)]">✦ 命無星曜格の立体鑑定（建前×本音）</div>
+      <div class="text-[11px] leading-relaxed text-[var(--foreground)]">
+        <div><strong>建前（三方四正）：</strong>${esc(z.mingWuXingYao.tatemae)}</div>
+        <div><strong>本音（福徳宮）：</strong>${esc(z.mingWuXingYao.honne)}</div>
+        <div><strong>命宮の副星：</strong>${esc(z.mingWuXingYao.mingSubStars)}</div>
+      </div>
+    </div>
+  ` : ""}
+  ${z.hakakuAnalysis ? `
+    <div class="space-y-1.5">
+      <div class="flex flex-wrap items-center justify-between gap-1">
+        <span class="font-bold text-[var(--primary)]">✦ 破格（内面の葛藤）＆ 多重破格</span>
+        ${z.hakakuAnalysis.multiHakakuPalaces.length ? `<span class="text-[10.5px] px-2 py-0.5 rounded-full font-bold" style="background:color-mix(in srgb, var(--warning) 18%, var(--content)); color:var(--warning);">多重破格：${z.hakakuAnalysis.multiHakakuPalaces.map(m => `${esc(m.palace)}(${m.count}重)`).join("・")}</span>` : ""}
+      </div>
+      ${z.hakakuAnalysis.items.length ? `
+        <div class="space-y-1.5">
+          ${z.hakakuAnalysis.items.map(h => `
+            <div class="p-2 rounded-lg border border-[var(--border)] bg-[var(--content)] space-y-0.5">
+              <div class="flex flex-wrap items-center justify-between gap-1">
+                <span class="font-bold text-[var(--foreground)]">${esc(h.palace)}<span class="ml-1 text-[10px] font-normal text-[var(--muted-foreground)]">(${h.isSelfGong ? "自宮" : "他宮"}｜${esc(h.route)})</span></span>
+                <span class="text-[10.5px] font-bold px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--card-border)]" style="color:${h.type.includes("同象") ? "var(--warning)" : "var(--error)"};">${esc(h.combo)}・${esc(h.type)}</span>
+              </div>
+              <div class="text-[11px] text-[var(--foreground)] leading-snug">${esc(h.desc)}</div>
+            </div>
+          `).join("")}
+        </div>
+      ` : `<div class="p-2 rounded-lg border border-[var(--border)] bg-[var(--content)] text-[11px] text-[var(--muted-foreground)]">生年四化と自化・向心力による破格はありません（内面の葛藤が少なく素直に力を伸ばしやすい配置）。</div>`}
+      <div class="text-[10.5px] text-[var(--muted-foreground)]">${esc(z.hakakuAnalysis.note)}</div>
+    </div>
+  ` : ""}
+  ${z.sihuaKaitai ? `
+    <div class="space-y-1.5">
+      <div class="font-bold text-[var(--primary)]">✦ 生年四化の「自宮／他宮」読み分け＆対宮照射（化権・化忌＝絶対的／化禄・化科＝柔軟）</div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+        ${z.sihuaKaitai.sihuaByGong.map(s => `
+          <div class="p-2 rounded-lg border border-[var(--border)] bg-[var(--content)] space-y-0.5 text-[11px]">
+            <div class="flex items-center justify-between gap-1">
+              <strong class="text-[var(--foreground)]">${esc(s.kind)}（${esc(s.star)}）→ ${esc(s.palaceName)}</strong>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--card-border)] text-[var(--muted-foreground)]">${s.isSelfGong ? "自宮" : "他宮"}</span>
+            </div>
+            <div class="text-[var(--foreground)] leading-snug">${esc(s.reading)}</div>
+            <div class="text-[10px] text-[var(--muted-foreground)]">強さ：${esc(s.strength)} ／ 対宮「${esc(s.oppPalace)}」にも作用</div>
+          </div>
+        `).join("")}
+      </div>
+      ${z.sihuaKaitai.dualNatalSihua.length ? `
+        <div class="space-y-1 pt-1">
+          <div class="font-bold text-[var(--foreground)]">※ 生年四化2つ同宮（禄随忌走・科随権走）</div>
+          ${z.sihuaKaitai.dualNatalSihua.map(d => `
+            <div class="p-2 rounded-lg border border-[var(--primary)] bg-[var(--content)] text-[11px] leading-snug">
+              <strong>${esc(d.palace)}（${esc(d.gongType)}）</strong>：${esc(d.combo)}【${esc(d.principle)}】— ${esc(d.desc)}
+            </div>
+          `).join("")}
+        </div>
+      ` : ""}
+    </div>
+  ` : ""}
+</div>
+</details>
+` : ""}
 
       ${z.rikiDetails ? `
 <details class="rounded-xl border border-[var(--card-border)] bg-[var(--card)] overflow-hidden">
