@@ -447,6 +447,7 @@
         </div>
         <nav class="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full" aria-label="メインナビゲーション">
           <button type="button" data-tab="reading" class="nav-pill active">鑑定</button>
+          <button type="button" data-tab="photo" class="nav-pill">📷 画像読取</button>
           <button type="button" data-tab="deck" class="nav-pill">36枚</button>
           <button type="button" data-tab="combos" class="nav-pill">2枚の組み合わせ</button>
           <button type="button" data-tab="questions" class="nav-pill">質問</button>
@@ -694,6 +695,148 @@
         </div>
       </div>
       <div id="recordsList" class="space-y-4"></div>
+    </section>
+
+    <!-- TAB 6: 画像読取 (Read Spread from Card Photo) -->
+    <section id="tab-photo" class="hidden space-y-5">
+      <!-- Step 1: Upload / Camera & Preview -->
+      <div class="reading-panel p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-serif-jp text-lg font-bold text-[#221b1d]">📷 展開写真からカードを読み取る</h2>
+            <p class="text-xs text-[#7a6d70] mt-0.5">テーブルに並べたルノルマンカードの写真をアップすると、展開を自動認識して鑑定画面へ反映できます。</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="photoCameraInput" class="cursor-pointer px-3.5 py-2 text-xs font-bold rounded-lg bg-[#4c1321] text-[#fdf6e7] hover:bg-[#641c2f] transition-colors">
+              📸 カメラで撮影
+            </label>
+            <label for="photoFileInput" class="cursor-pointer px-3.5 py-2 text-xs font-medium rounded-lg border border-[#dfd7ca] bg-white hover:bg-[#f6f1e9] text-[#221b1d]">
+              🖼 画像を選ぶ
+            </label>
+            <input id="photoCameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
+            <input id="photoFileInput" type="file" accept="image/*" class="hidden" />
+          </div>
+        </div>
+
+        <!-- Dropzone / Preview -->
+        <div id="photoDropZone" class="border-2 border-dashed border-[#d8cdbc] rounded-2xl bg-[#faf7f2] p-5 text-center transition-colors">
+          <div id="photoEmptyHint" class="py-6 space-y-2">
+            <div class="text-3xl">🃏📷</div>
+            <div class="text-sm font-bold text-[#3b2c30]">ここにカード展開の写真をドラッグ＆ドロップ、または上のボタンから選択</div>
+            <p class="text-xs text-[#7a6d70]">1枚・2枚・3枚・4枚・5枚・9枚（3×3）・36枚（グランタブロー）に対応しています</p>
+          </div>
+          <div id="photoPreviewWrap" class="hidden space-y-3">
+            <div class="relative overflow-auto max-h-[420px] rounded-xl bg-[#1d0e12] p-2 flex items-center justify-center">
+              <img id="photoPreviewImg" alt="アップロードしたカード展開写真" class="max-w-full max-h-[390px] object-contain rounded-lg transition-transform duration-200" />
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" id="photoRotLeftBtn" class="px-2.5 py-1.5 rounded-lg border border-[#dfd7ca] bg-white hover:bg-[#f6f1e9]">↺ 左90°</button>
+                <button type="button" id="photoRotRightBtn" class="px-2.5 py-1.5 rounded-lg border border-[#dfd7ca] bg-white hover:bg-[#f6f1e9]">↻ 右90°</button>
+                <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#dfd7ca] bg-white cursor-pointer">
+                  <input id="photoEnhanceChk" type="checkbox" class="accent-[#4c1321]" />
+                  <span>文字強調（OCR精度UP）</span>
+                </label>
+              </div>
+              <button type="button" id="photoClearImgBtn" class="px-2.5 py-1.5 rounded-lg border border-[#eccfd3] text-[#9c2d3b] bg-[#fdf5f6] hover:bg-[#fae6e8]">画像をクリア</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Reading Methods -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5 pt-1">
+          <!-- Method A: In-App OCR -->
+          <div class="p-4 rounded-xl border border-[#e7e0d5] bg-[#fcfaf6] flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-[#4c1321]">方法1：アプリ内OCR（無料）</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">キー不要</span>
+              </div>
+              <p class="text-xs text-[#6a5d60] mt-1.5 leading-relaxed">画像に印刷されたカード番号（1〜36）や英日カード名をブラウザ内で自動抽出します。</p>
+            </div>
+            <div class="space-y-2">
+              <button type="button" id="photoRunOcrBtn" class="w-full py-2 px-3 rounded-lg bg-[#4c1321] text-[#fdf6e7] text-xs font-bold hover:bg-[#641c2f] disabled:opacity-50">
+                🔍 画像からOCRで自動読取
+              </button>
+              <div id="photoOcrStatus" class="hidden text-[11px] text-[#5c5053]"></div>
+            </div>
+          </div>
+
+          <!-- Method B: AI Prompt Copy & Paste -->
+          <div class="p-4 rounded-xl border border-[#e7e0d5] bg-[#fcfaf6] flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-[#4c1321]">方法2：AIプロンプト連携</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">高精度・無料</span>
+              </div>
+              <p class="text-xs text-[#6a5d60] mt-1.5 leading-relaxed">ChatGPT / Claude / Gemini に写真と一緒に貼る専用プロンプトをコピーし、返答を下の欄へ貼り付けます。</p>
+            </div>
+            <button type="button" id="photoCopyPromptBtn" class="w-full py-2 px-3 rounded-lg border border-[#c8a258] bg-[#fbf6ee] text-[#3a0f1a] text-xs font-bold hover:bg-[#f2e8d9]">
+              📋 AI読取プロンプトをコピー
+            </button>
+          </div>
+
+          <!-- Method C: Direct Gemini Vision API (Optional) -->
+          <div class="p-4 rounded-xl border border-[#e7e0d5] bg-[#fcfaf6] flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-[#4c1321]">方法3：Gemini AI直接読取</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200">任意設定</span>
+              </div>
+              <p class="text-xs text-[#6a5d60] mt-1.5 leading-relaxed">Gemini APIキーを端末に保存すると、イラストのみのカードや36枚展開もボタン1回で高精度認識します。</p>
+            </div>
+            <div class="space-y-2">
+              <div class="flex items-center gap-1.5">
+                <input id="photoGeminiKeyInput" type="password" placeholder="Gemini API Key（端末内のみ保存）" class="flex-1 min-w-0 text-[11px] px-2.5 py-1.5 rounded-lg border border-[#dfd7ca] bg-white focus:outline-none focus:border-[#4c1321]" />
+                <button type="button" id="photoSaveKeyBtn" class="px-2.5 py-1.5 rounded-lg border border-[#dfd7ca] bg-white hover:bg-[#f6f1e9] text-[11px] font-medium shrink-0">保存</button>
+              </div>
+              <button type="button" id="photoRunAiBtn" class="w-full py-2 px-3 rounded-lg bg-[#2c1219] text-[#f5d388] text-xs font-bold hover:bg-[#4c1321] disabled:opacity-50">
+                ✨ AIで画像を直接読み取る
+              </button>
+              <div id="photoAiStatus" class="hidden text-[11px] text-[#5c5053]"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Text Paste / Parse Area -->
+      <div class="reading-panel p-5 sm:p-6 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-serif-jp text-base font-bold text-[#221b1d]">読み取りテキスト（OCR結果／AIの返答を貼り付け）</h3>
+            <p class="text-xs text-[#7a6d70]">番号（例：22, 33, 31）やカード名（例：道・鍵・太陽 / Crossroads, Key, Sun）を自由な書式で貼り付けて自動抽出できます。</p>
+          </div>
+          <button type="button" id="photoParseTextBtn" class="px-4 py-2 rounded-lg bg-[#4c1321] text-[#fdf6e7] text-xs font-bold hover:bg-[#641c2f]">
+            テキストからカードを抽出
+          </button>
+        </div>
+        <textarea id="photoRawText" rows="4" class="w-full text-xs sm:text-sm p-3 rounded-xl border border-[#dfd7ca] bg-[#fcfaf6] focus:outline-none focus:border-[#4c1321]" placeholder="例：&#10;1: 22 道&#10;2: 33 鍵&#10;3: 31 太陽&#10;（または 22, 33, 31 や Rider, Clover, Ship のように番号・カード名を並べるだけでOK）"></textarea>
+      </div>
+
+      <!-- Step 3: Detected Cards Review & Apply -->
+      <div class="reading-panel p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#ede7dc]">
+          <div>
+            <h3 class="font-serif-jp text-base font-bold text-[#221b1d]">読み取り結果の確認・微調整 <span id="photoDetectedCount" class="ml-1.5 text-xs font-sans font-bold px-2 py-0.5 rounded-full bg-[#f3ede3] text-[#4c1321]">0枚</span></h3>
+            <p class="text-xs text-[#7a6d70] mt-0.5">誤認識があればカードを選んで修正できます。枚数に応じてスプレッドを自動提案します。</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="photoSpreadSelect" class="text-xs px-3 py-2 rounded-lg border border-[#dfd7ca] bg-white text-[#221b1d]"></select>
+            <button type="button" id="photoAddCardBtn" class="px-3 py-2 rounded-lg border border-[#dfd7ca] bg-white hover:bg-[#f6f1e9] text-xs font-medium">＋ カード追加</button>
+            <button type="button" id="photoClearCardsBtn" class="px-3 py-2 rounded-lg border border-[#eccfd3] text-[#9c2d3b] bg-[#fdf5f6] hover:bg-[#fae6e8] text-xs">クリア</button>
+          </div>
+        </div>
+
+        <div id="photoDetectedGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-2.5"></div>
+
+        <!-- Optional Question + Apply CTA -->
+        <div class="pt-3 border-t border-[#ede7dc] flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <input id="photoQuestionInput" type="text" placeholder="占的（質問）をここで入力してもOK（任意）" class="flex-1 text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-[#dfd7ca] bg-[#fcfaf6] focus:outline-none focus:border-[#4c1321]" />
+          <button type="button" id="photoApplyToReadingBtn" class="px-5 py-2.5 rounded-xl bg-[#4c1321] text-[#fdf6e7] text-sm font-bold hover:bg-[#641c2f] shadow-sm disabled:opacity-40 whitespace-nowrap">
+            ✨ この展開で鑑定画面へ反映する
+          </button>
+        </div>
+      </div>
     </section>
 
   </main>
@@ -3105,6 +3248,533 @@
     }
 
     // =========================================================================
+    // 15.5. PHOTO SPREAD READING (OCR / AI Prompt Parser / Gemini Vision API)
+    // =========================================================================
+    const GEMINI_KEY_STORAGE = "lenormand_gemini_api_key_v1";
+    const photoState = {
+      dataUrl: null,
+      rotateDeg: 0,
+      enhance: false,
+      detectedIds: [],
+      spreadId: "three_time",
+      ocrBusy: false,
+      aiBusy: false
+    };
+
+    const CARD_ALIASES = {
+      1: ["騎士", "騎手", "ライダー", "rider", "cavalier"],
+      2: ["クローバー", "四つ葉", "clover"],
+      3: ["船", "シップ", "ship"],
+      4: ["家", "ハウス", "house"],
+      5: ["樹木", "木", "ツリー", "tree"],
+      6: ["雲", "クラウド", "clouds", "cloud"],
+      7: ["ヘビ", "蛇", "へび", "スネーク", "snake"],
+      8: ["棺", "ひつぎ", "コフィン", "coffin"],
+      9: ["花束", "ブーケ", "bouquet", "flowers"],
+      10: ["鎌", "カマ", "かま", "サイズ", "scythe"],
+      11: ["鞭", "ムチ", "むち", "ウィップ", "whip", "rod", "broom"],
+      12: ["鳥", "フクロウ", "ふくろう", "バード", "birds", "bird", "owls", "owl"],
+      13: ["子供", "子ども", "こども", "チャイルド", "child"],
+      14: ["キツネ", "狐", "きつね", "フォックス", "fox"],
+      15: ["熊", "クマ", "くま", "ベアー", "ベア", "bear"],
+      16: ["星", "スター", "stars", "star"],
+      17: ["コウノトリ", "こうのとり", "ストーク", "stork"],
+      18: ["犬", "イヌ", "いぬ", "ドッグ", "dog"],
+      19: ["塔", "タワー", "tower"],
+      20: ["庭園", "庭", "ガーデン", "garden"],
+      21: ["山", "マウンテン", "mountain"],
+      22: ["道", "十字路", "分かれ道", "クロスロード", "crossroads", "crossroad", "paths", "path", "way"],
+      23: ["ネズミ", "鼠", "ねずみ", "マウス", "mice", "mouse"],
+      24: ["ハート", "心臓", "heart"],
+      25: ["指輪", "リング", "ring"],
+      26: ["本", "ブック", "book"],
+      27: ["手紙", "レター", "letter"],
+      28: ["紳士", "男性", "ジェントルマン", "gentleman", "man"],
+      29: ["淑女", "女性", "レディ", "lady", "woman"],
+      30: ["ユリ", "百合", "ゆり", "リリー", "lily", "lilies"],
+      31: ["太陽", "サン", "sun"],
+      32: ["月", "ムーン", "moon"],
+      33: ["鍵", "カギ", "かぎ", "キー", "key"],
+      34: ["魚", "フィッシュ", "fish"],
+      35: ["錨", "イカリ", "いかり", "アンカー", "anchor"],
+      36: ["十字架", "クロス", "cross"]
+    };
+
+    function parseLenormandText(raw) {
+      if (!raw || !raw.trim()) return [];
+      const found = [];
+      const seen = new Set();
+      const pushId = (id) => {
+        const n = Number(id);
+        if (n >= 1 && n <= 36 && !seen.has(n)) {
+          seen.add(n);
+          found.push(n);
+        }
+      };
+
+      // Normalize full-width digits/punctuation
+      const normalized = raw
+        .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+        .replace(/[、，・／|｜;；]/g, ",");
+
+      // Try JSON array first (e.g., [22, 33, 31] or {"cards":[...]})
+      try {
+        const jm = normalized.match(/\[[\s\d,]+\]/);
+        if (jm) {
+          const arr = JSON.parse(jm[0]);
+          if (Array.isArray(arr) && arr.length > 0 && arr.every(x => Number.isInteger(x) && x >= 1 && x <= 36)) {
+            arr.forEach(pushId);
+            if (found.length > 0) return found;
+          }
+        }
+      } catch {}
+
+      const matchAliasInChunk = (chunk) => {
+        const lower = chunk.toLowerCase();
+        // Sort aliases by length desc so longer names match before shorter substrings
+        const hits = [];
+        for (const [idStr, aliases] of Object.entries(CARD_ALIASES)) {
+          const id = Number(idStr);
+          for (const al of aliases) {
+            const isAscii = /^[a-z]+$/i.test(al);
+            let idx = -1;
+            if (isAscii) {
+              const m = lower.match(new RegExp(`\\b${al}\\b`, "i"));
+              if (m) idx = m.index;
+            } else {
+              idx = lower.indexOf(al.toLowerCase());
+            }
+            if (idx !== -1) {
+              hits.push({ id, idx, len: al.length });
+              break;
+            }
+          }
+        }
+        hits.sort((a, b) => a.idx - b.idx || b.len - a.len);
+        return hits.map(h => h.id);
+      };
+
+      const lines = normalized.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const isLinePerCard = lines.length >= 2 && lines.every(l => !/,/.test(l) || /^\s*(?:[\d①-⑨]+|ハウス|第?\d+枚)/.test(l));
+
+      if (isLinePerCard) {
+        lines.forEach(line => {
+          // Strip leading position markers like "1:", "①", "1枚目：", "ハウス1："
+          const body = line
+            .replace(/^\s*(?:ハウス\s*\d{1,2}|第?\s*\d{1,2}\s*枚?目?|[①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳]|\d{1,2}\s*[:：\.\)）]|[-*•])\s*/i, "")
+            .replace(/^\s*[:：\-→➔]\s*/, "");
+          // Prefer explicit card number 1..36 in body, or alias match
+          const numMatch = body.match(/(?:^|\D)(3[0-6]|[12]\d|[1-9])(?:\D|$)/);
+          const aliasIds = matchAliasInChunk(body);
+          if (aliasIds.length > 0) {
+            aliasIds.forEach(pushId);
+          } else if (numMatch) {
+            pushId(numMatch[1]);
+          }
+        });
+      }
+
+      if (found.length === 0) {
+        // Tokenize by comma / whitespace / arrows
+        const tokens = normalized.split(/[,→➔\s]+/).filter(Boolean);
+        for (const tok of tokens) {
+          // Skip obvious position labels like "1:" or "1枚目"
+          if (/^(?:\d{1,2}[:：\.\)）]|ハウス\d+|第?\d+枚目?)$/.test(tok)) continue;
+          const aliasIds = matchAliasInChunk(tok);
+          if (aliasIds.length > 0) {
+            aliasIds.forEach(pushId);
+          } else {
+            const m = tok.match(/^(?:No\.?|#)?(3[0-6]|[12]\d|[1-9])$/i);
+            if (m) pushId(m[1]);
+          }
+        }
+      }
+
+      // Final fallback: scan entire text for any card names in order
+      if (found.length === 0) {
+        matchAliasInChunk(normalized).forEach(pushId);
+      }
+      return found.slice(0, 36);
+    }
+
+    function suggestSpreadForCount(count) {
+      if (count <= 1) return "one";
+      if (count === 2) return "two";
+      if (count === 3) return "three_time";
+      if (count === 4) return "four_day";
+      if (count === 5) return "five_line";
+      if (count <= 9) return "nine_box";
+      return "grand_tableau";
+    }
+
+    let _lenormandTesseractPromise = null;
+    function loadTesseractLib() {
+      if (window.Tesseract) return Promise.resolve(window.Tesseract);
+      if (_lenormandTesseractPromise) return _lenormandTesseractPromise;
+      _lenormandTesseractPromise = new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+        s.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error("OCRの初期化に失敗しました"));
+        s.onerror = () => { _lenormandTesseractPromise = null; reject(new Error("OCRライブラリの読み込みに失敗しました")); };
+        document.head.appendChild(s);
+      });
+      return _lenormandTesseractPromise;
+    }
+
+    function preparePhotoCanvas(dataUrl, rotateDeg, enhance) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const rad = ((rotateDeg % 360) + 360) % 360 * Math.PI / 180;
+          const swap = Math.abs(rotateDeg % 180) === 90;
+          const maxDim = 1800;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const w = Math.round(img.width * scale);
+          const h = Math.round(img.height * scale);
+          const canvas = document.createElement("canvas");
+          canvas.width = swap ? h : w;
+          canvas.height = swap ? w : h;
+          const ctx = canvas.getContext("2d");
+          ctx.translate(canvas.width / 2, canvas.height / 2);
+          ctx.rotate(rad);
+          ctx.drawImage(img, -w / 2, -h / 2, w, h);
+          if (enhance) {
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const d = imgData.data;
+            for (let i = 0; i < d.length; i += 4) {
+              const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+              const v = Math.max(0, Math.min(255, (g - 128) * 1.6 + 138));
+              d[i] = d[i + 1] = d[i + 2] = v;
+            }
+            ctx.putImageData(imgData, 0, 0);
+          }
+          resolve(canvas.toDataURL("image/jpeg", 0.9));
+        };
+        img.onerror = () => reject(new Error("画像の読み込みに失敗しました"));
+        img.src = dataUrl;
+      });
+    }
+
+    function updatePhotoPreviewUI() {
+      const empty = document.getElementById("photoEmptyHint");
+      const wrap = document.getElementById("photoPreviewWrap");
+      const img = document.getElementById("photoPreviewImg");
+      if (!photoState.dataUrl) {
+        empty.classList.remove("hidden");
+        wrap.classList.add("hidden");
+        return;
+      }
+      empty.classList.add("hidden");
+      wrap.classList.remove("hidden");
+      img.src = photoState.dataUrl;
+      img.style.transform = `rotate(${photoState.rotateDeg}deg)`;
+      img.style.filter = photoState.enhance ? "grayscale(1) contrast(1.5)" : "none";
+    }
+
+    function renderPhotoDetectedGrid() {
+      const grid = document.getElementById("photoDetectedGrid");
+      const countEl = document.getElementById("photoDetectedCount");
+      const applyBtn = document.getElementById("photoApplyToReadingBtn");
+      const spSel = document.getElementById("photoSpreadSelect");
+      const sp = SPREADS.find(s => s.id === photoState.spreadId) || SPREADS[0];
+
+      countEl.textContent = `${photoState.detectedIds.length}枚`;
+      applyBtn.disabled = photoState.detectedIds.length === 0;
+      if (spSel && spSel.value !== photoState.spreadId) spSel.value = photoState.spreadId;
+
+      if (photoState.detectedIds.length === 0) {
+        grid.innerHTML = `<div class="col-span-full py-6 text-center text-xs text-[#7a6d70]">まだカードが読み取られていません。上の方法で読み取るか、「＋ カード追加」から手動で並べることもできます。</div>`;
+        return;
+      }
+
+      grid.innerHTML = photoState.detectedIds.map((cid, idx) => {
+        const card = CARDS.find(c => c.id === cid) || CARDS[0];
+        const posLabel = sp.positions[idx] || `カード ${idx + 1}`;
+        const opts = CARDS.map(c => `<option value="${c.id}" ${c.id === cid ? "selected" : ""}>${c.id} ${c.ja}</option>`).join("");
+        return `
+          <div class="p-2.5 rounded-xl border border-[#e7dfd3] bg-[#faf7f2] flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] font-bold text-[#4c1321] truncate" title="${escapeHtml(posLabel)}">${escapeHtml(posLabel)}</span>
+              <button type="button" data-photo-rm="${idx}" class="photo-rm-btn text-[11px] text-[#9c2d3b] hover:bg-rose-100 rounded px-1" title="削除">✕</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <img src="${card.img}" alt="${escapeHtml(card.ja)}" class="w-10 h-14 object-cover rounded border border-[#c8a258] shrink-0 cursor-pointer" data-card-id="${card.id}" />
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-bold text-[#221b1d] truncate">${card.id}. ${escapeHtml(card.ja)}</div>
+                <div class="text-[10px] text-[#7a6d70] truncate">${escapeHtml(card.en)}</div>
+              </div>
+            </div>
+            <select data-photo-idx="${idx}" class="photo-card-sel w-full text-[11px] px-1.5 py-1 rounded-lg border border-[#dfd7ca] bg-white">
+              ${opts}
+            </select>
+          </div>
+        `;
+      }).join("");
+
+      grid.querySelectorAll(".photo-card-sel").forEach(sel => {
+        sel.addEventListener("change", (e) => {
+          const idx = Number(e.target.dataset.photoIdx);
+          const newId = Number(e.target.value);
+          const dupIdx = photoState.detectedIds.indexOf(newId);
+          if (dupIdx !== -1 && dupIdx !== idx) {
+            // Swap so duplicates never occur
+            photoState.detectedIds[dupIdx] = photoState.detectedIds[idx];
+          }
+          photoState.detectedIds[idx] = newId;
+          renderPhotoDetectedGrid();
+        });
+      });
+      grid.querySelectorAll(".photo-rm-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          photoState.detectedIds.splice(Number(btn.dataset.photoRm), 1);
+          renderPhotoDetectedGrid();
+        });
+      });
+    }
+
+    function applyParsedCards(ids, sourceLabel) {
+      if (!ids || ids.length === 0) {
+        showToast(`${sourceLabel}からカードを特定できませんでした。テキスト欄で番号やカード名を確認してください。`);
+        return;
+      }
+      photoState.detectedIds = ids;
+      photoState.spreadId = suggestSpreadForCount(ids.length);
+      renderPhotoDetectedGrid();
+      showToast(`${sourceLabel}で ${ids.length} 枚のカードを読み取りました`);
+    }
+
+    async function runPhotoOcr() {
+      if (!photoState.dataUrl) {
+        showToast("先にカード展開の画像を選択してください");
+        return;
+      }
+      if (photoState.ocrBusy) return;
+      photoState.ocrBusy = true;
+      const btn = document.getElementById("photoRunOcrBtn");
+      const status = document.getElementById("photoOcrStatus");
+      btn.disabled = true;
+      status.classList.remove("hidden");
+      status.textContent = "OCRエンジンを準備しています…";
+      try {
+        const Tesseract = await loadTesseractLib();
+        const processedUrl = await preparePhotoCanvas(photoState.dataUrl, photoState.rotateDeg, photoState.enhance);
+        status.textContent = "画像を解析中…（初回は言語データ読込のため数秒かかります）";
+        const res = await Tesseract.recognize(processedUrl, "eng+jpn", {
+          logger: m => {
+            if (m.status === "recognizing text" && typeof m.progress === "number") {
+              status.textContent = `文字を読み取り中… ${Math.round(m.progress * 100)}%`;
+            }
+          }
+        });
+        const rawText = (res && res.data && res.data.text) ? res.data.text.trim() : "";
+        document.getElementById("photoRawText").value = rawText;
+        const ids = parseLenormandText(rawText);
+        status.textContent = ids.length > 0
+          ? `完了：${ids.length}枚のカードを検出しました`
+          : "文字は読み取りましたが、カード番号・名称を自動特定できませんでした（方法2または方法3もお試しください）";
+        applyParsedCards(ids, "アプリ内OCR");
+      } catch (err) {
+        status.textContent = `エラー：${err.message || "OCR読取に失敗しました"}`;
+        showToast("OCR読取に失敗しました");
+      } finally {
+        photoState.ocrBusy = false;
+        btn.disabled = false;
+      }
+    }
+
+    function buildLenormandAiPrompt() {
+      const cardList = CARDS.map(c => `${c.id}:${c.ja}(${c.en})`).join(" / ");
+      return [
+        "この写真に写っているルノルマンカードの展開を、左上から右へ（複数段ある場合は上の段から下の段へ順に）読み取ってください。",
+        "以下の形式のみで1行に1枚ずつ書き出してください（解説は不要です）：",
+        "1: 番号 カード名",
+        "2: 番号 カード名",
+        "...",
+        "",
+        "【対応するルノルマン36枚一覧】",
+        cardList
+      ].join("\n");
+    }
+
+    async function runPhotoGeminiAi() {
+      if (!photoState.dataUrl) {
+        showToast("先にカード展開の画像を選択してください");
+        return;
+      }
+      const key = (document.getElementById("photoGeminiKeyInput").value || "").trim();
+      if (!key) {
+        showToast("Gemini APIキーを入力してください（キーなしの場合は方法1または方法2をご利用ください）");
+        return;
+      }
+      if (photoState.aiBusy) return;
+      photoState.aiBusy = true;
+      const btn = document.getElementById("photoRunAiBtn");
+      const status = document.getElementById("photoAiStatus");
+      btn.disabled = true;
+      status.classList.remove("hidden");
+      status.textContent = "Gemini AIで展開写真を解析中…";
+      try {
+        const processedUrl = await preparePhotoCanvas(photoState.dataUrl, photoState.rotateDeg, false);
+        const base64 = processedUrl.split(",")[1];
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+        const resp = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: buildLenormandAiPrompt() },
+                { inline_data: { mime_type: "image/jpeg", data: base64 } }
+              ]
+            }]
+          })
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data?.error?.message || `HTTP ${resp.status}`);
+        }
+        const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("\n").trim() || "";
+        document.getElementById("photoRawText").value = text;
+        const ids = parseLenormandText(text);
+        status.textContent = ids.length > 0 ? `完了：${ids.length}枚のカードを認識しました` : "回答を受け取りましたがカード番号を抽出できませんでした";
+        applyParsedCards(ids, "Gemini AI");
+      } catch (err) {
+        status.textContent = `エラー：${err.message || "AI読取に失敗しました"}`;
+        showToast("AI読取でエラーが発生しました");
+      } finally {
+        photoState.aiBusy = false;
+        btn.disabled = false;
+      }
+    }
+
+    function renderPhotoTab() {
+      const spSel = document.getElementById("photoSpreadSelect");
+      if (spSel && spSel.options.length === 0) {
+        spSel.innerHTML = SPREADS.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
+        spSel.value = photoState.spreadId;
+      }
+      updatePhotoPreviewUI();
+      renderPhotoDetectedGrid();
+    }
+
+    function initPhotoTab() {
+      const savedKey = (() => { try { return localStorage.getItem(GEMINI_KEY_STORAGE) || ""; } catch { return ""; } })();
+      const keyInp = document.getElementById("photoGeminiKeyInput");
+      if (keyInp && savedKey) keyInp.value = savedKey;
+
+      const handleFile = (file) => {
+        if (!file || !file.type.startsWith("image/")) {
+          showToast("画像ファイルを選択してください");
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          photoState.dataUrl = reader.result;
+          photoState.rotateDeg = 0;
+          updatePhotoPreviewUI();
+          showToast("画像を読み込みました");
+        };
+        reader.readAsDataURL(file);
+      };
+
+      document.getElementById("photoFileInput").addEventListener("change", e => { if (e.target.files[0]) handleFile(e.target.files[0]); e.target.value = ""; });
+      document.getElementById("photoCameraInput").addEventListener("change", e => { if (e.target.files[0]) handleFile(e.target.files[0]); e.target.value = ""; });
+
+      const dz = document.getElementById("photoDropZone");
+      dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("border-[#4c1321]", "bg-[#f4ece2]"); });
+      dz.addEventListener("dragleave", () => { dz.classList.remove("border-[#4c1321]", "bg-[#f4ece2]"); });
+      dz.addEventListener("drop", e => {
+        e.preventDefault();
+        dz.classList.remove("border-[#4c1321]", "bg-[#f4ece2]");
+        if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+      });
+
+      document.getElementById("photoRotLeftBtn").addEventListener("click", () => { photoState.rotateDeg -= 90; updatePhotoPreviewUI(); });
+      document.getElementById("photoRotRightBtn").addEventListener("click", () => { photoState.rotateDeg += 90; updatePhotoPreviewUI(); });
+      document.getElementById("photoEnhanceChk").addEventListener("change", e => { photoState.enhance = e.target.checked; updatePhotoPreviewUI(); });
+      document.getElementById("photoClearImgBtn").addEventListener("click", () => { photoState.dataUrl = null; photoState.rotateDeg = 0; updatePhotoPreviewUI(); });
+
+      document.getElementById("photoRunOcrBtn").addEventListener("click", runPhotoOcr);
+      document.getElementById("photoCopyPromptBtn").addEventListener("click", () => {
+        const prompt = buildLenormandAiPrompt();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(prompt).then(() => showToast("AI読取プロンプトをコピーしました！写真と一緒にAIへ貼ってください"));
+        } else {
+          document.getElementById("photoRawText").value = prompt;
+          showToast("プロンプトをテキスト欄に出力しました");
+        }
+      });
+
+      document.getElementById("photoSaveKeyBtn").addEventListener("click", () => {
+        const v = (keyInp.value || "").trim();
+        try {
+          if (v) localStorage.setItem(GEMINI_KEY_STORAGE, v);
+          else localStorage.removeItem(GEMINI_KEY_STORAGE);
+          showToast(v ? "APIキーをこの端末に保存しました" : "保存済みAPIキーを削除しました");
+        } catch {
+          showToast("保存に失敗しました");
+        }
+      });
+      document.getElementById("photoRunAiBtn").addEventListener("click", runPhotoGeminiAi);
+
+      document.getElementById("photoParseTextBtn").addEventListener("click", () => {
+        const ids = parseLenormandText(document.getElementById("photoRawText").value);
+        applyParsedCards(ids, "テキスト解析");
+      });
+
+      document.getElementById("photoSpreadSelect").addEventListener("change", e => {
+        photoState.spreadId = e.target.value;
+        renderPhotoDetectedGrid();
+      });
+
+      document.getElementById("photoAddCardBtn").addEventListener("click", () => {
+        if (photoState.detectedIds.length >= 36) { showToast("最大36枚までです"); return; }
+        const nextCard = CARDS.find(c => !photoState.detectedIds.includes(c.id));
+        if (nextCard) {
+          photoState.detectedIds.push(nextCard.id);
+          photoState.spreadId = suggestSpreadForCount(photoState.detectedIds.length);
+          renderPhotoDetectedGrid();
+        }
+      });
+
+      document.getElementById("photoClearCardsBtn").addEventListener("click", () => {
+        photoState.detectedIds = [];
+        renderPhotoDetectedGrid();
+      });
+
+      document.getElementById("photoApplyToReadingBtn").addEventListener("click", () => {
+        if (photoState.detectedIds.length === 0) return;
+        const sp = SPREADS.find(s => s.id === photoState.spreadId) || SPREADS[0];
+        const finalIds = photoState.detectedIds.slice(0, sp.count);
+        // If detected count is smaller than spread count, pad with remaining unused cards
+        if (finalIds.length < sp.count) {
+          const rest = CARDS.map(c => c.id).filter(id => !finalIds.includes(id));
+          while (finalIds.length < sp.count && rest.length > 0) {
+            finalIds.push(rest.shift());
+          }
+          showToast(`不足分を補って ${sp.name} に反映しました（手動入力欄で調整できます）`);
+        } else {
+          showToast(`${sp.name} に ${finalIds.length} 枚を反映しました`);
+        }
+        state.spreadId = sp.id;
+        state.drawnIds = finalIds;
+        state.isExample = false;
+        state.qaHistory = [];
+        const qVal = (document.getElementById("photoQuestionInput").value || "").trim();
+        if (qVal) {
+          state.question = qVal;
+          document.getElementById("questionInput").value = qVal;
+        }
+        document.getElementById("spreadSelect").value = state.spreadId;
+        // Switch to manual mode so user can also tweak directly on Reading tab
+        document.getElementById("modeManualBtn").click();
+        renderReading();
+        switchTab("reading");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+
+    // =========================================================================
     // 16. NAVIGATION & EVENT WIRING
     // =========================================================================
     function switchTab(tabId) {
@@ -3112,13 +3782,14 @@
       document.querySelectorAll(".nav-pill").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.tab === tabId);
       });
-      ["reading", "deck", "combos", "questions", "records"].forEach(id => {
+      ["reading", "photo", "deck", "combos", "questions", "records"].forEach(id => {
         document.getElementById(`tab-${id}`).classList.toggle("hidden", id !== tabId);
       });
       document.getElementById("readingStage").classList.toggle("hidden", tabId !== "reading");
 
       const banner = document.getElementById("subTabBanner");
       const descriptions = {
+        photo: "テーブルに並べたルノルマンカードの展開写真から、OCR・AIプロンプト連携・Gemini AIでカードを読み取って鑑定画面へ反映できます。",
         deck: "ルノルマンカード全36枚の一覧です。カードを押すと基本の意味・時期・分野別の読みを確認できます。",
         combos: "2枚のカードを選んで、主語＋述語の組み合わせリーディングを確認できます。",
         questions: "現在の鑑定結果に対して、時期・注意点・行動アドバイス・人物像・個別カードの意味などを自由に質問できます。",
@@ -3131,6 +3802,7 @@
         banner.classList.remove("hidden");
       }
 
+      if (tabId === "photo") renderPhotoTab();
       if (tabId === "deck") renderDeckTab();
       if (tabId === "combos") renderCombosTab();
       if (tabId === "questions") { renderQaContext(); renderQaHistory(); }
@@ -3338,6 +4010,8 @@
       });
 
       // Initial Renders
+      initPhotoTab();
+      renderPhotoTab();
       renderReading();
       renderFeaturedCombos();
       renderQuestionsTab();
