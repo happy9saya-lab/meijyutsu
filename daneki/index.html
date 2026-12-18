@@ -1,0 +1,2382 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>断易鑑定 — 五行易・六爻占術</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234c1321'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='18' fill='%23f5d388'%3E☰%3C/text%3E%3C/svg%3E" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#4c1321" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="断易鑑定" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --wine-deep: #4c1321;
+      --wine-border: rgba(255, 242, 226, 0.24);
+      --wine-input: rgba(34, 8, 15, 0.34);
+      --cream-btn: #fbf6ee;
+      --cream-btn-hover: #f2e8d9;
+      --ivory-bg: #f7f4ee;
+      --ink-main: #221b1d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 0;
+      background-color: var(--ivory-bg);
+      color: var(--ink-main);
+      font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", "Meiryo", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.65;
+    }
+    .font-serif-jp { font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", Georgia, serif; }
+    .stage-wine {
+      background:
+        radial-gradient(ellipse 85% 60% at 50% 0%, rgba(126, 36, 58, 0.45), transparent 72%),
+        linear-gradient(180deg, #531625 0%, #481220 100%);
+      color: #fdf9f4;
+    }
+    .wine-select, .wine-input {
+      background-color: var(--wine-input);
+      border: 1px solid var(--wine-border);
+      color: #fffaf3;
+      border-radius: 10px;
+      transition: border-color 0.18s ease, background-color 0.18s ease;
+    }
+    .wine-select:focus, .wine-input:focus {
+      outline: none;
+      border-color: rgba(255, 240, 212, 0.72);
+      background-color: rgba(30, 7, 13, 0.52);
+    }
+    .wine-select option { background-color: #360d18; color: #fffaf3; }
+    .wine-input::placeholder { color: rgba(253, 244, 232, 0.48); }
+    .btn-cream {
+      background-color: var(--cream-btn);
+      color: #3a0f1a; font-weight: 700;
+      border: 1px solid transparent; border-radius: 10px;
+      transition: transform 0.14s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .btn-cream:hover { background-color: var(--cream-btn-hover); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22); }
+    .btn-cream:active { transform: translateY(1px); }
+    .btn-wine-outline {
+      background-color: rgba(255, 255, 255, 0.05);
+      color: #fbf4ea; border: 1px solid var(--wine-border); border-radius: 10px;
+      transition: background-color 0.16s ease, border-color 0.16s ease;
+    }
+    .btn-wine-outline:hover { background-color: rgba(255, 255, 255, 0.14); border-color: rgba(255, 242, 226, 0.48); }
+    .nav-pill {
+      color: rgba(255, 247, 238, 0.86);
+      border-radius: 9999px; padding: 6px 14px; font-size: 13px; font-weight: 500;
+      transition: background-color 0.16s ease, color 0.16s ease; white-space: nowrap;
+    }
+    .nav-pill:hover { color: #ffffff; background-color: rgba(255, 255, 255, 0.12); }
+    .nav-pill.active {
+      background-color: #ffffff; color: #3a0f1a; font-weight: 700;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Wine Header -->
+  <header class="stage-wine border-b border-white/10 sticky top-0 z-30 shadow-md">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-white/10 border border-[#f5d388]/40 flex items-center justify-center text-[#f5d388] text-base font-bold">☰</div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold font-serif-jp tracking-wide leading-tight">断易鑑定</h1>
+          <div class="text-[10px] text-[#f5d388]/80 tracking-wider">五行易・六爻占術</div>
+        </div>
+      </div>
+      <nav class="flex items-center gap-1 overflow-x-auto pb-0.5">
+        <button class="nav-pill active" data-tab="reading">鑑定</button>
+        <button class="nav-pill" data-tab="hex64">64卦</button>
+        <button class="nav-pill" data-tab="dict">辞典</button>
+        <button class="nav-pill" data-tab="qa">質問</button>
+        <button class="nav-pill flex items-center gap-1" data-tab="records">
+          記録<span id="recordsCountBadge" class="hidden px-1.5 py-0.2 rounded-full text-[10px] bg-[#c8a258] text-white">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Panel 1: 鑑定 -->
+  <div id="panel_reading">
+    <section class="stage-wine pb-6 pt-4 border-b border-[#3a0d18]">
+      <div class="max-w-5xl mx-auto px-4 space-y-4">
+        <!-- モード切替 + 暦バー -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1 bg-black/20 p-1 rounded-xl border border-white/15 overflow-x-auto max-w-full">
+            <button class="mode-tab-btn whitespace-nowrap" data-mode="coin">コイン(三銭法)</button>
+            <button class="mode-tab-btn whitespace-nowrap" data-mode="manual">手動(6爻)</button>
+            <button class="mode-tab-btn whitespace-nowrap" data-mode="hex">卦名・サイコロ</button>
+          </div>
+          <div id="calSummaryBar" class="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs text-[#fdf4e8]"></div>
+        </div>
+
+        <!-- 日時・占的コントロール -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
+          <div class="sm:col-span-2 lg:col-span-4">
+            <label class="block text-[11px] text-[#fdf4e8]/75 mb-1">占日・時刻</label>
+            <div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5">
+              <input id="dateInput" type="date" class="wine-input text-xs px-2.5 py-2 flex-1 min-w-[140px]" />
+              <input id="timeInput" type="time" class="wine-input text-xs px-2 py-2 w-[112px] shrink-0" />
+              <button id="nowBtn" type="button" class="btn-wine-outline text-xs px-2.5 py-2 shrink-0" title="現在日時に設定">今</button>
+            </div>
+            <div class="flex items-center gap-3 mt-1 text-[11px] text-[#fdf4e8]/80">
+              <label class="inline-flex items-center gap-1 cursor-pointer"><input id="ziNextChk" type="checkbox" class="accent-[#c8a258]" />23時以降翌日</label>
+              <label class="inline-flex items-center gap-1 cursor-pointer"><input id="manualCalChk" type="checkbox" class="accent-[#c8a258]" />月日を手動指定</label>
+            </div>
+          </div>
+
+          <div class="lg:col-span-3">
+            <label class="block text-[11px] text-[#fdf4e8]/75 mb-1">占的分類</label>
+            <select id="topicSelect" class="wine-select text-xs px-2.5 py-2 w-full"></select>
+          </div>
+
+          <div class="lg:col-span-2">
+            <label class="block text-[11px] text-[#fdf4e8]/75 mb-1">用神（着目する爻）</label>
+            <select id="yongSelect" class="wine-select text-xs px-2.5 py-2 w-full">
+              <option value="auto">自動（占的分類に従う）</option>
+              <option value="世">世爻（自分自身）</option>
+              <option value="応">応爻（相手・対象）</option>
+              <option value="父母">父母（書類・試験・親・家）</option>
+              <option value="兄弟">兄弟（友人・ライバル・出費）</option>
+              <option value="子孫">子孫（子ども・薬・医師・福徳）</option>
+              <option value="妻財">妻財（金銭・利益・妻・彼女）</option>
+              <option value="官鬼">官鬼（仕事・夫・彼氏・病・霊障）</option>
+            </select>
+          </div>
+
+          <div class="sm:col-span-2 lg:col-span-3">
+            <label class="block text-[11px] text-[#fdf4e8]/75 mb-1">占的（質問）</label>
+            <input id="questionInput" type="text" placeholder="例：この3か月、仕事はどう動く？" class="wine-input text-xs px-3 py-2 w-full" />
+          </div>
+        </div>
+
+        <!-- 手動暦指定ボックス -->
+        <div id="manualCalBox" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3 rounded-xl bg-black/25 border border-white/15">
+          <div>
+            <label class="block text-[11px] text-amber-200 mb-1">月建（手動指定）</label>
+            <select id="manualMonthSel" class="wine-select text-xs px-2.5 py-1.5 w-full"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-amber-200 mb-1">日辰（手動指定）</label>
+            <select id="manualDaySel" class="wine-select text-xs px-2.5 py-1.5 w-full"></select>
+          </div>
+        </div>
+
+        <!-- モード別立卦パネル -->
+        <div id="modeCoinPanel" class="p-3 rounded-xl bg-black/20 border border-white/15 space-y-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="castAllBtn" type="button" class="btn-cream text-xs sm:text-sm px-4 py-2">🪙 6爻まとめてコインを振る</button>
+            <button id="castStepBtn" type="button" class="btn-wine-outline text-xs sm:text-sm px-3.5 py-2">1爻ずつ振る（初爻→上爻）</button>
+          </div>
+          <div id="coinProgress"></div>
+        </div>
+
+        <div id="modeManualPanel" class="hidden p-3 rounded-xl bg-black/20 border border-white/15">
+          <div id="manualLinesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+        </div>
+
+        <div id="modeHexPanel" class="hidden p-3 rounded-xl bg-black/20 border border-white/15 space-y-2.5">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-[#fdf4e8]/75 mb-1">上卦（外卦）</label>
+              <select id="hexUpperSel" class="wine-select text-xs px-2.5 py-1.5 w-full"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-[#fdf4e8]/75 mb-1">下卦（内卦）</label>
+              <select id="hexLowerSel" class="wine-select text-xs px-2.5 py-1.5 w-full"></select>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-xs">
+            <span class="text-[#fdf4e8]/75">動爻：</span>
+            <label class="inline-flex items-center gap-1 cursor-pointer"><input id="hexMove_0" type="checkbox" class="accent-[#c8a258]" />初爻</label>
+            <label class="inline-flex items-center gap-1 cursor-pointer"><input id="hexMove_1" type="checkbox" class="accent-[#c8a258]" />二爻</label>
+            <label class="inline-flex items-center gap-1 cursor-pointer"><input id="hexMove_2" type="checkbox" class="accent-[#c8a258]" />三爻</label>
+            <label class="inline-flex items-center gap-1 cursor-pointer"><input id="hexMove_3" type="checkbox" class="accent-[#c8a258]" />四爻</label>
+            <label class="inline-flex items-center gap-1 cursor-pointer"><input id="hexMove_4" type="checkbox" class="accent-[#c8a258]" />五爻</label>
+            <label class="inline-flex items-center gap-1 cursor-pointer"><input id="hexMove_5" type="checkbox" class="accent-[#c8a258]" />上爻</label>
+          </div>
+        </div>
+
+        <!-- アクションボタン列 -->
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button id="clientViewBtn" type="button" class="btn-wine-outline text-xs px-3.5 py-2">お客様表示</button>
+          <button id="saveRecordBtn" type="button" class="btn-wine-outline text-xs px-3.5 py-2">記録する</button>
+          <button id="exportPngBtn" type="button" class="btn-wine-outline text-xs px-3.5 py-2">画像にする</button>
+          <button id="exportWordBtn" type="button" class="btn-wine-outline text-xs px-3.5 py-2">Wordで保存</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 鑑定結果本体 -->
+    <main id="readingContent" class="max-w-5xl mx-auto px-4 py-6 space-y-5"></main>
+  </div>
+
+  <!-- Panel 2: 64卦 -->
+  <div id="panel_hex64" class="hidden max-w-5xl mx-auto px-4 py-6 w-full space-y-4">
+    <div class="bg-white rounded-2xl border border-[#e7e0d5] p-4 shadow-sm flex flex-wrap items-center gap-2.5">
+      <input id="hexSearchInput" type="text" placeholder="卦名・読み・キーワードで検索（例：六冲、病気、結婚）" class="flex-1 min-w-[200px] text-xs sm:text-sm px-3 py-2 rounded-xl border border-[#ddd4c6] focus:outline-none focus:border-[#4c1321]" />
+      <select id="hexPalaceFilter" class="text-xs px-3 py-2 rounded-xl border border-[#ddd4c6] bg-white"></select>
+      <select id="hexSpecialFilter" class="text-xs px-3 py-2 rounded-xl border border-[#ddd4c6] bg-white">
+        <option value="all">すべての卦形</option>
+        <option value="chong">六冲卦のみ</option>
+        <option value="he">六合卦のみ</option>
+        <option value="yougui">遊魂卦・帰魂卦</option>
+      </select>
+      <span id="hexCountLabel" class="text-xs font-bold text-[#4c1321]">64 / 64卦</span>
+    </div>
+    <div id="hexGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+  </div>
+
+  <!-- Panel 3: 辞典 -->
+  <div id="panel_dict" class="hidden max-w-5xl mx-auto px-4 py-6 w-full space-y-4">
+    <div class="flex flex-wrap items-center gap-2">
+      <button class="dict-sub-btn" data-sub="beasts">六獣象意（6種）</button>
+      <button class="dict-sub-btn" data-sub="effects">特殊効果 完全体系（37種）</button>
+      <button class="dict-sub-btn" data-sub="tables">十二支・十二運・六親 早見表</button>
+    </div>
+    <div id="dictBody"></div>
+  </div>
+
+  <!-- Panel 4: 質問チャット -->
+  <div id="panel_qa" class="hidden max-w-4xl mx-auto px-4 py-6 w-full space-y-4">
+    <div class="bg-white rounded-2xl border border-[#e7e0d5] p-4 sm:p-6 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#ede7dc]">
+        <h2 class="text-base sm:text-lg font-bold font-serif-jp text-[#2c1219]">鑑定結果への質問チャット</h2>
+        <button id="qaClearBtn" type="button" class="text-xs px-3 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-600">会話をクリア</button>
+      </div>
+      <div id="qaContextBar" class="p-3 rounded-xl bg-[#faf7f2] border border-[#e7dfd3]"></div>
+      <div id="qaPresets" class="flex flex-wrap gap-1.5"></div>
+      <div id="qaHistory" class="space-y-4 min-h-[160px]"></div>
+      <form id="qaForm" class="flex items-center gap-2 pt-2 border-t border-[#ede7dc]">
+        <input id="qaInput" type="text" placeholder="例：いつ頃動きそう？／相手の気持ちは？／注意点は？" class="flex-1 text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-[#ddd4c6] focus:outline-none focus:border-[#4c1321]" />
+        <button type="submit" class="px-4 py-2.5 rounded-xl bg-[#4c1321] text-white text-xs sm:text-sm font-bold hover:bg-[#661b2e]">送信</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Panel 5: 記録 -->
+  <div id="panel_records" class="hidden max-w-4xl mx-auto px-4 py-6 w-full space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-base sm:text-lg font-bold font-serif-jp text-[#2c1219]">保存した鑑定記録</h2>
+      <div class="flex items-center gap-2">
+        <button id="exportRecordsBtn" type="button" class="text-xs px-3 py-1.5 rounded-lg bg-white border border-[#ddd4c6] hover:bg-stone-50">JSON書き出し</button>
+        <button id="clearRecordsBtn" type="button" class="text-xs px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">すべて削除</button>
+      </div>
+    </div>
+    <div id="recordsList" class="space-y-3"></div>
+  </div>
+
+  <!-- 爻詳細モーダル -->
+  <div id="lineModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-5 shadow-2xl relative">
+      <button id="closeLineModalBtn" type="button" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 font-bold">✕</button>
+      <div id="lineModalBody"></div>
+    </div>
+  </div>
+
+  <!-- お客様表示モーダル -->
+  <div id="clientModal" class="fixed inset-0 bg-[#f7f4ee] z-50 hidden overflow-y-auto">
+    <div class="max-w-3xl mx-auto px-4 py-6">
+      <div class="flex justify-end mb-4">
+        <button id="closeClientModalBtn" type="button" class="px-4 py-2 rounded-full bg-[#4c1321] text-white text-xs font-bold shadow">鑑定者画面に戻る</button>
+      </div>
+      <div id="clientModalBody" class="bg-white rounded-3xl border border-[#e5dccd] shadow-md p-6 sm:p-8"></div>
+    </div>
+  </div>
+
+  <!-- トースト -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-full bg-[#2c1219] text-[#fdf6e7] text-xs font-medium shadow-lg z-50 transition-all duration-200 opacity-0 pointer-events-none translate-y-2"></div>
+
+  <script>
+const ICHIGEN = [["乾為天", "けんいてん", "反発し散る「六冲卦」で、意気込みすぎて空回りしやすいです。仕事は準備不足や予算オーバーに注意。結婚は相性が悪く不利です。病気は「悪いものがすぐ散る」吉兆も持ち合わせます。"], ["天沢履", "てんたくり", "一陰五陽の構造から「浮気」を暗示します。断易では六冲や六合のないフラットな状態として、五行の数学的ロジックを用いて吉凶を厳密に判断する卦となります。"], ["天雷无妄", "てんらいむもう", "物事が散りやすい六冲卦で、お金に囚われ計画性が欠ける「無謀」さを暗示します。結婚運は別れやすく、病気占では悪いものが「散る」ため逆に治りが早い吉兆になります。"], ["天風姤", "てんぷうこう", "一陰五陽で「強い女性」を暗示し、結婚は慎重さが必要です。仕事では気苦労が多く退職の意志が表れます。病気では情報収集により名医や良い治療法に突然巡り合える可能性を秘めています。"], ["天火同人", "てんかどうじん", "同じ志を持つ人が集まる吉卦です。仕事ではやりがいを感じ、恋愛でも相性の良い縁を示します。病気は一時的に重く見えても、最終的には回復する可能性が高いです。"], ["天水訟", "てんすいしょう", "意見の対立や訴訟を暗示します。仕事では相手の対応が遅くライバルが有利になりがちです。結婚は三角関係に注意が必要で不利です。病気はお腹の病気や炎症を伴いますが大きな問題にはなりません。"], ["天山遯", "てんざんとん", "「逃げる」や環境の変化を意味します。仕事では売上低下の時期に注意が必要です。恋愛では相手に主導権を握られるか三角関係の暗示があります。病気は状況が動く時期を待つ必要があります。"], ["天地否", "てんちひ", "全ての爻が結びつく「六合卦」で、停滞を意味しつつ物事がはっきりする側面も持ちます。仕事はトップ不在。恋愛は遠距離の暗示があります。"], ["沢天夬", "たくてんかい", "決壊や決意を象徴します。仕事は独立心が高まりますが資金面での縛りがあります。恋愛は女性の影が多く波乱含みです。病気は薬が効かず、神経や炎症の症状が出やすいとされます。"], ["兌為沢", "だいいたく", "全ての爻が衝突する六冲卦で、「引退」「諦め」の強いメッセージを持ちます。仕事は辞めたい心理を示し、結婚も不利です。一方、病気は悪いものが「すぐに離れる」ため吉兆となります。"], ["沢雷随", "たくらいずい", "だんだんと良くなる、追随するという意味を持ちます。仕事では中間管理職的な葛藤や退職の意志が表れます。恋愛はお互いに愛情がありますが喧嘩にも注意。病気は治療が効きやすいです。"], ["沢風大過", "たくふうたいか", "「行き過ぎ」や重荷を暗示します。仕事は気苦労がありますが利益を生むポテンシャルを秘めます。結婚は条件次第で問題ありません。病気は特定の時期を待たないと治療効果が弱い傾向があります。"], ["沢火革", "たくかかく", "「変革」を象徴し現状打破に適した時期です。仕事は板挟みや資金流出の暗示があり、恋愛も波乱含みです。健康面は病院や治療法を思い切って「変える」ことで快方に向かう大吉の卦です。"], ["沢水困", "たくすいこん", "周易では凶ですが、断易では強力なサポートを得られる六合の「大吉卦」です。仕事・恋愛ともに良好です。健康は生活習慣病に注意が必要で、六合のため病気が長引きやすい傾向があります。"], ["沢山咸", "たくざんかん", "男女の恋愛や直感を象徴します。仕事は評価が給与に反映されず不満。恋愛はすれ違いや焦りが生じやすいです。病気は直感に従って「ここが良いと感じる病院」を選ぶのが吉です。"], ["沢地萃", "たくちすい", "物事が集まり発展する慶事の暗示です。仕事は重圧や部下との人間関係に悩みます。恋愛は女性に主導権があり別れの危機も。病気は「処方された薬がしっかり効く」吉兆です。"], ["雷天大壮", "らいてんたいそう", "進みすぎへの警告や「諦めなさい」という六冲卦です。仕事は気苦労から辞めたい心理。結婚は親の反対などがあり不向き。病気は急変しやすいですが、すぐ治る吉兆にもなります。"], ["雷沢帰妹", "らいたくきまい", "順序や段階を踏むことの重要性を説きます。仕事は損な役回りで混乱しがちです。恋愛は複雑な問題を抱えやすいです。病気は隠れやすく今の病院が不適合なため、吉方位で探し直すべきです。"], ["震為雷", "しんいらい", "焦りから空回りしやすい六冲卦です。仕事は会社との対立や退職願望が強まります。恋愛はすれ違いや別れの危機です。しかし健康運では「病気が早く治る」という大吉のサインとなります。"], ["雷風恒", "らいふうこう", "「恒久」を意味し、基本は結婚など人間関係に吉です。仕事は引き立てを受けますがライバルや資金問題があります。病気は生活習慣病を暗示し根本的な生活改善が必要です。"], ["雷火豊", "らいかほう", "豊かさの裏に気苦労や悩みを抱えます。仕事は積極的な営業で結果が出ます。結婚も条件次第で吉。病気に関しては太り過ぎなど贅沢病に注意です。"], ["雷水解", "らいすいかい", "「解除」の意味を持ち、悪い状態は解決し良い状態は散ります。仕事は引き立て運次第。結婚は書類が揃うかが鍵です。病気は体から離れていくため回復に向かう吉兆です。"], ["雷山小過", "らいざんしょうか", "少しやり過ぎる、マイナス思考を示します。仕事は責任感の裏に不満やライバルが潜みます。恋愛は表面上良くても複雑な事情があります。病気は思い込みを捨てて精密検査を推奨します。"], ["雷地豫", "らいちよ", "ゆっくり楽しみながら待つ六合卦で基本は吉。仕事は利益の裏に面倒事があります。恋愛は強い結びつきがありますが相手の思惑が複雑。病気は時間はかかりますが病院が力を発揮し治ります。"], ["風天小畜", "ふうてんしょうちく", "少し留まる、止まるべきサインです。仕事はお金を欲し迷っている状態。結婚は思いはありますが二股や迷いが見られます。病気は重症ではなく「今すぐ治せば大丈夫」な状態です。"], ["風沢中孚", "ふうたくちゅうふ", "断易では不満や障害が出やすい卦です。仕事は現場を知らない上司やライバルに悩みます。結婚は男女ともに迷いや別の異性の影。"], ["風雷益", "ふうらいえき", "利益を意味しますが複雑な状況です。仕事はトップの支持を得ますがライバルも存在します。恋愛は第三者の影があり複雑。"], ["巽為風", "そんいふう", "時間がかかる、迷って整わない六冲卦です。仕事は辞めたいが言い出せない状況。恋愛はすれ違いで縁が散りやすいです。病気はお腹の不調を示し、発現タイミングに注意が必要です。"], ["風火家人", "ふうかかじん", "家族ぐるみの付き合いで仲が良いですが隠れた悩みも持ちます。仕事は親密な関係が利益を生みます。結婚は親の反対など障害あり。病気はお腹の病気を示しますが、回復力はあります。"], ["風水渙", "ふうすいかん", "悩みを散らす性質で、良い状態は悪化し悪い状態は好転します。仕事は現場不在の上司や隠れたトラブル。恋愛は別れや不満が出やすいです。病気は隠れていますが回復に向かいやすいです。"], ["風山漸", "ふうざんぜん", "だんだんと良くなる吉卦です。仕事は実力が発揮できトップとのパイプが強いです。恋愛はすれ違いや遊びの暗示があり不向きです。病気は病魔が去っていく段階にあり安心できます。"], ["風地観", "ふうちかん", "物事がバラバラになる、学ぶ過程を示す卦です。仕事はお金への執着や気苦労。恋愛は学生のような関係で結婚に至りにくいです。病気は自ら情報収集しないと治療法が見つかりません。"], ["火天大有", "かてんたいゆう", "大いに有る、物事が通じる吉卦です。仕事は遠方からの支援や契約事に有利です。恋愛は遠距離の暗示があり、空亡の確認が必須。病気は今の薬は効果が出にくい（入墓の）暗示があります。"], ["火沢睽", "かたくけい", "反発しつつ惹かれ合う卦です。仕事は現場不在の会社や足止めに悩みます。結婚は入墓による性的な問題や複雑な心理を示します。病気は足の不調と薬の効き目の遅れを暗示します。"], ["火雷噬嗑", "からいぜいごう", "障害物や刑罰を意味します。仕事は自身は好調ですが相手がイライラし能力不足。恋愛は障害物が立ちはだかり喧嘩の暗示。病気は痛みの広がりを示し、頼りない病院は変えるべきです。"], ["火風鼎", "かふうてい", "器がある吉卦ですが複雑な関係性も持ちます。仕事は顧客の支持を得るが水面下のライバルに注意。結婚は書類の欠如や別れの暗示。病気は炎症を伴いますが体力があり漢方薬が合います。"], ["離為火", "りいか", "気分のムラや見掛け倒しを暗示する六冲卦です。仕事は不満から退職願望が強いです。結婚は喧嘩を繰り返しやすく距離感に問題あり。病気は炎症を示しますが、悪いものを「散らす」吉兆にもなります。"], ["火水未済", "かすいびさい", "未完成や整わない状況を示します。仕事は双方の環境が悪くトラブルの暗示。結婚は喧嘩が多く別の異性の影も見え不向きです。病気は大事には至りませんが、条件に合う病院がなく長引きます"], ["火山旅", "かざんりょ", "危険はあるが遠くへ行く六合卦です。仕事は取引先と結びつくが背後に対立の影。恋愛はお互い好きですが親に反対される暗示です。病気は水に関係する疾患に注意ですが、治療が強ければ安心です。"], ["火地晋", "かちしん", "明るく前進しますが利益に課題があります。仕事は支援は得られますが利益が相手に偏ります。恋愛は結婚へ進めて良いですが、男性側の問題に注意。病気は勢いが強く、良い病院を探し直すべきです。"], ["水天需", "すいてんじゅ", "待てば大丈夫な卦です。仕事は自身の技術で貢献しますが複雑な人間関係や対立が潜みます。恋愛は進展に時間が必要です。病気は食生活に起因し、完治には時間がかかりますが心配はありません。"], ["水沢節", "すいたくせつ", "やりすぎへの警告を示す六合卦です。仕事は見習い期間の焦りがありますが上司との縁は深いです。結婚は過剰な出費等の見直しが必要です。病気は生活習慣の節度が不可欠で手強い可能性があります。"], ["水雷屯", "すいらいちゅん", "物事がとどまる停滞の卦です。仕事は能力はあっても停滞感から辞めたくなります。恋愛は主導権が相手にあり、空亡やライバルに注意。健康は強弱のバランス次第で、木に関連する治療が吉です。"], ["水風井", "すいふうせい", "同じことを繰り返す井戸の卦です。仕事は収入を得て楽しいですが、コツコツ続けるべきです。恋愛は頭を下げてアプローチが必要です。病気は特定の時期の表面化や性病などに注意です。"], ["水火既済", "すいかきせい", "すでに終わっており、これ以上の発展がない卦です。仕事は損失や取引相手の持ち逃げリスクに注意。恋愛は進展がなく相手が逃げる暗示。病気は炎症傾向ですが、これ以上は進行しません。"], ["坎為水", "かんいすい", "困難や悩みを示す六冲卦です。仕事は報酬への不満や辞めたい心理が強いです。恋愛はすれ違いで第三者の影もあり凶。病気は水（腎臓系）に注意ですが、不要なものを手術等で取り除くには大吉です。"], ["水山蹇", "すいざんけん", "悩みや足止めを示します。仕事はライバルが有利な状況で停滞。恋愛もライバルの存在やイライラが生じやすいです。病気は足やお腹の不調で長引きやすく、断易で適切な病院を探すべきです。"], ["水地比", "すいちひ", "仲良くする意味の裏にライバルとの争いを示します。仕事は経費の無駄遣いや面倒な競争に注意。恋愛は比較や立場の逆転があります。病気は複数の病院を比較して探すのが良いです。"], ["山天大畜", "さんてんたいちく", "大きく蓄える吉卦です。不動産は隠れたトラブルに注意。仕事は評価は高いが条件面で不一致やライバル存在。恋愛は関係が長期化。病気は慢性的な不調で、一人で抱え込まず病院へ行くべきです。"], ["山沢損", "さんたくそん", "他者に尽くし与える卦です。仕事は努力が報われない不満と退職の兆し。恋愛はすれ違いや別れの暗示。病気は足の不調（軟骨の減りなど）を示し、治りが悪ければセカンドオピニオンを推奨します。"], ["山雷頤", "さんらいい", "口や食べる事を表し、生活基盤の悩みを示します。仕事は周囲の関心がライバルに向きます。恋愛は複雑な三角関係。病気は口・喉や生活習慣病に注意し、格式高い病院を選ぶのが吉です。"], ["山火賁", "さんかひ", "外見は豪華だが内情は苦しい六合卦です。仕事は雑用が多いですが会社から応援され、利益を得られます。結婚は最初は良いが爻の変化に注意。病気は隠れた治療法に対し、お金をしっかりかけることが鍵です。"], ["山風蠱", "さんぷうこ", "腐れ縁や慣れ合いを象徴します。仕事はやる気はあるが上層部に問題あり。恋愛は力関係の不均衡があり、別れてもヨリを戻しやすいです。病気は必ず病院に行かなければ治らない強い暗示です。"], ["山水蒙", "さんすいもう", "学ぶ苦労や先が見えない状態を示します。仕事は現状への不満から転職をリサーチ中。恋愛は疑心暗鬼になりやすいです。病気は自分で良い病院や治療法をしっかりリサーチすることが近道です。"], ["艮為山", "ごんいさん", "強い「一旦停止」の警告を示す六冲卦です。仕事は会社の方針と衝突し不満。恋愛は気持ちのすれ違いや別れの危機。病気は「六冲卦」の性質により「早く治る」良い兆候となります。"], ["山地剥", "さんちはく", "物事が崩れる不安定な卦です。仕事は決定権はあるが報酬不満や隠れたトラブルのリスク。結婚は関係性が崩れやすく不向き。病気は「病魔が崩れ去る」吉兆ですが、治療費の出費がかさみます。"], ["地天泰", "ちてんたい", "安泰を象徴する六合卦です。仕事は安定しているがお金の取り合いなどに注意。恋愛は基本は吉ですが書類の空亡に要注意。病気は治りますが、六合の性質で痛みが長引き完治まで時間がかかります。"], ["地沢臨", "ちたくりん", "傍観者的な傾向が強い卦です。仕事は支援を得られますが経費増大やビジネスモデル見直しが必要。恋愛は安定しているが関係の進展が遅れがち。健康は不調を放置しやすいため、積極的に病院へ行くべきです。"], ["地雷復", "ちらいふく", "繰り返す・復縁を意味する六合卦です。仕事は満足ですが複数選択肢で迷います。恋愛はくっついたり離れたりを繰り返し、迷いが生じやすいです。病気は慢性化し長引きやすいため、遠方の病院を受診すべきです。"], ["地風升", "ちふうしょう", "上昇を意味しますが読み取りづらい卦です。仕事はお互いお金を持つが隠れた不満も。恋愛は好意はあるが実は遊んでいる可能性。病気は「血圧・数値が上がる」警告で、特効薬が出るまで警戒が必要です。"], ["地火明夷", "ちかめいい", "才能を隠した方が安全な時期です。仕事は利益が隠れており初期投資が必要な段階。病気については日本独自の解釈で「明夷＝名医」に通じ、良いお医者さんに巡り合える吉兆となります。"], ["地水師", "ちすいし", "戦いとライバルの多さを象徴します。仕事はお金が入る兆候があるが越えられない上の人がおりストレスを抱えます。恋愛は結婚の意思はあるが常にライバルが付きまといます。健康は過労に注意です。"], ["地山謙", "ちざんけん", "男性は女性関係の激しさを暗示します。仕事はスキルはあるが不満から辞めたい心理があり、上司との対立も。恋愛は別の異性の影や相性の悪さを示します。病気は治る見込みですが贅沢病に注意です。"], ["坤為地", "こんいち", "全て陰爻で細かいお金を表す六冲卦です。仕事は辞めたいが面倒な事情で足止めを食らいます。恋愛は別れの危機やイライラがあり不向き。病気は癌などでも「治癒」を意味する大吉の兆しになります。"]];
+
+
+/* ===================== 断易エンジン ===================== */
+const BR = "子丑寅卯辰巳午未申酉戌亥".split("");
+const ST = "甲乙丙丁戊己庚辛壬癸".split("");
+const EL = ["木", "火", "土", "金", "水"];
+const BR_EL = [4, 2, 0, 0, 2, 1, 1, 2, 3, 3, 2, 4];
+const ST_EL = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4];
+const gen = (a, b) => (a + 1) % 5 === b; // a が b を生じる
+const ke = (a, b) => (a + 2) % 5 === b;  // a が b を剋す
+const chong = b => (b + 6) % 12;
+const he6 = b => (13 - b) % 12;
+const hai = b => (19 - b) % 12;
+const GZ = i => ST[i % 10] + BR[i % 12];
+const brEl = b => BR[b] + EL[BR_EL[b]];
+
+const SANHE = [
+  { br: [8, 0, 4], el: 4, name: "申子辰の水局" },
+  { br: [11, 3, 7], el: 0, name: "亥卯未の木局" },
+  { br: [2, 6, 10], el: 1, name: "寅午戌の火局" },
+  { br: [5, 9, 1], el: 3, name: "巳酉丑の金局" }
+];
+const FANGHE = [
+  { br: [2, 3, 4], el: 0, name: "寅卯辰の東方木局" },
+  { br: [5, 6, 7], el: 1, name: "巳午未の南方火局" },
+  { br: [8, 9, 10], el: 3, name: "申酉戌の西方金局" },
+  { br: [11, 0, 1], el: 4, name: "亥子丑の北方水局" }
+];
+const XING = [
+  { br: [2, 5, 8], name: "寅巳申（無恩の刑）", mean: "恩を忘れた関係・義理を欠く・裏切り" },
+  { br: [1, 10, 7], name: "丑戌未（持勢の刑）", mean: "権力の乱用・立場の押しつけ" },
+  { br: [0, 3], name: "子卯（無礼の刑）", mean: "礼節を欠く・秩序の無視" }
+];
+const SELF_XING = [4, 6, 9, 11];
+const STAGES = ["長生", "沐浴", "冠帯", "臨官", "帝旺", "衰", "病", "死", "墓", "絶", "胎", "養"];
+const CS_START = [11, 2, 8, 5, 8]; // 木:亥 火:寅 土:申（水土同宮） 金:巳 水:申
+const stageIdx = (el, b) => (b - CS_START[el] + 12) % 12;
+const stage = (el, b) => STAGES[stageIdx(el, b)];
+const stageBr = (el, name) => (CS_START[el] + STAGES.indexOf(name)) % 12;
+const JIN = { 2: 3, 5: 6, 8: 9, 11: 0, 1: 4, 4: 7, 7: 10, 10: 1 };
+
+const TRI = [
+  { n: "乾", x: "天", l: [1, 1, 1], el: 3, inn: [0, 2, 4], out: [6, 8, 10], sIn: 0, sOut: 8 },
+  { n: "兌", x: "沢", l: [1, 1, 0], el: 3, inn: [5, 3, 1], out: [11, 9, 7], sIn: 3, sOut: 3 },
+  { n: "離", x: "火", l: [1, 0, 1], el: 1, inn: [3, 1, 11], out: [9, 7, 5], sIn: 5, sOut: 5 },
+  { n: "震", x: "雷", l: [1, 0, 0], el: 0, inn: [0, 2, 4], out: [6, 8, 10], sIn: 6, sOut: 6 },
+  { n: "巽", x: "風", l: [0, 1, 1], el: 0, inn: [1, 11, 9], out: [7, 5, 3], sIn: 7, sOut: 7 },
+  { n: "坎", x: "水", l: [0, 1, 0], el: 4, inn: [2, 4, 6], out: [8, 10, 0], sIn: 4, sOut: 4 },
+  { n: "艮", x: "山", l: [0, 0, 1], el: 2, inn: [4, 6, 8], out: [10, 0, 2], sIn: 2, sOut: 2 },
+  { n: "坤", x: "地", l: [0, 0, 0], el: 2, inn: [7, 5, 3], out: [1, 11, 9], sIn: 1, sOut: 9 }
+];
+const ICHIGEN_ORDER = ["乾", "兌", "震", "巽", "離", "坎", "艮", "坤"];
+const triIndex = l => TRI.findIndex(t => t.l[0] === l[0] && t.l[1] === l[1] && t.l[2] === l[2]);
+
+const LQ = ["兄弟", "子孫", "妻財", "官鬼", "父母"];
+function liuqin(pe, e) {
+  if (e === pe) return "兄弟";
+  if (gen(pe, e)) return "子孫";
+  if (ke(pe, e)) return "妻財";
+  if (ke(e, pe)) return "官鬼";
+  return "父母";
+}
+// 六親から五行を逆算
+function lqToEl(pe, lq) {
+  for (let e = 0; e < 5; e++) if (liuqin(pe, e) === lq) return e;
+  return -1;
+}
+
+const BEASTS = ["青龍", "朱雀", "勾陳", "螣蛇", "白虎", "玄武"];
+const BEAST_START = [0, 0, 1, 1, 2, 3, 4, 4, 5, 5]; // 甲乙青龍 丙丁朱雀 戊勾陳 己螣蛇 庚辛白虎 壬癸玄武
+const POS_NAME = ["初爻", "二爻", "三爻", "四爻", "五爻", "上爻"];
+const POS_MEAN = [
+  "足元・基礎・始まり・子ども・土台",
+  "家（宅爻）・家庭・妻・部下・身近な場所",
+  "腰・門・兄弟・中間管理・内から外への境目",
+  "胸・戸口・母・外の世界への入口・近隣",
+  "頭目・上司・社長・決定権者・道路（君位）",
+  "頭・祖先・遠方・引退・物事の終わり"
+];
+
+/* ---------- 八宮（宮・世応・卦形） ---------- */
+const PALACE = {};
+TRI.forEach((t, pi) => {
+  const base = [...t.l, ...t.l];
+  let cur = base.slice();
+  const seq = [{ b: cur.slice(), shi: 6, type: "八純卦" }];
+  for (let k = 0; k < 5; k++) { cur[k] ^= 1; seq.push({ b: cur.slice(), shi: k + 1, type: `${["一", "二", "三", "四", "五"][k]}世卦` }); }
+  const you = cur.slice(); you[3] ^= 1; seq.push({ b: you, shi: 4, type: "遊魂卦" });
+  const gui = you.slice(); gui[0] = base[0]; gui[1] = base[1]; gui[2] = base[2]; seq.push({ b: gui, shi: 3, type: "帰魂卦" });
+  seq.forEach((s, i) => { PALACE[s.b.join("")] = { palace: pi, shi: s.shi, type: s.type, order: i }; });
+});
+
+function hexName(lower, upper) {
+  const idx = ICHIGEN_ORDER.indexOf(TRI[upper].n) * 8 + ICHIGEN_ORDER.indexOf(TRI[lower].n);
+  return { name: ICHIGEN[idx][0], yomi: ICHIGEN[idx][1], point: ICHIGEN[idx][2], no: idx + 1 };
+}
+
+function buildHex(bits) {
+  const lower = triIndex(bits.slice(0, 3)), upper = triIndex(bits.slice(3, 6));
+  const p = PALACE[bits.join("")];
+  const pe = TRI[p.palace].el;
+  const lines = [];
+  for (let i = 0; i < 6; i++) {
+    const t = i < 3 ? TRI[lower] : TRI[upper];
+    const b = i < 3 ? t.inn[i] : t.out[i - 3];
+    const s = i < 3 ? t.sIn : t.sOut;
+    const e = BR_EL[b];
+    lines.push({ pos: i, yang: bits[i], br: b, stem: s, el: e, lq: liuqin(pe, e) });
+  }
+  const shi = p.shi, ying = shi > 3 ? shi - 3 : shi + 3;
+  const nm = hexName(lower, upper);
+  let liuchong = true, liuhe = true;
+  for (let i = 0; i < 3; i++) {
+    if (chong(lines[i].br) !== lines[i + 3].br) liuchong = false;
+    if (he6(lines[i].br) !== lines[i + 3].br) liuhe = false;
+  }
+  return {
+    bits, lower, upper, ...nm, palace: p.palace, palaceName: TRI[p.palace].n + "宮", palaceEl: pe,
+    type: p.type, shi, ying, lines, liuchong, liuhe
+  };
+}
+function bitsOf(lowerIdx, upperIdx) { return [...TRI[lowerIdx].l, ...TRI[upperIdx].l]; }
+const ALL_HEX = Object.keys(PALACE).map(k => buildHex(k.split("").map(Number)));
+
+/* ---------- 暦（月建・日辰） ---------- */
+function jdn(y, m, d) {
+  const a = Math.floor((14 - m) / 12), yy = y + 4800 - a, mm = m + 12 * a - 3;
+  return d + Math.floor((153 * mm + 2) / 5) + 365 * yy + Math.floor(yy / 4) - Math.floor(yy / 100) + Math.floor(yy / 400) - 32045;
+}
+function sunLon(jd) {
+  const T = (jd - 2451545.0) / 36525, r = Math.PI / 180;
+  const L0 = 280.46646 + 36000.76983 * T + 0.0003032 * T * T;
+  const M = 357.52911 + 35999.05029 * T - 0.0001537 * T * T;
+  const C = (1.914602 - 0.004817 * T - 0.000014 * T * T) * Math.sin(M * r) + (0.019993 - 0.000101 * T) * Math.sin(2 * M * r) + 0.000289 * Math.sin(3 * M * r);
+  const om = 125.04 - 1934.136 * T;
+  const lam = L0 + C - 0.00569 - 0.00478 * Math.sin(om * r);
+  return ((lam % 360) + 360) % 360;
+}
+function calcCalendar(y, m, d, h, mi, ziNext) {
+  let dj = jdn(y, m, d);
+  if (ziNext && h >= 23) dj += 1;
+  const dayIdx = ((dj + 49) % 60 + 60) % 60;
+  const jdUT = jdn(y, m, d) - 0.5 + (h + mi / 60 - 9) / 24;
+  const lam = sunLon(jdUT);
+  const idx = Math.floor(((((lam - 315) % 360) + 360) % 360) / 30);
+  const mb = (2 + idx) % 12;
+  let yy = y; if (m <= 2 && (mb === 0 || mb === 1)) yy--;
+  const ys = ((yy - 4) % 10 + 10) % 10;
+  const ms = (((ys % 5) * 2 + 2) + ((mb - 2 + 12) % 12)) % 10;
+  return { dayIdx, monthBr: mb, monthStem: ms, yearIdx: ((yy - 4) % 60 + 60) % 60, lam };
+}
+function kongOf(dayIdx) {
+  const x = Math.floor(dayIdx / 10);
+  return [(10 - 2 * x + 12) % 12, (11 - 2 * x + 12) % 12];
+}
+const XUN_NAME = i => "甲" + BR[(12 - 2 * Math.floor(i / 10)) % 12] + "旬";
+
+/* ---------- 神煞 ---------- */
+const TIANYI = { 0: [1, 7], 4: [1, 7], 6: [1, 7], 1: [0, 8], 5: [0, 8], 2: [11, 9], 3: [11, 9], 7: [2, 6], 8: [5, 3], 9: [5, 3] };
+const LU = [2, 3, 5, 6, 5, 6, 8, 9, 11, 0];
+const YANGREN = [3, 4, 6, 7, 6, 7, 9, 10, 0, 1];
+const groupOf = b => [8, 0, 4].includes(b) ? 0 : [2, 6, 10].includes(b) ? 1 : [5, 9, 1].includes(b) ? 2 : 3; // 申子辰/寅午戌/巳酉丑/亥卯未
+const YIMA = [2, 8, 11, 5], XIANCHI = [9, 3, 6, 0], JIESHA = [5, 11, 2, 8];
+function shensha(dayIdx) {
+  const s = dayIdx % 10, b = dayIdx % 12, g = groupOf(b);
+  return [
+    { name: "天乙貴人", br: TIANYI[s], mean: "万事よしの強力な吉星。目上・有力者の助け" },
+    { name: "禄神", br: [LU[s]], mean: "給料・地位・名誉・社会的な責任" },
+    { name: "羊刃", br: [YANGREN[s]], mean: "激しさ・ワンマン・事故やトラブル" },
+    { name: "驛馬", br: [YIMA[g]], mean: "移動・活動・起死回生の行動力" },
+    { name: "咸池（桃花）", br: [XIANCHI[g]], mean: "色気・異性関係・色情の失敗" },
+    { name: "劫煞", br: [JIESHA[g]], mean: "短気・暴虐・金銭トラブル" }
+  ];
+}
+
+/* ---------- 占的と用神 ---------- */
+const TOPICS = [
+  { id: "self", label: "総合運・身命占（自分自身）", yong: "世", note: "身命占は世爻を用神とし、世爻の旺衰・空亡・回頭生剋を中心に見ます。" },
+  { id: "work", label: "仕事・就職・転職・昇進", yong: "官鬼", note: "官鬼は仕事・職場・地位を表します。妻財は官鬼を生じる原神です。" },
+  { id: "exam", label: "試験・資格・合格", yong: "父母", note: "試験は答案（父母）を用神とします。合格発表・評価は官鬼も参考にします。" },
+  { id: "contract", label: "契約・書類・家・不動産・車", yong: "父母", note: "父母は書類・契約・家・車・文書・知らせを表します。" },
+  { id: "money", label: "金運・収入・商売の利益", yong: "妻財", note: "妻財は金銭・利益。兄弟（出費・競合）が忌神になります。" },
+  { id: "loveM", label: "恋愛・結婚（男性から見た女性）", yong: "妻財", note: "男性が女性を占う場合は妻財を用神とします。" },
+  { id: "loveF", label: "恋愛・結婚（女性から見た男性）", yong: "官鬼", note: "女性が男性を占う場合は官鬼を用神とします。" },
+  { id: "other", label: "相手の気持ち・対人関係", yong: "応", note: "特定の相手との関係は世爻（自分）と応爻（相手）を見ます。" },
+  { id: "deal", label: "交渉・取引・訴訟の相手", yong: "応", note: "交渉相手は応爻。世応の生剋・合冲で力関係を判断します。" },
+  { id: "child", label: "子ども・ペット・部下", yong: "子孫", note: "子孫は子ども・ペット・部下・目下を表します。" },
+  { id: "cure", label: "病気の治り・治療・薬・医師", yong: "子孫", note: "子孫は薬・医師・治療。官鬼（病）を剋す力です。" },
+  { id: "illness", label: "病状・病気そのもの", yong: "官鬼", note: "官鬼は病気そのもの。官鬼が強いほど病は重く、休囚・空亡なら軽いと見ます。" },
+  { id: "friend", label: "兄弟・友人・同僚", yong: "兄弟", note: "兄弟は兄弟姉妹・友人・同僚・ライバルを表します。" },
+  { id: "parent", label: "親・目上・先生", yong: "父母", note: "父母は親・目上・先生・上の立場の人を表します。" },
+  { id: "lost", label: "失せ物・紛失物", yong: "妻財", note: "失せ物は妻財を用神とします。爻位・六獣で場所を推測します。" },
+  { id: "travel", label: "旅行・外出・移動の安全", yong: "世", note: "自身の安全は世爻。官鬼・兄弟の発動に注意します。" },
+  { id: "spirit", label: "霊障占（体調不良・不可解な現象）", yong: "官鬼", note: "霊障占は官鬼を主用神とし、子孫（祓う力）・父母（先祖）・妻財（念）との絡みを見ます。" }
+];
+const LQ_MEAN = {
+  父母: "親・目上・家・車・書類・契約・試験・学問・知らせ・苦労",
+  兄弟: "兄弟・友人・同僚・ライバル・出費・損財・競争",
+  子孫: "子ども・ペット・部下・医師・薬・娯楽・喜び・福徳（官鬼を制す）",
+  妻財: "金銭・財産・利益・妻・恋人（男性から）・食べ物・成果",
+  官鬼: "仕事・地位・夫・恋人（女性から）・病気・災い・訴訟・盗難・霊障"
+};
+const LQ_HELP = {
+  父母: "書類・情報の整備、目上や専門家への相談",
+  兄弟: "友人・同僚の協力、仲間との連携",
+  子孫: "楽しむ心・リラックス、医師や専門家、部下や後輩の力",
+  妻財: "資金・具体的な成果・実利を示すこと",
+  官鬼: "組織や肩書き、ルール・責任感"
+};
+
+/* ---------- 爻の旺衰判定 ---------- */
+function lineRel(b, e, M, D, moving, kong) {
+  const r = { kong: kong.includes(b), dayStage: stage(e, D), monthStage: stage(e, M) };
+  const me = BR_EL[M], de = BR_EL[D];
+  r.mGood = r.mBad = r.dGood = r.dBad = false;
+  if (b === M) { r.month = "月併"; r.mGood = true; }
+  else if (chong(b) === M) { r.month = "月破"; r.mBad = true; r.mPo = true; }
+  else if (he6(b) === M) { r.month = "月合"; r.mGood = true; r.mHe = true; }
+  else if (me === e) { r.month = "比和"; r.mGood = true; }
+  else if (gen(me, e)) { r.month = "月生"; r.mGood = true; }
+  else if (ke(me, e)) { r.month = "月剋"; r.mBad = true; }
+  else { r.month = "休囚"; r.mBad = true; }
+  if (b === D) { r.day = "日併"; r.dGood = true; }
+  else if (chong(b) === D) { r.dClash = true; r.day = "日冲"; }
+  else if (he6(b) === D) { r.day = "日合"; r.dGood = true; r.dHe = true; }
+  else if (de === e) { r.day = "比和"; r.dGood = true; }
+  else if (gen(de, e)) { r.day = "日生"; r.dGood = true; }
+  else if (ke(de, e)) { r.day = "日剋"; r.dBad = true; }
+  else { r.day = "休囚"; r.dBad = true; }
+  r.riMu = r.dayStage === "墓";
+  if (r.dClash) {
+    if (!moving) {
+      r.anDong = r.mGood && !r.kong; r.riPo = !r.anDong;
+      r.day = r.anDong ? "日冲（暗動）" : "日破（冲散）";
+    } else {
+      r.chongSan = !r.mGood;
+      r.day = r.chongSan ? "日冲（冲散）" : "日冲（冲起）";
+    }
+  }
+  r.heZhu = moving && (r.dHe || r.mHe);
+  r.strong = (r.dGood || (r.mGood && r.day !== "日剋" && !r.chongSan && !r.riPo) || r.anDong) && !r.mPo;
+  if (r.mPo && r.dGood) r.strong = r.day === "日併" || r.day === "日生";
+  if (r.kong && !moving && !r.mGood && !r.dGood) r.strong = false;
+  r.score = (r.mGood ? 2 : 0) + (r.dGood ? 2 : 0) - (r.mBad ? 1 : 0) - (r.dBad ? 1 : 0) - (r.mPo ? 3 : 0) - (r.chongSan || r.riPo ? 3 : 0) - (r.kong && !moving ? 2 : 0) + (moving ? 1 : 0) + (r.anDong ? 1 : 0);
+  return r;
+}
+
+function huaRel(b, e, cb, ce, M, D, kong) {
+  const tags = [];
+  const add = (k, tone, t) => tags.push({ k, tone, t });
+  if (cb === b) add("伏吟", "bad", "動いても同じ十二支に戻る。身動きが取れず内側で苦悩が続く");
+  else if (chong(b) === cb) add("反吟", "warn", "冲する十二支に化す。物事が反転・繰り返す、一度では済まない");
+  if (ce !== e) {
+    if (gen(ce, e)) add("回頭生", "good", "化爻が元の爻を生じ返す。行動の結果が自分を強める好循環");
+    else if (ke(ce, e)) add("回頭剋", "bad", "化爻が元の爻を剋し返す。動けば動くほど悪化する自縄自縛");
+    else if (gen(e, ce)) add("化洩", "warn", "化爻を生じて力が漏れる。エネルギーを注ぎ消耗する");
+    else if (ke(e, ce)) add("化剋出", "info", "化爻を剋す。力を使って相手（化爻）を制する形");
+  } else if (cb !== b) {
+    if (JIN[b] === cb) add("進神", "good", "同じ五行で前へ進む。徐々に強まる（用神なら吉・忌神なら凶）");
+    else if (JIN[cb] === b) add("退神", "bad", "同じ五行で後ろへ退く。時間をかけて衰える（用神なら凶・忌神なら吉）");
+    else add("化比和", "good", "同じ五行に化す（化比助）");
+  }
+  if (he6(b) === cb) add("化合", "info", "化爻と合になる。一時的に動きが止まり内部にエネルギーが溜まる（冲が来ると動く）");
+  const st = stage(e, cb);
+  if (st === "長生") add("化長生", "good", "化爻が十二運の長生。新たに生まれ伸びていく");
+  if (st === "帝旺") add("化帝旺", "good", "化爻が十二運の帝旺。最盛の力を得る");
+  if (st === "墓") add("化墓", "bad", "自ら動いて墓に入る。判断力を失い閉じこもる");
+  if (st === "絶") add("化絶", "bad", "化爻が絶。力が一度ゼロになる");
+  if (kong.includes(cb)) add("化空", "bad", "変化先が空亡。望みが薄く実を結びにくい");
+  if (chong(cb) === M) add("化破", "bad", "化爻が月破。変化した先が壊れる");
+  if (cb === M || cb === D) add("化日月", "good", "化爻が月建・日辰と同じ。時の勢いを得る");
+  return tags;
+}
+const hasTag = (tags, k) => tags && tags.some(t => t.k === k);
+
+/* ---------- 総合分析 ---------- */
+function analyze(input) {
+  const { lines, monthBr: M, dayIdx, topicId, yongSel } = input;
+  const D = dayIdx % 12, dStem = dayIdx % 10;
+  const kong = kongOf(dayIdx);
+  const benBits = lines.map(v => (v === 7 || v === 9) ? 1 : 0);
+  const zhiBits = lines.map(v => v === 9 ? 0 : v === 6 ? 1 : ((v === 7) ? 1 : 0));
+  const ben = buildHex(benBits);
+  const movingIdx = lines.map((v, i) => (v === 6 || v === 9) ? i : -1).filter(i => i >= 0);
+  const hasMove = movingIdx.length > 0;
+  const zhi = hasMove ? buildHex(zhiBits) : null;
+  const pe = ben.palaceEl;
+  const bs = BEAST_START[dStem];
+  const pure = buildHex([...TRI[ben.palace].l, ...TRI[ben.palace].l]);
+
+  const L = ben.lines.map((ln, i) => {
+    const moving = movingIdx.includes(i);
+    const o = { ...ln, moving, old: lines[i], beast: BEASTS[(bs + i) % 6], isShi: ben.shi === i + 1, isYing: ben.ying === i + 1 };
+    o.rel = lineRel(ln.br, ln.el, M, D, moving, kong);
+    if (moving) {
+      const z = zhi.lines[i];
+      o.hua = { br: z.br, stem: z.stem, el: z.el, lq: liuqin(pe, z.el) };
+      o.hua.tags = huaRel(ln.br, ln.el, z.br, z.el, M, D, kong);
+      o.rel.heZhu = o.rel.heZhu || false;
+    }
+    o.active = moving && !o.rel.heZhu && !o.rel.chongSan && !o.rel.kong;
+    return o;
+  });
+
+  // 伏神
+  const present = new Set(L.map(l => l.lq));
+  const fushen = [];
+  LQ.forEach(lq => {
+    if (!present.has(lq)) {
+      const pl = pure.lines.find(x => x.lq === lq);
+      if (pl) {
+        const fly = L[pl.pos];
+        const f = { lq, br: pl.br, stem: pl.stem, el: pl.el, pos: pl.pos, fly };
+        f.rel = lineRel(pl.br, pl.el, M, D, false, kong);
+        let fr = "";
+        if (gen(pl.el, fly.el)) fr = "伏神が飛神を生じる（隠れた力が表を支える・裏の援助）";
+        else if (ke(pl.el, fly.el)) fr = "伏神が飛神を剋す（隠れた力が表を崩す・裏の妨害）";
+        else if (gen(fly.el, pl.el)) fr = "飛神が伏神を生じる（表の状況が伏神を引き出す・潜在力が出やすい）";
+        else if (ke(fly.el, pl.el)) fr = "飛神が伏神を剋す（表の状況が伏神を押さえ込む・出にくい）";
+        else fr = "伏神と飛神が比和（表裏が同質）";
+        f.flyRel = fr;
+        f.usable = f.rel.strong && !ke(fly.el, pl.el) && !f.rel.kong;
+        L[pl.pos].fu = f;
+        fushen.push(f);
+      }
+    }
+  });
+
+  // 用神
+  const topic = TOPICS.find(t => t.id === topicId) || TOPICS[0];
+  const yongKey = (yongSel && yongSel !== "auto") ? yongSel : topic.yong;
+  let Y = null, yongNote = [], yongIsFu = false, yongCandidates = [];
+  if (yongKey === "世") Y = L[ben.shi - 1];
+  else if (yongKey === "応") Y = L[ben.ying - 1];
+  else {
+    yongCandidates = L.filter(l => l.lq === yongKey);
+    if (yongCandidates.length === 0) {
+      const f = fushen.find(x => x.lq === yongKey);
+      Y = { ...f, moving: false, isFu: true, beast: L[f.pos].beast, isShi: false, isYing: false, active: false };
+      yongIsFu = true;
+      yongNote.push(`用神「${yongKey}」が本卦に現れないため、${pure.name}の${POS_NAME[f.pos]}に潜む伏神 ${GZ0(f)} を用神とします（飛神：${L[f.pos].lq}${brEl(L[f.pos].br)}）。${f.flyRel}。`);
+    } else if (yongCandidates.length === 1) Y = yongCandidates[0];
+    else {
+      const sorted = yongCandidates.slice().sort((a, b) =>
+        (b.active - a.active) || ((b.isShi || b.isYing) - (a.isShi || a.isYing)) || (b.rel.score - a.rel.score) || (a.pos - b.pos));
+      Y = sorted[0];
+      yongNote.push(`用神両現：${yongKey}が${yongCandidates.map(c => POS_NAME[c.pos] + brEl(c.br)).join("・")}に現れています。動爻→世応を持つ爻→月日に旺じる爻の順で優先し、${POS_NAME[Y.pos]}を主用神とします。`);
+    }
+  }
+  const yEl = Y.el;
+  const genEl = (yEl + 4) % 5, kiEl = (yEl + 3) % 5, kyuEl = (yEl + 2) % 5;
+  const roles = { yong: yEl, gen: genEl, ki: kiEl, kyu: kyuEl };
+  const roleOf = el => el === yEl ? "用神" : el === genEl ? "原神" : el === kiEl ? "忌神" : el === kyuEl ? "仇神" : "閑神";
+  L.forEach(l => { l.role = (Y && !Y.isFu && l.pos === Y.pos) ? "用神" : roleOf(l.el); });
+
+  // 三合局・方合局
+  const movingBrs = new Set(); L.forEach(l => { if (l.moving) { movingBrs.add(l.br); movingBrs.add(l.hua.br); } });
+  const staticBrs = new Set(L.filter(l => !l.moving).map(l => l.br));
+  const md = new Set([M, D]);
+  const ju = [];
+  [...SANHE.map(s => ({ ...s, kind: "三合局" })), ...FANGHE.map(s => ({ ...s, kind: "方合局" }))].forEach(s => {
+    const mc = s.br.filter(b => movingBrs.has(b)).length;
+    const all = s.br.every(b => movingBrs.has(b) || staticBrs.has(b) || md.has(b));
+    const rest = s.br.filter(b => !movingBrs.has(b));
+    if (mc >= 1 && all && (mc >= 2 || rest.every(b => md.has(b) || staticBrs.has(b)))) {
+      if (mc >= 2 || rest.some(b => md.has(b))) ju.push(s);
+    }
+  });
+  const sanheOf = el => ju.find(j => j.kind === "三合局" && j.el === el);
+
+  const linesOfEl = el => L.filter(l => l.el === el && !(Y && !Y.isFu && l.pos === Y.pos));
+  const groupState = el => {
+    const ls = linesOfEl(el);
+    const act = ls.filter(l => l.active);
+    return {
+      lines: ls, present: ls.length > 0, active: act.length > 0 || !!sanheOf(el), sanhe: sanheOf(el),
+      htKe: act.some(l => hasTag(l.hua.tags, "回頭剋")),
+      anDong: ls.some(l => l.rel.anDong), heZhu: ls.some(l => l.moving && l.rel.heZhu), chongSan: ls.some(l => l.moving && l.rel.chongSan)
+    };
+  };
+  const G = groupState(genEl), K = groupState(kiEl), Q = groupState(kyuEl);
+  // 貪合忘克: 発動した忌神と合する地支が本卦（他爻）にある
+  K.tanhe = K.lines.filter(l => l.active).some(k => L.some(o => o.pos !== k.pos && o.br === he6(k.br)));
+  // 貪生忘克: 忌神が原神を生じて用神へ（接続相生）
+  K.jieXu = K.active && G.active && !G.htKe && !G.anDong;
+
+  const jr = judge({ Y, G, K, Q, M, D, L, ben, sanheOf, yEl });
+
+  const effects = detectEffects({ L, Y, ben, zhi, M, D, kong, movingIdx, ju, fushen, yongCandidates, yongKey, G, K, pe });
+  const yingqi = calcYingqi({ Y, M, D, kong, L });
+  const ss = shensha(dayIdx);
+  L.forEach(l => { l.shensha = ss.filter(s => s.br.includes(l.br)).map(s => s.name); });
+
+  return {
+    input, ben, zhi, pure, L, M, D, dayIdx, dStem, kong, topic, yongKey, Y, yongIsFu, yongNote, yongCandidates,
+    roles, G, K, Q, ju, fushen, judge: jr, effects, yingqi, shensha: ss, movingIdx
+  };
+}
+function GZ0(f) { return ST[f.stem] + BR[f.br] + EL[f.el]; }
+
+/* ---------- 吉凶判断フロー（「五行易」吉凶占断チェックリスト準拠） ---------- */
+const RANK = { "大吉": 7, "大吉〜中吉": 6.5, "中吉": 6, "中吉〜小吉": 5.5, "小吉": 5, "小吉〜吉凶半々": 4.5, "吉凶半々〜小凶": 3.5, "凶": 2, "大凶": 1 };
+function judge(c) {
+  const { Y, G, K, Q, M, D } = c;
+  const P = [];
+  const add = (t, tone) => P.push({ t, tone: tone || "info" });
+  const r = Y.rel;
+  const yHt = Y.moving && Y.hua ? Y.hua.tags : [];
+  const yMovingEff = Y.moving && !r.heZhu;
+  const ySanhe = !!c.sanheOf(c.yEl);
+  const yBing = Y.br === M || Y.br === D;
+  let rating = "", sub = "";
+  const result = (x, s) => { rating = x; sub = s || ""; };
+
+  add(`用神 ${POS_NAME[Y.pos] || ""}${Y.lq}${brEl(Y.br)}：月建から「${r.month}」、日辰から「${r.day}」${r.kong ? "・空亡" : ""}`, r.strong ? "good" : "bad");
+  if (Y.moving && r.heZhu) add("用神は動爻ですが月建・日辰と合して動けない（合住）ため「発動なし」として判断します。", "warn");
+
+  if (yMovingEff) {
+    add("用神は発動しています（用神の発動あり）。", "info");
+    if (Y.br === D && hasTag(yHt, "回頭剋")) { add("日併する用神が回頭の剋 → 日辰壊了", "bad"); result("大凶", "日辰壊了"); }
+    else if (r.dClash && r.chongSan) { add("動いた用神が日辰から冲を受ける → 冲散", "bad"); result("凶", "冲散"); }
+    else if (r.strong) {
+      add("用神は月建・日辰から助けを得て旺相です。", "good");
+      if (hasTag(yHt, "回頭剋")) { add("用神が回頭の剋 → 凶", "bad"); result("凶"); }
+      else if (hasTag(yHt, "回頭生") || ySanhe) { add(hasTag(yHt, "回頭生") ? "用神が回頭の生" : "用神を中心とする三合会局が成立", "good"); result("大吉〜中吉"); }
+      else if (!K.active) {
+        add(K.present ? "忌神は発動なし（静爻・合住・冲散・空亡）" : "忌神は本卦に現れず発動なし", "good");
+        if (G.active && !G.htKe && !Q.active) { add("原神が発動（または原神中心の三合会局）", "good"); result("大吉"); }
+        else if (G.active) { add(G.htKe ? "原神が回頭の剋" : "仇神が発動して原神を傷つける", "warn"); result("中吉", "吉作用は長続きしにくい"); }
+        else { add("原神の発動なし", "info"); result("中吉"); }
+      } else {
+        add("忌神が発動（または忌神中心の三合会局）", "bad");
+        if (G.active && !G.htKe && !G.anDong) { add("原神も発動 → 忌神が原神を生じ、原神が用神を生じる（接続相生）", "good"); result("大吉", "接続相生"); }
+        else if (G.active && G.htKe) { add("原神が回頭の剋", "warn"); result("中吉"); }
+        else if (!Q.active) {
+          add("原神・仇神とも発動なし", "info");
+          if (K.tanhe) { add("忌神と合する地支が本卦にある（貪合忘克）", "good"); result("中吉", "貪合忘克"); }
+          else if (yBing || hasTag(yHt, "回頭生")) { add("用神が月併・日併（または回頭の生）で忌神に耐える", "good"); result("中吉"); }
+          else { add("用神が忌神の剋を受ける", "bad"); result("吉凶半々〜小凶"); }
+        } else {
+          add("仇神が発動", "bad");
+          if (K.tanhe) { add("忌神と合する地支が本卦にある（貪合忘克）", "good"); result("中吉〜小吉"); }
+          else { add("用神が忌神の剋を受ける", "bad"); result("凶"); }
+        }
+      }
+    } else {
+      add("用神は月建・日辰から剋・休囚・空亡などを受け衰えています。", "bad");
+      if (hasTag(yHt, "回頭剋")) { add("用神が回頭の剋 → 凶", "bad"); result("凶"); }
+      else if (hasTag(yHt, "回頭生") || ySanhe) { add(hasTag(yHt, "回頭生") ? "用神が回頭の生" : "用神を含む三合会局が成立", "good"); result("中吉〜小吉", "原神の発動も確認"); }
+      else if (!K.active) {
+        add("忌神は発動なし", "good");
+        if (G.active && !G.htKe && !Q.active) { add("原神が発動して用神を助ける", "good"); result("中吉〜小吉"); }
+        else if (G.active) { add(G.htKe ? "原神が回頭の剋" : "仇神が発動", "warn"); result("吉凶半々〜小凶"); }
+        else { add("原神の発動なし", "info"); result("小吉〜吉凶半々"); }
+      } else {
+        add("忌神が発動", "bad");
+        if (G.active && !G.htKe && !G.anDong) { add("原神も発動（接続相生）", "good"); result("中吉", "接続相生"); }
+        else if (G.active && G.htKe) { add("原神が回頭の剋", "bad"); result("凶"); }
+        else if (K.tanhe) { add("忌神と合する地支が本卦にある（貪合忘克）", "good"); result("吉凶半々〜小凶"); }
+        else { add("用神が忌神の剋を受ける", "bad"); result("凶"); }
+      }
+    }
+  } else {
+    add("用神は発動していません（用神の発動なし）。", "info");
+    if (r.strong) {
+      add("用神は月建・日辰から助けを得て旺相です。", "good");
+      if (!K.active) {
+        add(K.present ? "忌神は発動なし（静爻・合住・冲散・空亡）" : "忌神は本卦に現れず発動なし", "good");
+        if (G.active && !G.htKe && !Q.active) { add("原神が発動（または原神中心の三合会局）", "good"); result("中吉"); }
+        else if (G.active) { add(G.htKe ? "原神が回頭の剋" : "仇神が発動", "warn"); result("小吉"); }
+        else { add("原神の発動なし", "info"); result("中吉〜小吉"); }
+      } else {
+        add("忌神が発動（または忌神中心の三合会局）", "bad");
+        if (G.active && !G.htKe && !G.anDong) { add("原神も発動（接続相生）", "good"); result("中吉", "接続相生"); }
+        else if (G.active && G.htKe) { add("原神が回頭の剋", "bad"); result("吉凶半々〜小凶"); }
+        else if (!Q.active) {
+          if (yBing) { add("用神が月併または日併で忌神に耐える", "good"); result("中吉"); }
+          else if (K.tanhe) { add("忌神と合する地支が本卦にある（貪合忘克）", "good"); result("小吉", "貪合忘克"); }
+          else { add("用神が忌神の剋を受ける", "bad"); result("凶"); }
+        } else {
+          add("仇神も発動", "bad");
+          if (K.tanhe) { add("忌神と合する地支が本卦にある（貪合忘克）", "good"); result("小吉", "貪合忘克"); }
+          else { add("用神が忌神の剋を受ける", "bad"); result("凶"); }
+        }
+      }
+    } else {
+      add("用神は月破・月剋・休囚・日剋・空亡・日冲などで衰えています。", "bad");
+      if (r.dClash && !G.active) { add("衰えた用神が日辰から冲を受け、原神の発動もない", "bad"); result("凶", "冲散"); }
+      else if (!K.active) {
+        add("忌神は発動なし", "good");
+        if (G.active && !G.htKe) { add("原神が発動して用神を助ける", "good"); result("小吉〜吉凶半々"); }
+        else if (G.active) { add("原神が回頭の剋", "bad"); result("吉凶半々〜小凶"); }
+        else { add("原神の発動なし", "info"); result("吉凶半々〜小凶"); }
+      } else {
+        add("忌神が発動", "bad");
+        if (G.active && !G.htKe && !G.anDong) { add("原神も発動（接続相生）", "good"); result("小吉", "接続相生"); }
+        else if (!Q.active) {
+          if (K.tanhe) { add("忌神と合する地支が本卦にある（貪合忘克）", "good"); result("吉凶半々〜小凶"); }
+          else { add("用神が忌神の剋を受ける", "bad"); result("凶"); }
+        } else {
+          add("仇神も発動", "bad");
+          if (K.tanhe) { add("忌神と合する地支が本卦にある", "good"); result("吉凶半々〜小凶"); }
+          else { add("衰えた用神が忌神の剋を受ける", "bad"); result("大凶"); }
+        }
+      }
+    }
+  }
+  if (r.kong) add(Y.moving ? "用神は動いて空亡（有用空亡）。一時的なストップで、出空すれば力が戻ります。" : (r.mGood ? "用神は旺相の空亡。今は実体が伴わないが、出空・冲空の時期に動き出します。" : "用神は静爻で空亡（無用空亡寄り）。望みに実体が伴いにくい状態です。"), "warn");
+  if (r.mPo) add("用神が月破。この月の間は根本的に力を発揮しにくい（出月・填実で回復）。", "bad");
+  if (r.riMu) add("用神が日辰に入墓。閉じ込められ動けない状態（冲墓の時期に解放）。", "warn");
+  if (Y.isFu) add("用神が伏神のため、表面には現れていない（飛神が開くか冲される時に出る）点も考慮します。", "warn");
+  return { rating, sub, path: P, rank: RANK[rating] || 4 };
+}
+
+/* ---------- 特殊効果の検出 ---------- */
+function detectEffects(c) {
+  const { L, Y, ben, zhi, M, D, kong, movingIdx, ju, fushen, yongCandidates, yongKey, G, K, pe } = c;
+  const E = [];
+  const add = (cat, name, tone, text) => E.push({ cat, name, tone, text });
+  const S = L[ben.shi - 1], Yi = L[ben.ying - 1];
+  const n = movingIdx.length;
+  // 卦形・動静
+  if (n === 0) add("動静系", "尽静（全爻静）", "info", "六爻すべてが静爻。変化は緩慢で、月建・日辰との関係と暗動・冲起が鍵になります。");
+  if (n === 6) add("動静系", "尽発（全爻動）", "warn", "六爻すべてが動爻。事態が覆る暗示。再占も検討します。");
+  if (n === 1) add("動静系", `独発（${POS_NAME[movingIdx[0]]}）`, "info", `動爻が一つだけ。「神機が宿る」最重要の爻で、${POS_NAME[movingIdx[0]]}の${L[movingIdx[0]].lq}${brEl(L[movingIdx[0]].br)}が全ての変化の源・問題の核心です。`);
+  if (n === 5) { const s = [0, 1, 2, 3, 4, 5].find(i => !movingIdx.includes(i)); add("動静系", `独静（${POS_NAME[s]}）`, "info", `五爻が動き一爻だけ静か。${POS_NAME[s]}の${L[s].lq}が「変わらない本質・真実」を示します。`); }
+  if (n >= 3 && n <= 4) add("動静系", "乱動", "warn", "3〜4爻が動き状況が錯綜しています。用神・原神・忌神の動きに絞って読みます。");
+  if (ben.liuchong) add("衝突系", "六冲卦（本卦）", "warn", "卦全体が分離・解体のエネルギー。縁談・交渉は凶、ただし近病（急病）は早く散る吉。");
+  if (ben.liuhe) add("衝突系", "六合卦（本卦）", "good", "卦全体が結合のエネルギー。契約・縁談・長期の占いに吉。ただし病気は長引きやすい。");
+  if (zhi) {
+    if (zhi.liuchong && ben.liuhe) add("衝突系", "合処逢冲（六合→六冲）", "warn", "最初は結びつく（合）が後から離れる（冲）。くっつくが別れる流れ。");
+    if (zhi.liuhe && ben.liuchong) add("衝突系", "冲中逢合（六冲→六合）", "good", "最初は離れる（冲）が後から結びつく（合）。一度別れても元に戻る流れ。");
+    if (zhi.liuchong && !ben.liuchong && !ben.liuhe) add("衝突系", "之卦が六冲卦", "warn", "結果として分離・解散の方向へ向かいやすい。");
+    if (zhi.liuhe && !ben.liuhe && !ben.liuchong) add("衝突系", "之卦が六合卦", "good", "結果として結びつき・まとまる方向へ向かいやすい。");
+    if (zhi.type === "帰魂卦") add("卦形系", "之卦が帰魂卦", "info", "外に出たエネルギーが元に戻る。復縁・元の職場・無事の帰宅など原点回帰。");
+    if (zhi.type === "遊魂卦") add("卦形系", "之卦が遊魂卦", "info", "一点だけがさまよう。心が定まらない・迷い・旅の途中。");
+    if (zhi.palace === ben.palace && zhi.type === "八純卦") add("卦形系", "本宮に帰る", "info", "変化の結果が本宮の八純卦に戻ります。");
+  }
+  if (ben.type === "遊魂卦") add("卦形系", "本卦が遊魂卦", "info", "心が定まらず浮ついた状態。一点の不安定が全体を揺らします。");
+  if (ben.type === "帰魂卦") add("卦形系", "本卦が帰魂卦", "info", "原点回帰・循環のエネルギー。元の場所・関係に戻る暗示。");
+
+  // 成就系（世・用神）
+  if (Y && !Y.isFu && Y.pos !== S.pos) {
+    if (gen(Y.el, S.el) || he6(Y.br) === S.br) add("成就系", "物来就我", "good", "用神が世爻を生じる（または合する）。対象の方から近づいてくる受動的成立。「待て」のメッセージ。" + (S.rel.kong || S.rel.riMu ? "ただし世爻が空亡・入墓のため受け皿が弱い点に注意。" : ""));
+    if (gen(S.el, Y.el) || he6(S.br) === Y.br) add("成就系", "我往就物", "info", "世爻が用神を生じる（または合する）。自分から働きかけることで成立する。「動け」のメッセージ。");
+    if (ke(Y.el, S.el)) add("成就系", "用神が世爻を剋す", "warn", "対象からの圧力・負担を受ける形。");
+    if (ke(S.el, Y.el) && yongKey === "妻財") add("成就系", "我克者為財", "good", "世爻が妻財を剋す。自分がコントロールできる財で、手に入れやすい形。");
+  }
+  // 世応
+  if (S.el === Yi.el) add("成就系", "世応比和", "info", "世と応が同じ五行。対等で摩擦の少ない共存（情熱より調和）。");
+  else if (gen(S.el, Yi.el)) add("成就系", "世が応を生じる", "info", "自分から相手へ尽くす・与える関係。自分の方が積極的。");
+  else if (gen(Yi.el, S.el)) add("成就系", "応が世を生じる", "good", "相手が自分を助け、好意を向けてくる関係。");
+  else if (ke(S.el, Yi.el)) add("衝突系", "世が応を剋す（世剋応）", "info", "自分が相手を制する・主導権を握る関係。");
+  else if (ke(Yi.el, S.el)) add("衝突系", "応が世を剋す（応剋世）", "warn", "相手からの圧力・反対を受けやすい関係。");
+  if (he6(S.br) === Yi.br) add("成就系", "世応相合", "good", "世と応が合。結びつき・合意が成立しやすい。");
+  if (chong(S.br) === Yi.br) add("衝突系", "世応相冲", "warn", "世と応が冲。意見がぶつかり離れやすい。");
+
+  // 爻ごとの効果
+  L.forEach(l => {
+    const nm = `${POS_NAME[l.pos]} ${l.lq}${brEl(l.br)}（${l.role}）`;
+    if (l.rel.mPo) add("時間系", `月破：${nm}`, l.role === "忌神" ? "good" : "bad", "月建から冲破され、この月の間は機能を失う" + (l.role === "忌神" ? "。忌神の月破は障害が崩れ吉。" : "。"));
+    if (l.rel.riPo) add("冲系", `日破（冲散）：${nm}`, l.role === "忌神" ? "good" : "bad", "衰えた静爻が日辰に冲され散る。");
+    if (l.rel.anDong) add("動静系", `暗動：${nm}`, "info", "旺相の静爻が日辰に冲されて水面下で動く。表に出ない動き・裏で進む話。");
+    if (l.moving && l.rel.chongSan) add("冲系", `冲散：${nm}`, l.role === "忌神" ? "good" : "bad", "動爻が衰えたまま日辰に冲され、動きが崩れ止まる。");
+    if (l.moving && l.rel.heZhu) add("動静系", `合住：${nm}`, "warn", "動爻が月建・日辰と合して縛られ動けない。冲が来る時期に一気に解放されます。");
+    if (l.rel.kong) add("封印系", `空亡：${nm}`, l.role === "忌神" ? "good" : (l.moving ? "warn" : "bad"), l.moving ? "動いて空亡（有用空亡）。出空すれば力が戻る。" : (l.rel.mGood ? "旺相の空亡。出空・冲空で実体化する。" : "静爻で空亡（無用空亡）。実体が伴わない。"));
+    if (l.rel.kong && l.rel.mPo) add("封印系", `到底空：${nm}`, "bad", "月破と空亡が重なる真空。徹底的に力が削がれた最凶の状態。");
+    if (l.rel.riMu) add("封印系", `入墓（日墓）：${nm}`, l.role === "忌神" ? "good" : "warn", `日辰${BR[D]}が${EL[l.el]}の墓。閉じ込められ動けない。${BR[chong(D)]}で冲墓開庫。`);
+    if (l.moving) {
+      l.hua.tags.forEach(t => {
+        if (["回頭生", "回頭剋", "進神", "退神", "伏吟", "反吟", "化空", "化墓", "化絶", "化破", "化合"].includes(t.k)) {
+          let tone = t.tone;
+          if (l.role === "忌神" || l.role === "仇神") { if (tone === "good") tone = "bad"; else if (tone === "bad") tone = "good"; }
+          add(["回頭生", "回頭剋"].includes(t.k) ? "回頭系" : ["進神", "退神", "伏吟", "反吟"].includes(t.k) ? "進退系" : "封印系", `${t.k}：${nm}→${l.hua.lq}${brEl(l.hua.br)}`, tone, t.t + (l.role === "忌神" ? "（忌神のため吉凶は逆に働きます）" : ""));
+        }
+      });
+      if (l.hua.lq !== l.lq) add("変質系", `化六親：${nm}`, "info", `${l.lq}が${l.hua.lq}に化す。${l.lq}（${LQ_MEAN[l.lq].split("・").slice(0, 3).join("・")}）が${l.hua.lq}（${LQ_MEAN[l.hua.lq].split("・").slice(0, 3).join("・")}）へと変わっていく。`);
+    }
+    // 静爻の冲起（動爻からの冲）
+    if (!l.moving) {
+      L.filter(m => m.moving && m.active && chong(m.br) === l.br).forEach(m => {
+        add("冲系", `冲起：${nm}`, "info", `${POS_NAME[m.pos]}の動爻${BR[m.br]}に冲され、静爻が起動する（${l.rel.strong ? "旺相のため起動" : "衰えているため散る"}）。`);
+      });
+    }
+  });
+  // 絶処逢生
+  if (Y && !Y.isFu) {
+    const st = stage(Y.el, D);
+    if (st === "絶") {
+      const helped = gen(BR_EL[M], Y.el) || L.some(m => m.active && gen(m.el, Y.el));
+      add("封印系", helped ? "絶処逢生" : "用神が日辰に絶", helped ? "good" : "bad", helped ? "用神は日辰に絶するが、月建・動爻から生を受け、断たれた力が再起動する（九死に一生・逆転の可能性）。" : "用神が日辰に絶し、生の助けもない。回復の見込みは薄い。");
+    }
+  }
+  // 局
+  ju.forEach(j => {
+    const role = j.el === (Y ? Y.el : -1) ? "用神" : j.el === (Y.el + 4) % 5 ? "原神" : j.el === (Y.el + 3) % 5 ? "忌神" : j.el === (Y.el + 2) % 5 ? "仇神" : "閑神";
+    add("局系", `${j.kind}：${j.name}（${role}の局）`, role === "用神" || role === "原神" ? "good" : role === "忌神" || role === "仇神" ? "bad" : "info", j.kind === "三合局" ? "三支が揃い個々の五行を超えた強力な統合エネルギーが生まれる（質的変換・爆発的発展）。" : "同じ方角・季節のエネルギーが集中し量的に増幅される。");
+  });
+  // 三刑・六害（本卦の爻＋月日）
+  const brs = new Set([...L.map(l => l.br), M, D]);
+  XING.forEach(x => { if (x.br.every(b => brs.has(b)) && x.br.some(b => L.some(l => l.br === b && (l.moving || l.role === "用神")))) add("衝突系", `三刑：${x.name}`, "warn", x.mean + "。健康占では手術・治療、法律占では訴訟の暗示。"); });
+  if (Y && !Y.isFu) {
+    const hb = hai(Y.br);
+    if (hb === M || hb === D || L.some(l => l.moving && l.br === hb)) add("衝突系", `六害：用神${BR[Y.br]}と${BR[hb]}`, "warn", "合を妨げる陰湿な妨害・誤解・嫉妬。水面下の足の引っ張り合い。");
+  }
+  // 調停系
+  if (K.tanhe) add("調停系", "貪合忘克", "good", "発動した忌神が他の爻と合することに気を取られ、用神を剋すことを忘れる。危機が自然に回避されます。");
+  if (K.jieXu) add("調停系", "貪生忘克（接続相生）", "good", "忌神が原神を生じ、原神が用神を生じる。剋のエネルギーが生の流れに変換されます。");
+  // 通関
+  if (Y && !Y.isFu) {
+    const kiEl = (Y.el + 3) % 5, mid = (kiEl + 1) % 5;
+    if (K.active && L.some(l => l.el === mid && l.active)) add("調停系", "通関", "good", `忌神（${EL[kiEl]}）と用神の間を${EL[mid]}（原神）が仲介し、剋を生の流れに変える。仲介者・間接的なアプローチが有効。`);
+  }
+  // 連茹
+  const act = L.filter(l => l.moving);
+  for (const a of act) for (const b of act) for (const cc of act) {
+    if (a !== b && b !== cc && a !== cc && gen(a.el, b.el) && gen(b.el, cc.el)) { add("動静系", "連茹（生の連鎖）", "info", `${EL[a.el]}→${EL[b.el]}→${EL[cc.el]}と動爻が連鎖して生じ合う。一つが動くと全てが動く複雑な状況。`); a.el = a.el; break; }
+  }
+  // 伏神
+  fushen.forEach(f => add("封印系", `伏神：${f.lq}${brEl(f.br)}（${POS_NAME[f.pos]}の下）`, "info", `${f.flyRel}。${f.rel.strong ? "伏神は月日に旺じ、引き出せる力があります。" : "伏神は衰えており、表に出にくい状態です。"}`));
+  // 用神両現
+  if (yongCandidates && yongCandidates.length > 1) add("変質系", "用神両現", "info", "同じ六親が複数現れ、対象が複数存在・競合している（複数の候補・二股・複数の取引先など）。");
+  // 重複除去
+  const seen = new Set();
+  return E.filter(e => { const k = e.name; if (seen.has(k)) return false; seen.add(k); return true; });
+}
+
+/* ---------- 応期 ---------- */
+function calcYingqi(c) {
+  const { Y, M, D, kong, L } = c;
+  const H = [];
+  if (!Y) return H;
+  const b = Y.br, r = Y.rel;
+  const add = (br, why) => H.push({ br, why });
+  if (r.kong) { add(b, "空亡の用神が填実（同じ十二支の日・月）する時"); add(chong(b), "空亡の用神が冲空（冲する十二支の日・月）される時"); }
+  if (Y.moving && r.heZhu) { add(chong(b), "合住した用神が冲されて解放される時"); }
+  if (r.riMu) add(chong(D), `墓（${BR[D]}）が冲されて開く時（冲墓開庫）`);
+  if (r.mPo) add(b, "月破の用神が填実する時（出月後の同じ十二支）");
+  if (Y.moving && !r.heZhu && !r.kong) { add(he6(b), "動いた用神が合する時（合日）"); add(b, "用神と同じ十二支の時（値日）"); }
+  if (!Y.moving && !r.kong && r.strong) { add(chong(b), "静かな旺相の用神が冲されて動き出す時（冲日）"); add(b, "用神と同じ十二支の時（値日）"); }
+  if (!r.strong && !r.kong && !r.mPo) { add(stageBr(Y.el, "長生"), "衰えた用神が長生を得る時"); add(stageBr(Y.el, "帝旺"), "衰えた用神が帝旺を得る時"); }
+  if (Y.moving && Y.hua && hasTag(Y.hua.tags, "化合")) add(chong(Y.hua.br), "化合した用神が冲で動き出す時");
+  const seen = new Set();
+  return H.filter(h => { const k = h.br + h.why; if (seen.has(k)) return false; seen.add(k); return true; });
+}
+function nextDatesForBranch(baseDate, br, count) {
+  const out = [];
+  const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate());
+  for (let i = 1; i <= 120 && out.length < count; i++) {
+    const x = new Date(d.getTime() + i * 86400000);
+    const idx = ((jdn(x.getFullYear(), x.getMonth() + 1, x.getDate()) + 49) % 60 + 60) % 60;
+    if (idx % 12 === br) out.push({ date: x, gz: GZ(idx) });
+  }
+  return out;
+}
+function nextMonthForBranch(baseDate, br) {
+  for (let i = 0; i < 14; i++) {
+    const x = new Date(baseDate.getFullYear(), baseDate.getMonth() + i, 15);
+    const c = calcCalendar(x.getFullYear(), x.getMonth() + 1, 15, 12, 0, false);
+    if (c.monthBr === br) return `${x.getFullYear()}年${x.getMonth() + 1}月頃（${BR[br]}月）`;
+  }
+  return "";
+}
+
+
+/* ===================== 六獣象意・特殊効果37体系データ ===================== */
+const BEAST_INFO = {
+  青龍: {
+    el: "木", color: "#1d6b52", bg: "#e7f5ef",
+    seijo: "善良、慈愛、温厚、聡明、高貴、慶事、平和、礼儀、篤実、風流、装飾、真面目、従順、享楽、快楽、怠惰、好色、空回り、気弱、落ち込む",
+    person: "好青年、イケメン、好人物、育ちの良い人、上流階級、端正、頼りない、遊び人、怠け者、お調子者、酒好き",
+    object: "財布、衣類、キッチン、PC、通信機器、学校、学術機関、病院",
+    job: "教師、医師、弁護士、国家公務員、医療関係、事務、飲食業、銀行員、俳優",
+    iro: "青、水色、緑",
+    byo: "蕁麻疹、アレルギー、うつ病",
+    reisho: "温厚・善良な性質、学術関連の場所"
+  },
+  朱雀: {
+    el: "火", color: "#b42b2b", bg: "#fdecec",
+    seijo: "快活、お洒落、知性、器用、人気者、ロマンチック、口舌、饒舌、おしゃべり、ヒステリー、せっかち、騒々しい、愚痴っぽい、トラブル",
+    person: "美男美女、洒落者、ロマンチスト、情熱的、喜怒哀楽が激しい、口やかましい、華やか、知識人、弁舌に優れた人、理屈っぽい",
+    object: "文章、メール、書類、印鑑、繁華街、役所、ステージ、飛行機",
+    job: "公務員、営業、販売、司会業、アナウンサー、歌手、芸能、警察官、IT、出版、ブライダル、イベント",
+    iro: "赤、朱色、オレンジ、明るい色",
+    byo: "発熱、炎症、火傷",
+    reisho: "饒舌・トラブル・繁華街、書類や通信"
+  },
+  勾陳: {
+    el: "土", color: "#8c6118", bg: "#fbf3e0",
+    seijo: "純朴、安定、落ち着いた、マイペース、ゆっくり、素直、従順、堅実、健康、正直、保守的、一本調子、単純、鈍感、頑固、質素、訴追、古い",
+    person: "おっとり、純粋、生真面目、健康、正直者、のんびり、頑固者、中肉中背・肥満体、ぼんやり、倹約家",
+    object: "交番、田畑、山林、土地、オフィス",
+    job: "一般公務員、不動産、建築、介護職、保育、事務職、冠婚葬祭、食品、農業、警備、保守点検、リサイクル業",
+    iro: "黄、茶",
+    byo: "腫瘍、膨満感、癌、痴呆",
+    reisho: "鈍重・古い土地、田畑やオフィス"
+  },
+  螣蛇: {
+    el: "土", color: "#6d4685", bg: "#f3ecf8",
+    seijo: "空虚、神秘、不思議、風変わり、独特、感覚、珍しい、イマジネーション、信仰、哲学、細長い、虚偽、デマ、陰謀、詐欺、嫉妬、怪異、精神不安",
+    person: "独特、変わり者、インテリ、細身長身、計画性がある、孤独、気難しい、優柔不断、直感が鋭い、二重人格、負けず嫌い",
+    object: "紐、宗教、ポップカルチャー、細菌、毒素、蛇、廊下、路地、河、暗い場所",
+    job: "モノづくり、カウンセリング、派遣、精神的な仕事、占い、宗教、作家、学者、ルート配送、配達",
+    iro: "黄、灰色",
+    byo: "精神疾患、幻覚、ストレス",
+    reisho: "神秘的・風変わり・細身長身、怪異、宗教・暗い場所"
+  },
+  白虎: {
+    el: "金", color: "#4a5568", bg: "#edf0f5",
+    seijo: "豪快、貫目、武勇、スピード、果断、タフ、露骨、白黒はっきり、冷酷、残忍、凶悪、粗暴、威厳",
+    person: "豪傑、任侠、親分肌、積極的、正義漢、体育会系、短気、癇癪持ち、そそっかしい、単純、独裁、強情、男勝り",
+    object: "刀剣、鋭利な物、医薬、金属、道路",
+    job: "自衛官、警官、介護士、職工、冠婚葬祭、ドライバー、司法関係、建築土木",
+    iro: "白、金、銀",
+    byo: "骨折、出血、手術を要する、出産",
+    reisho: "荒々しさ・鋭利さ、道路や刃物"
+  },
+  玄武: {
+    el: "水", color: "#1e4478", bg: "#e8effa",
+    seijo: "聡明、叡智、計算高い、企画、独立、変わり身が早い、秘密、暗闇、憂鬱、渇望、陰湿、詐欺、不潔、陰謀、不景気",
+    person: "冷静沈着、知的、落ち着いた、変幻自在、正体を明かさない、感情を表に出さない、計画性、統率力、計算高い、陰険、ドライ、嘘つき、好色",
+    object: "水路、浴室、トイレ、繁華街、色町",
+    job: "医療、飲食業、酒蔵、飲料メーカー、金融、保険、探偵、企画イベント、畜産、水産、水商売",
+    iro: "黒、白、緑",
+    byo: "性病、泌尿器系、血液、リンパ",
+    reisho: "陰湿・秘密・計算高さ、水回り（浴室・トイレ・水路）"
+  }
+};
+
+const EFFECTS_DICT = [
+  ["成就系", "1. 物来就我（ぶつらいしゅうが）", "用神が世爻を生じる、または合する。対象の方から近づいてくる受動的成立。「待て」のサイン。世爻の空亡・入墓に注意。"],
+  ["成就系", "2. 我往就物（わおうしゅうぶつ）", "世爻が用神を生じる、または合する。自分から働きかける能動的成立。「動け」のサイン。"],
+  ["成就系", "3. 世応相生（せいおうそうしょう）", "世爻と応爻が生じ合う関係。自然な発展・協力関係。どちらが生じる側かで積極性のバランスを読む。"],
+  ["成就系", "4. 世応比和（せいおうひわ）", "世爻と応爻が同五行。対等で摩擦の少ない共存。情熱より調和が本質。"],
+  ["成就系", "5. 我克者為財（わこくしゃいざい）", "世爻が剋す五行が妻財。自分でコントロールできる対象が利益となる構造。"],
+  ["進退系", "6. 進神（しんしん）", "動爻が同五行のより進んだ支へ化す（寅→卯、巳→午、申→酉、亥→子、丑→辰等）。勢いが加速。用神なら吉、忌神なら凶。"],
+  ["進退系", "7. 退神（たいしん）", "動爻が同五行の後ろの支へ化す（卯→寅、午→巳、酉→申、子→亥等）。時間をかけて衰退。用神なら凶、忌神なら吉。"],
+  ["進退系", "8. 反吟（はんぎん）", "動爻と化爻が冲関係。180度反転・繰り返す・一度では済まない。吉卦では急転好転、凶卦では急落。"],
+  ["進退系", "9. 伏吟（ふくぎん）", "動いても同じ地支に戻る。外は停滞、内は苦悩・抑圧。身動きが取れない状態。"],
+  ["封印系", "10. 旬空・空亡（じゅんくう・くうぼう）", "六十干支の旬中にない二支。実体がない状態。動いて空亡は有用空亡（出空・冲空で復活）、静爻で衰えた空亡は無用空亡。"],
+  ["封印系", "11. 入墓（にゅうぼ）", "木→未、火→戌、金→丑、水土→辰。実体はあるが閉じ込められた封印。墓を冲する時期（冲墓開庫）に解放。"],
+  ["封印系", "12. 伏神（ふくしん）", "本卦に用神がなく八純卦の同位置に潜む。飛神との生剋（飛生伏・伏生飛・飛剋伏・伏剋飛）が鍵。"],
+  ["封印系", "13. 絶処逢生（ぜっしょほうせい）", "絶の状態にありながら月日・動爻から生を受ける。九死に一生・逆転再生の可能性。"],
+  ["冲系", "14. 冲起（ちゅうき）", "静爻が月日・動爻に冲されて起動する。眠っていた力が動き出す。破空・冲墓開庫も派生形。"],
+  ["冲系", "15. 冲散（ちゅうさん）", "動爻（または衰えた静爻）が冲されて散る・止まる。用神冲散は凶、忌神冲散は障害が消え吉。"],
+  ["冲系", "16. 冲合（ちゅうごう）", "合している爻を冲で破る。合住（縛り）から解放される時期読みの核心技法。"],
+  ["衝突系", "17. 六冲卦（りくちゅうか）", "全六爻が冲関係。分離・解体。縁談や交渉は凶だが、急病は早く散る吉。"],
+  ["衝突系", "18. 六合卦（りくごうか）", "全六爻が合関係。結合・成立。契約・縁談に吉。ただし病気は長引きやすい。"],
+  ["衝突系", "19. 三刑（さんけい）", "寅巳申（無恩）・丑戌未（持勢）・子卯（無礼）・辰午酉亥（自刑）。内部矛盾・ストレス・手術・訴訟の暗示。"],
+  ["衝突系", "20. 六害（りくがい）", "子未・丑午・寅巳・卯辰・申亥・酉戌。合を妨げる水面下の陰湿な妨害・誤解・嫉妬。"],
+  ["調停系", "21. 通関（つうかん）", "相剋する二五行の間を第三の五行が媒介し、剋を生の流れに変える。仲介者・間接解決のサイン。"],
+  ["調停系", "22. 貪合忘克（たんごうぼうこく）", "忌神が別の爻と合することに気を取られ、用神を剋すことを忘れる。危機回避。"],
+  ["調停系", "23. 貪生忘克（たんしょうぼうこく）", "忌神が原神を生じることに専念し、用神を剋さない（接続相生）。"],
+  ["卦形系", "24. 帰魂卦（きこんか）", "外に出たエネルギーが元の場所に戻る。復縁・元の職場・無事帰宅など原点回帰。"],
+  ["卦形系", "25. 遊魂卦（ゆうこんか）", "一点だけがさまよう。心が定まらない・迷い・浮ついた状態・旅の途中。"],
+  ["回頭系", "26. 回頭生（かいとうせい）", "化爻が元の動爻を生じ返す。行動の結果が自分を強める好循環。"],
+  ["回頭系", "27. 回頭剋（かいとうこく）", "化爻が元の動爻を剋し返す。動けば動くほど悪化する自縄自縛。日併する用神の回頭剋は日辰壊了（大凶）。"],
+  ["動静系", "28. 合住（ごうじゅう）", "動爻が月日や他爻と合して動けなくなる縛り。冲が来る時期に一気に解放される。"],
+  ["動静系", "29. 暗動（あんどう）", "旺相の静爻が日辰に冲され、表面は静かだが水面下で動く。裏の交渉・秘密の動き。"],
+  ["動静系", "30. 連茹（れんじょ）", "動爻同士が生のチェーンで連鎖する。一つが動くと全てが動く複雑な絡み合い。"],
+  ["動静系", "31. 独発・独静（どくはつ・どくせい）", "独発（1爻のみ動）は神機が宿る変化の核心。独静（1爻のみ静）は変わらない本質・真実。"],
+  ["時間系", "32. 月破・日破（げっぱ・にっぱ）", "月建・日辰からの冲破。月破はその月の間機能不全、日破は当日限定。忌神の月破は吉。"],
+  ["時間系", "33. 十二運（長生〜養）", "長生・冠帯・臨官・帝旺は強、衰・病・死・墓・絶は弱、胎・養は準備・再生。"],
+  ["局系", "34. 三合局（さんごうきょく）", "申子辰（水）・亥卯未（木）・寅午戌（火）・巳酉丑（金）。質的変換と爆発的エネルギー増大。"],
+  ["局系", "35. 方合局（ほうごうきょく）", "寅卯辰（木）・巳午未（火）・申酉戌（金）・亥子丑（水）。同質エネルギーの量的増幅。"],
+  ["変質系", "36. 化六親（六親の変質）", "動爻が別の六親に化す。例：妻財→官鬼（恋人が束縛に）、官鬼→妻財（苦労が収入に）。"],
+  ["変質系", "37. 用神両現（ようじんりょうげん）", "同じ六親が複数現れる。候補が複数・二股など。動爻→世応→月日に旺じる爻の順で主用神を選ぶ。"]
+];
+
+
+/* ===================== 断易鑑定 UI & アプリロジック ===================== */
+const STORE_KEY = "daneki_records_v1";
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+}
+
+function fmtDateJP(d) {
+  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+}
+
+function pad2(n) { return String(n).padStart(2, "0"); }
+
+function ratingStyle(rating) {
+  if (rating.includes("大吉")) return { bg: "#e8f5ee", fg: "#166534", bd: "#86efac", accent: "#15803d" };
+  if (rating.includes("中吉") || rating.includes("小吉")) return { bg: "#eef7f2", fg: "#1f5f3b", bd: "#bbf7d0", accent: "#2f7d4f" };
+  if (rating.includes("半々")) return { bg: "#fef7e6", fg: "#8a5a08", bd: "#fde68a", accent: "#b45309" };
+  if (rating.includes("大凶")) return { bg: "#fdecec", fg: "#991b1b", bd: "#fca5a5", accent: "#b91c1c" };
+  return { bg: "#fdf0ef", fg: "#9f2222", bd: "#f5c2c2", accent: "#b42b2b" };
+}
+
+function toneBadgeClass(tone) {
+  if (tone === "good") return "bg-emerald-50 text-emerald-800 border-emerald-200";
+  if (tone === "bad") return "bg-rose-50 text-rose-800 border-rose-200";
+  if (tone === "warn") return "bg-amber-50 text-amber-800 border-amber-200";
+  return "bg-stone-100 text-stone-700 border-stone-200";
+}
+
+function roleBadgeClass(role) {
+  if (role === "用神") return "bg-[#4c1321] text-[#fdf6e7] border-[#4c1321]";
+  if (role === "原神") return "bg-emerald-700 text-white border-emerald-700";
+  if (role === "忌神") return "bg-rose-700 text-white border-rose-700";
+  if (role === "仇神") return "bg-amber-700 text-white border-amber-700";
+  return "bg-stone-100 text-stone-600 border-stone-200";
+}
+
+const state = {
+  tab: "reading",
+  inputMode: "coin", // coin | manual | hex
+  isExample: true,
+  dateStr: "2026-07-14",
+  timeStr: "12:00",
+  ziNext: false,
+  manualCal: false,
+  manualMonthBr: 7, // 未
+  manualDayIdx: 25, // 己丑
+  lines: [7, 7, 8, 9, 6, 7], // 初爻→上爻 (身命占実占例: 火沢睽→風沢中孚)
+  coinThrows: [], // 1爻ずつ振るときの履歴 [{coins:[3,2,2], sum:7}]
+  topicId: "self",
+  yongSel: "auto",
+  question: "今後の総合運・自分の今の状態はどうか？",
+  hexSearch: "",
+  hexPalace: "all",
+  hexSpecial: "all",
+  dictSub: "beasts", // beasts | effects | tables | guides
+  effectCat: "all",
+  qaHistory: [],
+  records: [],
+  lastAnalysis: null
+};
+
+function loadRecords() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    state.records = raw ? JSON.parse(raw) : [];
+  } catch { state.records = []; }
+}
+function persistRecords() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state.records)); } catch {}
+  updateRecordBadge();
+}
+function updateRecordBadge() {
+  const b = document.getElementById("recordsCountBadge");
+  if (b) {
+    b.textContent = state.records.length;
+    b.classList.toggle("hidden", state.records.length === 0);
+  }
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.remove("opacity-0", "pointer-events-none", "translate-y-2");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.classList.add("opacity-0", "pointer-events-none", "translate-y-2");
+  }, 2400);
+}
+
+function getCal() {
+  const [y, m, d] = state.dateStr.split("-").map(Number);
+  const [h, mi] = state.timeStr.split(":").map(Number);
+  const auto = calcCalendar(y || 2026, m || 1, d || 1, h || 12, mi || 0, state.ziNext);
+  if (state.manualCal) {
+    return { ...auto, monthBr: Number(state.manualMonthBr), dayIdx: Number(state.manualDayIdx), isManual: true };
+  }
+  return { ...auto, isManual: false };
+}
+
+function getBaseDateObj() {
+  const [y, m, d] = state.dateStr.split("-").map(Number);
+  return new Date(y || 2026, (m || 1) - 1, d || 1);
+}
+
+function compute() {
+  const cal = getCal();
+  const a = analyze({
+    lines: state.lines,
+    monthBr: cal.monthBr,
+    dayIdx: cal.dayIdx,
+    topicId: state.topicId,
+    yongSel: state.yongSel
+  });
+  a.cal = cal;
+  state.lastAnalysis = a;
+  return a;
+}
+
+/* ---------- 陰陽バーHTML ---------- */
+function yaoBarHtml(yang, moving, isZhi) {
+  const col = moving ? (isZhi ? "bg-amber-700" : "bg-[#8b1d36]") : "bg-[#2b1f22]";
+  const mark = !isZhi && moving ? (yang ? `<span class="text-[11px] font-bold text-[#9f1239] ml-1.5" title="老陽（動爻→陰へ）">○</span>` : `<span class="text-[11px] font-bold text-[#9f1239] ml-1.5" title="老陰（動爻→陽へ）">×</span>`) : `<span class="w-4 inline-block"></span>`;
+  if (yang) {
+    return `<div class="flex items-center justify-center"><div class="w-20 sm:w-24 h-2.5 rounded-sm ${col}"></div>${isZhi ? "" : mark}</div>`;
+  }
+  return `<div class="flex items-center justify-center"><div class="w-20 sm:w-24 flex justify-between"><div class="w-[42%] h-2.5 rounded-sm ${col}"></div><div class="w-[42%] h-2.5 rounded-sm ${col}"></div></div>${isZhi ? "" : mark}</div>`;
+}
+
+/* ---------- 総合鑑定・特化リーディング生成 ---------- */
+function buildSynthesis(a) {
+  const { ben, zhi, Y, G, K, Q, judge: jr, topic, L, effects, yingqi, M, D } = a;
+  const S = L[ben.shi - 1], Yi = L[ben.ying - 1];
+  const paras = [];
+  const yLabel = `${POS_NAME[Y.pos] || ""}${Y.lq}（${brEl(Y.br)}）`;
+  paras.push(`本卦は「${ben.name}（${ben.palaceName}・${ben.type}）」${zhi ? `、之卦は「${zhi.name}（${zhi.palaceName}・${zhi.type}）」` : "（静卦・動爻なし）"}です。占的「${topic.label}」に対し、用神は ${yLabel} となります。`);
+
+  // 強弱と吉凶まとめ
+  const subText = jr.sub ? `（${jr.sub}）` : "";
+  paras.push(`総合判定は【${jr.rating}${subText}】です。用神は月建から「${Y.rel.month}」、日辰から「${Y.rel.day}」を受け${Y.rel.strong ? "、土台となる力（旺相）が備わっています" : "、やや力不足（休囚・衰）の傾向があります"}。${K.active ? (K.jieXu ? "忌神が発動していますが原神も同時に動き、接続相生（剋が生へ転じる）の形を作っています。" : K.tanhe ? "忌神が発動していますが他爻と合（貪合忘克）するため、直接の妨害は和らぎます。" : "忌神が発動しているため、障害や横やりへの備えが重要です。") : "忌神の発動はなく、大きな妨害は表に出ていません。"}${G.active && !G.htKe ? `また原神（${EL[a.roles.gen]}）が発動して用神を援護しています。` : ""}`);
+
+  // 行動指針（物来就我 / 我往就物 / 世応）
+  const hasButsu = effects.some(e => e.name === "物来就我");
+  const hasWaou = effects.some(e => e.name === "我往就物");
+  if (hasButsu) {
+    paras.push("【行動指針：待つ・受け取る】用神が世爻を生じる／合する「物来就我」が出ています。無理に追いかけるより、相手や状況の方から歩み寄ってくる流れを受け取る姿勢が吉です。");
+  } else if (hasWaou) {
+    paras.push("【行動指針：自分から動く】世爻が用神を生じる／合する「我往就物」が出ています。待ちの姿勢では進みにくいため、自分から連絡・提案・準備を進めることで道が開けます。");
+  } else if (ben.type === "遊魂卦" || (zhi && zhi.type === "遊魂卦")) {
+    paras.push("【心の状態】遊魂卦が絡んでいるため、土台や条件とは別に「心が定まりにくい・迷いが生じやすい」傾向があります。焦って白黒つけず、気持ちの整理を大切にすると安定します。");
+  } else if (ben.type === "帰魂卦" || (zhi && zhi.type === "帰魂卦")) {
+    paras.push("【流れの特徴】帰魂卦が出ており、原点回帰・元の場所や関係へ戻る流れがあります。過去の縁や経験を活かす視点が有効です。");
+  }
+
+  // 応期要約
+  if (yingqi.length > 0) {
+    const base = getBaseDateObj();
+    const top = yingqi[0];
+    const nd = nextDatesForBranch(base, top.br, 1)[0];
+    const nm = nextMonthForBranch(base, top.br);
+    paras.push(`【時期（応期）の目安】最も動きやすい十二支は「${BR[top.br]}」（${top.why}）です。直近では ${nd ? fmtDateJP(nd.date) + "（" + nd.gz + "）" : ""} や ${nm} が一つの節目になります。`);
+  }
+
+  // 身命占・霊障占の特化コメント
+  let specialBox = null;
+  if (topic.id === "self") {
+    const bInfo = BEAST_INFO[S.beast];
+    specialBox = {
+      title: "身命占（総合運）専用リーディング",
+      items: [
+        `主体となる世爻は ${POS_NAME[S.pos]}・${S.lq}（${brEl(S.br)}）・${S.beast}。六親の性質から「${LQ_MEAN[S.lq]}」が今のテーマとして強く表れています。`,
+        `世爻に乗る六獣「${S.beast}」の気質：${bInfo.seijo.split("、").slice(0, 6).join("・")}。`,
+        S.rel.kong ? "世爻が空亡のため、実力を発揮しにくい環境や気持ちの空転に注意。出空・冲空の時期を境に実感が戻ります。" : "世爻に空亡はなく、足元の実体はしっかりしています。",
+        `テーマが具体的な場合（仕事・恋愛・健康など）は、占的分類を切り替えて個別に占うとさらに精度が上がります。`
+      ]
+    };
+  } else if (topic.id === "spirit") {
+    const guan = L.filter(l => l.lq === "官鬼");
+    const mainG = Y.lq === "官鬼" ? Y : (guan[0] || Y);
+    const zisun = L.filter(l => l.lq === "子孫");
+    const gBeast = BEAST_INFO[mainG.beast];
+    const locMap = ["初爻（足元・床下・基礎）", "二爻（宅爻＝家の中・室内）", "三爻（門・玄関・出入口）", "四爻（戸口・外との境・近隣）", "五爻（道路・高い場所・目上関係）", "上爻（遠方・屋根・祖先関係）"];
+    const causeHints = [];
+    if (L.some(l => l.lq === "父母" && (l.moving || l.br === he6(mainG.br)))) causeHints.push("父母が絡む → 先祖供養・墓や仏壇・古い因縁の可能性");
+    if (L.some(l => l.lq === "妻財" && (l.moving || l.br === he6(mainG.br))) || a.fushen.some(f => f.lq === "妻財")) causeHints.push("妻財が絡む／伏神 → 人間関係由来の念や物品への執着の可能性");
+    if (L.some(l => l.lq === "兄弟" && (l.moving || l.br === he6(mainG.br)))) causeHints.push("兄弟が絡む → 友人・同胞・競合するエネルギーの影響");
+    const zisunRel = zisun.some(z => z.active) ? "子孫（祓う力・加護）が発動しており、浄化・解決に向かいやすい兆しです。"
+      : (zisun.some(z => he6(z.br) === mainG.br) ? "官鬼と子孫が合の関係にあり、敵対的な悪霊というより無害・友好的な存在の可能性があります。"
+      : "子孫の発動がないため、官鬼が強い場合はお祓い・供養・環境調整などの対処を検討します。");
+    specialBox = {
+      title: "霊障占 9ステップ確認まとめ（※占術的見立て）",
+      items: [
+        `官鬼（霊障の用神）の強弱：${POS_NAME[mainG.pos]}${brEl(mainG.br)}は月建「${mainG.rel.month}」・日辰「${mainG.rel.day}」${mainG.rel.kong ? "・空亡（弱まり・不安定）" : ""}。${mainG.rel.strong ? "実体が強いため放置せず対処を検討する段階です。" : "力が弱く軽微、またはすでに解消に向かっています。"}`,
+        `所在の手がかり：${locMap[mainG.pos]}。`,
+        `六獣「${mainG.beast}」による人物像・場所の絞り込み：${gBeast.reisho}。`,
+        `原因の類型：${causeHints.length ? causeHints.join("／") : "特定六親の強い絡みは限定的です。世爻との関係を中心に見ます。"}`,
+        `善悪・対処の見立て：${zisunRel}`
+      ]
+    };
+  }
+  return { paras, specialBox };
+}
+
+/* ---------- レンダリング：暦バー ---------- */
+function renderCalBar(a) {
+  const { cal, M, D, dayIdx, kong } = a;
+  const el = document.getElementById("calSummaryBar");
+  if (!el) return;
+  const mStr = cal.isManual ? `${BR[M]}月（手動）` : `${ST[cal.monthStem]}${BR[M]}月`;
+  el.innerHTML = `
+    <span class="px-2.5 py-1 rounded-full bg-white/10 border border-white/15">月建 <strong>${mStr}</strong>（月合:${BR[he6(M)]} / 月破:${BR[chong(M)]}）</span>
+    <span class="px-2.5 py-1 rounded-full bg-white/10 border border-white/15">日辰 <strong>${GZ(dayIdx)}</strong>（日合:${BR[he6(D)]} / 日冲:${BR[chong(D)]}）</span>
+    <span class="px-2.5 py-1 rounded-full bg-white/10 border border-white/15">空亡 <strong>${BR[kong[0]]}・${BR[kong[1]]}</strong>（${XUN_NAME(dayIdx)}）</span>
+  `;
+}
+
+/* ---------- レンダリング：立卦パネル補助 ---------- */
+function renderModeControls() {
+  const coinArea = document.getElementById("modeCoinPanel");
+  const manualArea = document.getElementById("modeManualPanel");
+  const hexArea = document.getElementById("modeHexPanel");
+  coinArea.classList.toggle("hidden", state.inputMode !== "coin");
+  manualArea.classList.toggle("hidden", state.inputMode !== "manual");
+  hexArea.classList.toggle("hidden", state.inputMode !== "hex");
+
+  document.querySelectorAll(".mode-tab-btn").forEach(btn => {
+    const active = btn.dataset.mode === state.inputMode;
+    btn.className = active
+      ? "mode-tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-bold bg-[#fbf6ee] text-[#3a0f1a] shadow-sm"
+      : "mode-tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 text-[#fdf4e8] hover:bg-white/20";
+  });
+
+  if (state.inputMode === "coin") {
+    const prog = document.getElementById("coinProgress");
+    if (state.coinThrows.length === 0) {
+      prog.innerHTML = `<span class="text-xs text-[#fdf4e8]/75">「6爻まとめて振る」または初爻から1回ずつコインを振って立卦できます。</span>`;
+    } else {
+      const chips = state.coinThrows.map((t, i) => {
+        const lbl = t.sum === 9 ? "老陽○" : t.sum === 7 ? "少陽━" : t.sum === 8 ? "少陰╍" : "老陰×";
+        const cStr = t.coins.map(c => c === 3 ? "表" : "裏").join("");
+        return `<span class="px-2 py-0.5 rounded bg-white/15 text-[11px]">${POS_NAME[i]}:${cStr}→<strong>${lbl}</strong></span>`;
+      }).join("");
+      const nextMsg = state.coinThrows.length < 6 ? `<span class="text-xs text-amber-200 ml-1">次は${POS_NAME[state.coinThrows.length]}</span>` : `<span class="text-xs text-emerald-200 ml-1">6爻完了！</span>`;
+      prog.innerHTML = `<div class="flex flex-wrap items-center gap-1.5">${chips}${nextMsg}</div>`;
+    }
+  } else if (state.inputMode === "manual") {
+    const grid = document.getElementById("manualLinesGrid");
+    grid.innerHTML = [5, 4, 3, 2, 1, 0].map(i => `
+      <div class="flex items-center gap-2 bg-black/20 rounded-lg px-2.5 py-1.5 border border-white/15">
+        <span class="text-xs font-bold text-amber-200 w-9">${POS_NAME[i]}</span>
+        <select data-manual-pos="${i}" class="manual-line-sel wine-select text-xs px-2 py-1 flex-1">
+          <option value="7" ${state.lines[i] === 7 ? "selected" : ""}>━━━ 少陽（静）</option>
+          <option value="8" ${state.lines[i] === 8 ? "selected" : ""}>━ ━ 少陰（静）</option>
+          <option value="9" ${state.lines[i] === 9 ? "selected" : ""}>━━━ ○ 老陽（動→陰）</option>
+          <option value="6" ${state.lines[i] === 6 ? "selected" : ""}>━ ━ × 老陰（動→陽）</option>
+        </select>
+      </div>
+    `).join("");
+    grid.querySelectorAll(".manual-line-sel").forEach(sel => {
+      sel.addEventListener("change", e => {
+        state.lines[Number(e.target.dataset.manualPos)] = Number(e.target.value);
+        state.isExample = false;
+        renderAll();
+      });
+    });
+  } else if (state.inputMode === "hex") {
+    const benBits = state.lines.map(v => (v === 7 || v === 9) ? 1 : 0);
+    const lo = triIndex(benBits.slice(0, 3)), up = triIndex(benBits.slice(3, 6));
+    document.getElementById("hexUpperSel").value = up;
+    document.getElementById("hexLowerSel").value = lo;
+    for (let i = 0; i < 6; i++) {
+      const cb = document.getElementById(`hexMove_${i}`);
+      if (cb) cb.checked = (state.lines[i] === 6 || state.lines[i] === 9);
+    }
+  }
+}
+
+/* ---------- レンダリング：メイン鑑定結果 ---------- */
+function renderReading() {
+  const a = compute();
+  renderCalBar(a);
+  renderModeControls();
+
+  const { ben, zhi, L, Y, G, K, Q, judge: jr, effects, yingqi, M, D, dayIdx, kong, topic } = a;
+  const rs = ratingStyle(jr.rating);
+  const synth = buildSynthesis(a);
+  const qDisp = state.question.trim() || `${topic.label}について`;
+
+  // 1. 卦盤カード
+  const rowsHtml = L.slice().reverse().map(l => {
+    const bInf = BEAST_INFO[l.beast];
+    const isYong = !Y.isFu && Y.pos === l.pos;
+    const tags = [];
+    tags.push(`<span class="px-1.5 py-0.5 rounded text-[10px] border ${l.rel.mGood ? "bg-emerald-50 text-emerald-800 border-emerald-200" : l.rel.mPo ? "bg-rose-100 text-rose-800 border-rose-300 font-bold" : "bg-stone-50 text-stone-600 border-stone-200"}">${l.rel.month}</span>`);
+    tags.push(`<span class="px-1.5 py-0.5 rounded text-[10px] border ${l.rel.dGood ? "bg-emerald-50 text-emerald-800 border-emerald-200" : (l.rel.chongSan || l.rel.riPo) ? "bg-rose-100 text-rose-800 border-rose-300 font-bold" : l.rel.anDong ? "bg-indigo-50 text-indigo-800 border-indigo-200 font-bold" : "bg-stone-50 text-stone-600 border-stone-200"}">${l.rel.day}</span>`);
+    if (l.rel.kong) tags.push(`<span class="px-1.5 py-0.5 rounded text-[10px] bg-amber-100 text-amber-900 border border-amber-300 font-bold">空亡</span>`);
+    if (l.rel.riMu) tags.push(`<span class="px-1.5 py-0.5 rounded text-[10px] bg-purple-50 text-purple-800 border border-purple-200">日墓</span>`);
+    if (l.rel.heZhu) tags.push(`<span class="px-1.5 py-0.5 rounded text-[10px] bg-amber-50 text-amber-800 border border-amber-200">合住</span>`);
+
+    const fuHtml = l.fu ? `<div class="text-[10px] text-indigo-700 bg-indigo-50/80 border border-indigo-200 rounded px-1.5 py-0.5 mt-0.5">伏:${l.fu.lq} ${ST[l.fu.stem]}${brEl(l.fu.br)}</div>` : "";
+    const zhiLine = zhi ? zhi.lines[l.pos] : null;
+    const huaHtml = zhi ? `
+      <div class="flex items-center gap-2">
+        <div class="w-16 sm:w-20 shrink-0">${yaoBarHtml(zhiLine.yang, l.moving, true)}</div>
+        <div class="min-w-0">
+          <div class="text-xs font-medium ${l.moving ? "text-[#4c1321] font-bold" : "text-stone-500"}">
+            ${liuqin(ben.palaceEl, zhiLine.el)} ${ST[zhiLine.stem]}${brEl(zhiLine.br)}
+          </div>
+          ${l.moving ? `<div class="flex flex-wrap gap-1 mt-0.5">${l.hua.tags.slice(0, 3).map(t => `<span class="px-1.5 py-0.5 rounded text-[10px] border ${toneBadgeClass(t.tone)}">${t.k}</span>`).join("")}</div>` : ""}
+        </div>
+      </div>
+    ` : `<div class="text-xs text-stone-400 text-center">静卦</div>`;
+
+    return `
+      <tr data-line-pos="${l.pos}" class="line-row cursor-pointer transition-colors hover:bg-[#faf6ef] ${isYong ? "bg-[#fdf7f0]" : ""} border-b border-[#ece5da]">
+        <td class="py-2.5 pl-3 pr-1.5 whitespace-nowrap">
+          <div class="text-xs font-bold text-stone-700">${POS_NAME[l.pos]}</div>
+          <span class="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold" style="background:${bInf.bg};color:${bInf.color}">${l.beast}</span>
+        </td>
+        <td class="py-2.5 px-1.5 whitespace-nowrap">
+          <div class="flex items-center gap-1">
+            <span class="text-xs sm:text-sm font-bold text-stone-800">${l.lq}</span>
+            <span class="text-xs text-stone-600">${ST[l.stem]}${brEl(l.br)}</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1 mt-0.5">
+            ${l.isShi ? `<span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-[#c8a258] text-white">世</span>` : ""}
+            ${l.isYing ? `<span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-stone-500 text-white">応</span>` : ""}
+            <span class="px-1.5 py-0.2 rounded text-[10px] border font-bold ${roleBadgeClass(l.role)}">${l.role}</span>
+          </div>
+          ${fuHtml}
+        </td>
+        <td class="py-2.5 px-2 text-center">
+          ${yaoBarHtml(l.yang, l.moving, false)}
+          <div class="flex flex-wrap justify-center gap-1 mt-1">${tags.join("")}</div>
+        </td>
+        <td class="py-2.5 pl-2 pr-3 border-l border-[#ece5da] bg-stone-50/40">
+          ${huaHtml}
+        </td>
+      </tr>
+    `;
+  }).join("");
+
+  const hexBoardCard = `
+    <section class="bg-white rounded-2xl border border-[#e7e0d5] shadow-sm overflow-hidden">
+      <div class="px-4 sm:px-6 py-4 border-b border-[#ede7dc] flex flex-wrap items-center justify-between gap-2 bg-[#fcfaf6]">
+        <div>
+          <div class="text-xs text-[#7a6d70]">
+            占的：${esc(qDisp)}${state.isExample ? "（表示例：身命占の実占例）" : ""} ｜ 分類：${esc(topic.label)}
+          </div>
+          <div class="mt-1 flex flex-wrap items-center gap-2">
+            <h2 class="text-lg sm:text-xl font-bold font-serif-jp text-[#2c1219]">
+              ${ben.name}
+              <span class="text-xs font-normal text-stone-500">（${ben.palaceName}・${ben.type}${ben.liuchong ? "・六冲卦" : ""}${ben.liuhe ? "・六合卦" : ""}）</span>
+            </h2>
+            ${zhi ? `
+              <span class="text-[#8b6829] font-bold">➔</span>
+              <h2 class="text-lg sm:text-xl font-bold font-serif-jp text-[#4c1321]">
+                ${zhi.name}
+                <span class="text-xs font-normal text-stone-500">（${zhi.palaceName}・${zhi.type}${zhi.liuchong ? "・六冲卦" : ""}${zhi.liuhe ? "・六合卦" : ""}）</span>
+              </h2>
+            ` : `<span class="text-xs px-2 py-0.5 rounded-full bg-stone-100 text-stone-600">静卦（変爻なし）</span>`}
+          </div>
+        </div>
+        <div class="text-[11px] text-[#7a6d70]">各爻をタップすると十二運・神煞・六獣象意を開きます</div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[540px]">
+          <thead>
+            <tr class="bg-[#f6f1e9] text-[11px] text-[#5c5053] border-b border-[#e7e0d5]">
+              <th class="py-2 pl-3 pr-1.5">爻位・六獣</th>
+              <th class="py-2 px-1.5">六親・納甲・役割</th>
+              <th class="py-2 px-2 text-center">本卦（月日作用）</th>
+              <th class="py-2 pl-2 pr-3 border-l border-[#e7e0d5]">之卦（化爻・変化）</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+
+      <div class="px-4 sm:px-6 py-3.5 bg-[#faf7f2] border-t border-[#ede7dc] space-y-2 text-xs sm:text-sm text-[#3d3235]">
+        <div><strong class="text-[#4c1321]">本卦「${ben.name}」一言ポイント：</strong>${esc(ben.point)}</div>
+        ${zhi ? `<div><strong class="text-[#6b3c1c]">之卦「${zhi.name}」一言ポイント：</strong>${esc(zhi.point)}</div>` : ""}
+        ${a.yongNote.length ? `<div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-950 text-xs">${a.yongNote.map(esc).join("<br>")}</div>` : ""}
+      </div>
+    </section>
+  `;
+
+  // 2. 吉凶判定カード
+  const statusPill = (label, active, elIdx, extra) => `
+    <div class="p-2.5 rounded-xl border ${active ? "bg-[#fcf8f2] border-[#d6be96]" : "bg-stone-50 border-stone-200"}">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold text-stone-700">${label}（${EL[elIdx]}）</span>
+        <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${active ? "bg-[#4c1321] text-white" : "bg-stone-200 text-stone-600"}">${active ? "発動あり" : "発動なし"}</span>
+      </div>
+      ${extra ? `<div class="text-[11px] text-stone-500 mt-1">${extra}</div>` : ""}
+    </div>
+  `;
+
+  const judgeCard = `
+    <section class="bg-white rounded-2xl border border-[#e7e0d5] shadow-sm p-4 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#ede7dc]">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold font-serif-jp text-[#2c1219]">吉凶占断（チェックリスト判定）</h2>
+          <p class="text-xs text-[#7a6d70] mt-0.5">『五行易 吉凶占断チェックリスト』の判定フローに基づき自動判定しています</p>
+        </div>
+        <div class="px-5 py-2 rounded-2xl border-2 text-center" style="background:${rs.bg};color:${rs.fg};border-color:${rs.bd}">
+          <div class="text-xl sm:text-2xl font-extrabold font-serif-jp tracking-wide">${esc(jr.rating)}</div>
+          ${jr.sub ? `<div class="text-xs font-bold mt-0.5">${esc(jr.sub)}</div>` : ""}
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 my-4">
+        ${statusPill("用神", Y.moving && !Y.rel.heZhu, a.roles.yong, `${Y.lq}${brEl(Y.br)} / ${Y.rel.strong ? "旺相" : "休囚・衰"}`)}
+        ${statusPill("原神", G.active, a.roles.gen, G.htKe ? "回頭剋あり" : G.sanhe ? "三合会局" : G.present ? `${G.lines.length}爻` : "本卦に無")}
+        ${statusPill("忌神", K.active, a.roles.ki, K.tanhe ? "貪合忘克" : K.jieXu ? "接続相生" : K.present ? `${K.lines.length}爻` : "本卦に無")}
+        ${statusPill("仇神", Q.active, a.roles.kyu, Q.present ? `${Q.lines.length}爻` : "本卦に無")}
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="text-xs font-bold text-[#5c5053] mb-1">判定の根拠ルート</div>
+        ${jr.path.map((p, i) => `
+          <div class="flex items-start gap-2 text-xs sm:text-sm p-2 rounded-lg border ${toneBadgeClass(p.tone)}">
+            <span class="font-bold shrink-0">${i + 1}.</span>
+            <span>${esc(p.t)}</span>
+          </div>
+        `).join("")}
+      </div>
+    </section>
+  `;
+
+  // 3. 特殊効果カード
+  const effectsCard = `
+    <section class="bg-white rounded-2xl border border-[#e7e0d5] shadow-sm p-4 sm:p-6">
+      <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#ede7dc]">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold font-serif-jp text-[#2c1219]">検出された特殊効果（${effects.length}件）</h2>
+          <p class="text-xs text-[#7a6d70]">『断易・特殊効果 完全体系（全37種）』から該当項目を自動抽出</p>
+        </div>
+        <button id="openEffectsDictBtn" class="text-xs px-3 py-1.5 rounded-lg bg-[#f3ede3] hover:bg-[#e8dfd0] text-[#4c1321] font-medium">全37体系を見る</button>
+      </div>
+      ${effects.length === 0 ? `<p class="text-sm text-stone-500 mt-3">特筆すべき特殊効果は検出されませんでした。通常の月日生剋を中心に判断します。</p>` : `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 mt-3.5">
+          ${effects.map(e => `
+            <div class="p-3 rounded-xl border ${toneBadgeClass(e.tone)}">
+              <div class="flex items-center gap-1.5 mb-1">
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/70 border border-black/10">${esc(e.cat)}</span>
+                <span class="text-xs sm:text-sm font-bold">${esc(e.name)}</span>
+              </div>
+              <p class="text-xs leading-relaxed opacity-90">${esc(e.text)}</p>
+            </div>
+          `).join("")}
+        </div>
+      `}
+    </section>
+  `;
+
+  // 4. 応期カード
+  const baseDate = getBaseDateObj();
+  const yingqiCard = `
+    <section class="bg-white rounded-2xl border border-[#e7e0d5] shadow-sm p-4 sm:p-6">
+      <h2 class="text-base sm:text-lg font-bold font-serif-jp text-[#2c1219] pb-2 border-b border-[#ede7dc]">応期（事態が動く時期の目安）</h2>
+      ${yingqi.length === 0 ? `<p class="text-sm text-stone-500 mt-3">用神の十二支（${BR[Y.br]}）や合冲の日・月を目安に見てください。</p>` : `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3.5">
+          ${yingqi.map(y => {
+            const dates = nextDatesForBranch(baseDate, y.br, 2);
+            const mo = nextMonthForBranch(baseDate, y.br);
+            return `
+              <div class="p-3.5 rounded-xl bg-[#faf7f2] border border-[#e7dfd3]">
+                <div class="flex items-center gap-2">
+                  <span class="w-8 h-8 rounded-full bg-[#4c1321] text-[#f5d388] font-bold flex items-center justify-center text-sm">${BR[y.br]}</span>
+                  <div class="text-xs sm:text-sm font-bold text-[#2c1219]">${esc(y.why)}</div>
+                </div>
+                <div class="mt-2 text-xs text-[#5c5053] space-y-0.5 pl-10">
+                  <div>近い日：${dates.map(d => `<strong>${fmtDateJP(d.date)}</strong>（${d.gz}）`).join(" ／ ")}</div>
+                  <div>月の目安：<strong>${esc(mo)}</strong></div>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `}
+      <div class="mt-3 pt-3 border-t border-[#ede7dc] text-xs text-[#6a5d60] flex flex-wrap gap-2">
+        <span class="font-bold text-[#4c1321]">本日の神煞：</span>
+        ${a.shensha.map(s => `<span class="px-2 py-0.5 rounded bg-stone-100 border border-stone-200">${s.name}：${s.br.map(b => BR[b]).join("・")}</span>`).join("")}
+      </div>
+    </section>
+  `;
+
+  // 5. 総合鑑定カード
+  const synthCard = `
+    <section class="bg-white rounded-2xl border border-[#e7e0d5] shadow-sm p-4 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#ede7dc]">
+        <h2 class="text-base sm:text-lg font-bold font-serif-jp text-[#2c1219]">総合鑑定</h2>
+        <button id="goQaFromReadingBtn" class="text-xs px-3.5 py-1.5 rounded-full bg-[#4c1321] text-[#fdf6e7] font-medium hover:bg-[#641c2f]">この結果について質問する ➔</button>
+      </div>
+      <div class="mt-3.5 space-y-3 text-sm leading-relaxed text-[#2a2123]">
+        ${synth.paras.map(p => `<p>${esc(p)}</p>`).join("")}
+      </div>
+      ${synth.specialBox ? `
+        <div class="mt-4 p-4 rounded-xl bg-[#fcf8f2] border border-[#dec8a0]">
+          <div class="text-sm font-bold text-[#4c1321] mb-2">${esc(synth.specialBox.title)}</div>
+          <ul class="space-y-1.5 text-xs sm:text-sm text-[#3c2f32] list-disc pl-5">
+            ${synth.specialBox.items.map(it => `<li>${esc(it)}</li>`).join("")}
+          </ul>
+        </div>
+      ` : ""}
+    </section>
+  `;
+
+  const container = document.getElementById("readingContent");
+  container.innerHTML = hexBoardCard + judgeCard + effectsCard + yingqiCard + synthCard;
+
+  container.querySelectorAll(".line-row").forEach(tr => {
+    tr.addEventListener("click", () => openLineModal(Number(tr.dataset.linePos)));
+  });
+  document.getElementById("openEffectsDictBtn")?.addEventListener("click", () => {
+    state.dictSub = "effects";
+    switchTab("dict");
+  });
+  document.getElementById("goQaFromReadingBtn")?.addEventListener("click", () => switchTab("qa"));
+}
+
+/* ---------- 爻詳細モーダル ---------- */
+function openLineModal(pos) {
+  const a = state.lastAnalysis;
+  if (!a) return;
+  const l = a.L[pos];
+  const bInf = BEAST_INFO[l.beast];
+  const modal = document.getElementById("lineModal");
+  const body = document.getElementById("lineModalBody");
+  body.innerHTML = `
+    <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#ede7dc]">
+      <div>
+        <div class="text-xs text-[#7a6d70]">${POS_NAME[pos]}（${POS_MEAN[pos]}）</div>
+        <h3 class="text-lg font-bold font-serif-jp text-[#2c1219] mt-0.5">${l.lq} ${ST[l.stem]}${brEl(l.br)} ${l.isShi ? "【世】" : ""}${l.isYing ? "【応】" : ""}</h3>
+      </div>
+      <span class="px-2.5 py-1 rounded-full text-xs font-bold" style="background:${bInf.bg};color:${bInf.color}">${l.beast}（${bInf.el}）</span>
+    </div>
+    <div class="grid grid-cols-2 gap-2 my-3 text-xs">
+      <div class="p-2.5 rounded-lg bg-[#faf7f2] border border-[#e7dfd3]">
+        <div class="text-[#7a6d70]">月建・日辰作用</div>
+        <div class="font-bold mt-0.5">月：${l.rel.month} ／ 日：${l.rel.day}</div>
+      </div>
+      <div class="p-2.5 rounded-lg bg-[#faf7f2] border border-[#e7dfd3]">
+        <div class="text-[#7a6d70]">十二運（旺衰）</div>
+        <div class="font-bold mt-0.5">月：${l.rel.monthStage} ／ 日：${l.rel.dayStage}</div>
+      </div>
+    </div>
+    <div class="text-xs space-y-2 text-[#32282a]">
+      <div><strong>役割：</strong>${l.role} ／ <strong>六親の意味：</strong>${LQ_MEAN[l.lq]}</div>
+      ${l.shensha.length ? `<div><strong>この爻に付く神煞：</strong>${l.shensha.join("・")}</div>` : ""}
+      ${l.moving ? `<div class="p-2.5 rounded-lg bg-rose-50 border border-rose-200"><strong>動爻 ➔ 化爻：</strong>${l.hua.lq} ${ST[l.hua.stem]}${brEl(l.hua.br)}<br>${l.hua.tags.map(t => `・<strong>${t.k}</strong>：${t.t}`).join("<br>")}</div>` : ""}
+      ${l.fu ? `<div class="p-2.5 rounded-lg bg-indigo-50 border border-indigo-200"><strong>伏神：</strong>${l.fu.lq} ${ST[l.fu.stem]}${brEl(l.fu.br)}<br>${l.fu.flyRel}</div>` : ""}
+      <div class="p-3 rounded-xl border border-[#e7dfd3] bg-[#fcfaf6] space-y-1">
+        <div class="font-bold text-[#4c1321]">六獣「${l.beast}」の象意</div>
+        <div><strong>性情：</strong>${bInf.seijo}</div>
+        <div><strong>人物：</strong>${bInf.person}</div>
+        <div><strong>物象：</strong>${bInf.object}</div>
+        <div><strong>職業：</strong>${bInf.job}</div>
+        <div><strong>色：</strong>${bInf.iro} ／ <strong>病症：</strong>${bInf.byo}</div>
+      </div>
+    </div>
+  `;
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+}
+
+/* ---------- 64卦タブ ---------- */
+function renderHexTab() {
+  const q = state.hexSearch.trim().toLowerCase();
+  const list = ALL_HEX.slice().sort((a, b) => a.no - b.no).filter(h => {
+    if (state.hexPalace !== "all" && h.palaceName !== state.hexPalace) return false;
+    if (state.hexSpecial === "chong" && !h.liuchong) return false;
+    if (state.hexSpecial === "he" && !h.liuhe) return false;
+    if (state.hexSpecial === "yougui" && h.type !== "遊魂卦" && h.type !== "帰魂卦") return false;
+    if (q && !(h.name.includes(q) || h.yomi.includes(q) || h.point.includes(q) || h.palaceName.includes(q))) return false;
+    return true;
+  });
+
+  document.getElementById("hexCountLabel").textContent = `${list.length} / 64卦`;
+  const grid = document.getElementById("hexGrid");
+  grid.innerHTML = list.map(h => `
+    <div class="bg-white rounded-2xl border border-[#e7e0d5] p-4 shadow-sm flex flex-col justify-between gap-2.5">
+      <div>
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="text-[11px] text-[#7a6d70]">No.${h.no} ・ ${h.palaceName}（${EL[h.palaceEl]}）・ ${h.type}</div>
+            <h3 class="text-base font-bold font-serif-jp text-[#2c1219]">${h.name} <span class="text-xs font-normal text-stone-500">${h.yomi}</span></h3>
+          </div>
+          <div class="flex flex-col gap-0.5 w-8 shrink-0 pt-1">
+            ${h.bits.slice().reverse().map(b => b ? `<div class="h-1 bg-[#4c1321] rounded-xs"></div>` : `<div class="flex justify-between"><div class="w-[42%] h-1 bg-[#4c1321]"></div><div class="w-[42%] h-1 bg-[#4c1321]"></div></div>`).join("")}
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-1 mt-1.5">
+          <span class="px-1.5 py-0.5 rounded text-[10px] bg-stone-100 text-stone-700">世:${POS_NAME[h.shi - 1]} / 応:${POS_NAME[h.ying - 1]}</span>
+          ${h.liuchong ? `<span class="px-1.5 py-0.5 rounded text-[10px] bg-amber-100 text-amber-900 font-bold">六冲卦</span>` : ""}
+          ${h.liuhe ? `<span class="px-1.5 py-0.5 rounded text-[10px] bg-emerald-100 text-emerald-900 font-bold">六合卦</span>` : ""}
+        </div>
+        <p class="text-xs text-[#3d3235] leading-relaxed mt-2">${esc(h.point)}</p>
+      </div>
+      <div class="pt-2 border-t border-[#f0e9df] flex items-center justify-between text-[11px]">
+        <span class="text-stone-500">上:${TRI[h.upper].n}(${TRI[h.upper].x}) / 下:${TRI[h.lower].n}(${TRI[h.lower].x})</span>
+        <button data-load-bits="${h.bits.join("")}" class="load-hex-btn px-2.5 py-1 rounded-lg bg-[#f3ede3] hover:bg-[#4c1321] hover:text-white text-[#4c1321] font-medium transition-colors">鑑定にセット</button>
+      </div>
+    </div>
+  `).join("");
+
+  grid.querySelectorAll(".load-hex-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const bits = btn.dataset.loadBits.split("").map(Number);
+      state.lines = bits.map(b => b ? 7 : 8);
+      state.isExample = false;
+      state.inputMode = "hex";
+      switchTab("reading");
+      renderAll();
+      showToast("選択した卦を鑑定画面にセットしました（動爻は必要に応じて指定してください）");
+    });
+  });
+}
+
+/* ---------- 辞典タブ（六獣・特殊効果37・早見表） ---------- */
+function renderDictTab() {
+  document.querySelectorAll(".dict-sub-btn").forEach(b => {
+    const act = b.dataset.sub === state.dictSub;
+    b.className = act
+      ? "dict-sub-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#4c1321] text-white"
+      : "dict-sub-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-[#efe9df] text-[#4a3e41] hover:bg-[#e5dccf]";
+  });
+  const body = document.getElementById("dictBody");
+  if (state.dictSub === "beasts") {
+    body.innerHTML = `
+      <p class="text-xs text-[#6a5d60] mb-3">六獣は吉凶ではなく、人物の容姿・性格・職業・物象・場所・病症などを表します（日辰の天干から初爻へ配置：甲乙=青龍、丙丁=朱雀、戊=勾陳、己=螣蛇、庚辛=白虎、壬癸=玄武）。</p>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        ${BEASTS.map(name => {
+          const b = BEAST_INFO[name];
+          return `
+            <div class="bg-white rounded-2xl border border-[#e7e0d5] p-4 shadow-sm">
+              <div class="flex items-center justify-between pb-2 border-b border-[#f0e9df]">
+                <h3 class="text-base font-bold font-serif-jp" style="color:${b.color}">${name}（${b.el}）</h3>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold" style="background:${b.bg};color:${b.color}">色：${b.iro}</span>
+              </div>
+              <div class="mt-2.5 text-xs space-y-1.5 text-[#362c2e] leading-relaxed">
+                <div><strong>性情：</strong>${b.seijo}</div>
+                <div><strong>人物：</strong>${b.person}</div>
+                <div><strong>物象：</strong>${b.object}</div>
+                <div><strong>職業：</strong>${b.job}</div>
+                <div><strong>病症：</strong>${b.byo}</div>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+  } else if (state.dictSub === "effects") {
+    const cats = ["all", ...new Set(EFFECTS_DICT.map(e => e[0]))];
+    const filtered = state.effectCat === "all" ? EFFECTS_DICT : EFFECTS_DICT.filter(e => e[0] === state.effectCat);
+    body.innerHTML = `
+      <div class="flex flex-wrap gap-1.5 mb-4">
+        ${cats.map(c => `<button data-ecat="${c}" class="ecat-btn px-2.5 py-1 rounded-full text-xs ${state.effectCat === c ? "bg-[#4c1321] text-white font-bold" : "bg-white border border-[#e2d9cb] text-[#4a3e41]"}">${c === "all" ? "すべて (37)" : c}</button>`).join("")}
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        ${filtered.map(([cat, title, desc]) => `
+          <div class="bg-white rounded-xl border border-[#e7e0d5] p-3.5 shadow-sm">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#f5efe6] text-[#4c1321]">${cat}</span>
+              <span class="text-sm font-bold text-[#2c1219]">${title}</span>
+            </div>
+            <p class="text-xs text-[#4a3e41] leading-relaxed">${desc}</p>
+          </div>
+        `).join("")}
+      </div>
+    `;
+    body.querySelectorAll(".ecat-btn").forEach(btn => {
+      btn.addEventListener("click", () => { state.effectCat = btn.dataset.ecat; renderDictTab(); });
+    });
+  } else {
+    body.innerHTML = `
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl border border-[#e7e0d5] p-4 shadow-sm overflow-x-auto">
+          <h3 class="text-sm font-bold text-[#4c1321] mb-2">十二支関係 早見表（六合・冲・害・三合）</h3>
+          <table class="w-full text-xs border-collapse">
+            <thead><tr class="bg-[#f5efe6] text-left"><th class="p-2">支(五行)</th><th class="p-2">六合</th><th class="p-2">冲</th><th class="p-2">害</th><th class="p-2">三合局</th></tr></thead>
+            <tbody>
+              ${BR.map((b, i) => {
+                const sh = SANHE.find(s => s.br.includes(i));
+                return `<tr class="border-t border-[#efe8dd]"><td class="p-2 font-bold">${b}（${EL[BR_EL[i]]}）</td><td class="p-2">${BR[he6(i)]}</td><td class="p-2 text-rose-700 font-bold">${BR[chong(i)]}</td><td class="p-2">${BR[hai(i)]}</td><td class="p-2">${sh.name}</td></tr>`;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+        <div class="space-y-4">
+          <div class="bg-white rounded-2xl border border-[#e7e0d5] p-4 shadow-sm">
+            <h3 class="text-sm font-bold text-[#4c1321] mb-2">十二運（生・旺・墓・絶）早見表</h3>
+            <table class="w-full text-xs border-collapse">
+              <thead><tr class="bg-[#f5efe6] text-left"><th class="p-2">五行</th><th class="p-2">長生</th><th class="p-2">帝旺</th><th class="p-2">墓</th><th class="p-2">絶</th></tr></thead>
+              <tbody>
+                <tr class="border-t border-[#efe8dd]"><td class="p-2 font-bold">木</td><td class="p-2">亥</td><td class="p-2">卯</td><td class="p-2">未</td><td class="p-2">申</td></tr>
+                <tr class="border-t border-[#efe8dd]"><td class="p-2 font-bold">火</td><td class="p-2">寅</td><td class="p-2">午</td><td class="p-2">戌</td><td class="p-2">亥</td></tr>
+                <tr class="border-t border-[#efe8dd]"><td class="p-2 font-bold">金</td><td class="p-2">巳</td><td class="p-2">酉</td><td class="p-2">丑</td><td class="p-2">寅</td></tr>
+                <tr class="border-t border-[#efe8dd]"><td class="p-2 font-bold">水・土</td><td class="p-2">申</td><td class="p-2">子</td><td class="p-2">辰</td><td class="p-2">巳</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="bg-white rounded-2xl border border-[#e7e0d5] p-4 shadow-sm text-xs space-y-1.5">
+            <h3 class="text-sm font-bold text-[#4c1321] mb-2">六親の基本象意</h3>
+            ${LQ.map(k => `<div><strong class="text-[#2c1219]">${k}：</strong>${LQ_MEAN[k]}</div>`).join("")}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+}
+
+/* ---------- 質問チャットタブ ---------- */
+function answerQuestion(q) {
+  const a = state.lastAnalysis || compute();
+  const { ben, zhi, Y, G, K, Q, L, judge: jr, effects, yingqi, topic } = a;
+  const S = L[ben.shi - 1], Yi = L[ben.ying - 1];
+  const baseDate = getBaseDateObj();
+  const text = q.trim();
+
+  let title = "鑑定結果からの回答";
+  let lines = [];
+
+  if (/いつ|時期|タイミング|応期|何月|何日/.test(text)) {
+    title = "時期・応期の見立て";
+    if (yingqi.length) {
+      yingqi.forEach(y => {
+        const nd = nextDatesForBranch(baseDate, y.br, 2);
+        const nm = nextMonthForBranch(baseDate, y.br);
+        lines.push(`・${BR[y.br]}の時（${y.why}）→ 近い日：${nd.map(d => fmtDateJP(d.date) + "(" + d.gz + ")").join("・")} ／ 月の目安：${nm}`);
+      });
+    } else {
+      lines.push(`・用神の十二支「${BR[Y.br]}」や合する「${BR[he6(Y.br)]}」、冲する「${BR[chong(Y.br)]}」の日・月が節目になります。`);
+    }
+    if (Y.rel.kong) lines.push(`・現在、用神は空亡（${BR[a.kong[0]]}・${BR[a.kong[1]]}）のため、旬が明けるか冲空されるタイミングが切り替わり目です。`);
+  } else if (/相手|気持ち|向こう|彼|彼女|上司|取引先/.test(text)) {
+    title = "相手の立場・気持ち（応爻・世応関係）";
+    const yiB = BEAST_INFO[Yi.beast];
+    lines.push(`・相手を表す応爻は ${POS_NAME[Yi.pos]}・${Yi.lq}（${brEl(Yi.br)}）・${Yi.beast}。月建「${Yi.rel.month}」・日辰「${Yi.rel.day}」で、${Yi.rel.strong ? "立場・エネルギーは強め" : "やや控えめ・弱め"}です。`);
+    lines.push(`・世（${EL[S.el]}）と応（${EL[Yi.el]}）の関係：${S.el === Yi.el ? "比和（対等・調和的）" : gen(S.el, Yi.el) ? "世が応を生じる（自分から歩み寄る側）" : gen(Yi.el, S.el) ? "応が世を生じる（相手が好意・協力的）" : ke(S.el, Yi.el) ? "世が応を剋す（自分が主導権）" : "応が世を剋す（相手からプレッシャー・慎重）"}。`);
+    if (he6(S.br) === Yi.br) lines.push("・世応相合のため、縁や合意がまとまりやすい関係です。");
+    if (chong(S.br) === Yi.br) lines.push("・世応相冲のため、意見のすれ違いや距離が生じやすい点に注意。");
+    lines.push(`・応爻の六獣「${Yi.beast}」から見る相手の気質：${yiB.person.split("、").slice(0, 6).join("・")}。`);
+  } else if (/行動|どうすれば|アドバイス|対策|動く|待つ/.test(text)) {
+    title = "行動指針・開運アドバイス";
+    if (effects.some(e => e.name === "物来就我")) lines.push("・「物来就我」が出ているため、焦って押すより受け皿を整えて待つのが得策です。");
+    else if (effects.some(e => e.name === "我往就物")) lines.push("・「我往就物」が出ているため、自分から一歩踏み出す・連絡や準備を進めることで状況が動きます。");
+    else lines.push(`・現在の判定は【${jr.rating}】です。${jr.rank >= 5.5 ? "追い風を活かして前向きに進められます。" : "無理に押し切らず、条件やタイミングを整えながら進めるのが安全です。"}`);
+    const genLq = liuqin(ben.palaceEl, a.roles.gen);
+    lines.push(`・用神を助ける原神は「${genLq}（${EL[a.roles.gen]}）」。具体的には「${LQ_HELP[genLq]}」が味方になります。`);
+    if (K.active) {
+      const kiLq = liuqin(ben.palaceEl, a.roles.ki);
+      lines.push(`・忌神「${kiLq}（${EL[a.roles.ki]}）」が発動しているため、${LQ_MEAN[kiLq].split("・").slice(0, 4).join("・")}に関するトラブルを先回りでケアしましょう。`);
+    }
+  } else if (/注意|障害|リスク|忌神|悪い|不安/.test(text)) {
+    title = "注意点・障害（忌神・凶作用）";
+    const kiLq = liuqin(ben.palaceEl, a.roles.ki);
+    lines.push(`・忌神は「${kiLq}（${EL[a.roles.ki]}）」（象意：${LQ_MEAN[kiLq]}）。現在、${K.active ? "発動しています" : "発動はありません"}。`);
+    const bads = effects.filter(e => e.tone === "bad" || e.tone === "warn");
+    if (bads.length) bads.slice(0, 4).forEach(e => lines.push(`・${e.name}：${e.text}`));
+    else lines.push("・大きな凶の特殊効果は検出されていません。");
+  } else if (/六獣|人物|場所|容姿|仕事|職業/.test(text)) {
+    title = "六獣から見る人物像・場所・性質";
+    const yb = BEAST_INFO[Y.beast];
+    lines.push(`・用神（${POS_NAME[Y.pos]}${Y.lq}）に乗る六獣は「${Y.beast}（${yb.el}）」。`);
+    lines.push(`・性情：${yb.seijo}`);
+    lines.push(`・人物像：${yb.person}`);
+    lines.push(`・関連する場所・物象：${yb.object}`);
+    lines.push(`・関連する職業：${yb.job}`);
+  } else if (/理由|根拠|なぜ|吉凶/.test(text)) {
+    title = `吉凶判定【${jr.rating}${jr.sub ? "・" + jr.sub : ""}】の根拠`;
+    jr.path.forEach((p, i) => lines.push(`${i + 1}. ${p.t}`));
+  } else {
+    title = `「${text}」への見立て`;
+    const synth = buildSynthesis(a);
+    lines = synth.paras.map(p => `・${p}`);
+  }
+  return { title, body: lines.join("\n") };
+}
+
+function renderQaTab() {
+  const a = state.lastAnalysis || compute();
+  document.getElementById("qaContextBar").innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="text-xs sm:text-sm">
+        <strong class="text-[#4c1321]">現在の卦：</strong>${a.ben.name}${a.zhi ? ` ➔ ${a.zhi.name}` : "（静卦）"}
+        ／ 用神：${POS_NAME[a.Y.pos] || ""}${a.Y.lq}${brEl(a.Y.br)}
+        ／ 判定：<strong>${a.judge.rating}</strong>
+      </div>
+      <span class="text-[11px] text-[#7a6d70]">月建 ${BR[a.M]} ・ 日辰 ${GZ(a.dayIdx)} ・ 空亡 ${BR[a.kong[0]]}${BR[a.kong[1]]}</span>
+    </div>
+  `;
+  const presets = [
+    "吉凶判定の根拠を教えて",
+    "いつ動きそう？（応期・時期）",
+    "今どう行動すべき？",
+    "相手の気持ち・立場は？",
+    "注意すべき障害・リスクは？",
+    "用神の六獣から見る人物像・場所は？"
+  ];
+  document.getElementById("qaPresets").innerHTML = presets.map(p =>
+    `<button class="qa-preset-btn text-xs px-3 py-1.5 rounded-full bg-[#f5efe6] hover:bg-[#4c1321] hover:text-white text-[#4c1321] border border-[#e3d9c9] transition-colors">${esc(p)}</button>`
+  ).join("");
+  document.querySelectorAll(".qa-preset-btn").forEach(b => {
+    b.addEventListener("click", () => submitQa(b.textContent));
+  });
+
+  const hist = document.getElementById("qaHistory");
+  if (state.qaHistory.length === 0) {
+    hist.innerHTML = `<div class="text-center py-8 text-xs text-stone-500">上の候補をタップするか、下の入力欄から現在の卦について自由に質問できます。</div>`;
+  } else {
+    hist.innerHTML = state.qaHistory.map((item, idx) => `
+      <div class="space-y-2">
+        <div class="flex justify-end">
+          <div class="max-w-[85%] px-3.5 py-2 rounded-2xl rounded-br-sm bg-[#4c1321] text-[#fdf6e7] text-xs sm:text-sm">${esc(item.q)}</div>
+        </div>
+        <div class="flex justify-start">
+          <div class="max-w-[92%] p-3.5 rounded-2xl rounded-bl-sm bg-[#faf7f2] border border-[#e7dfd3] text-xs sm:text-sm text-[#2c1219] space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-[#4c1321]">${esc(item.title)}</strong>
+              <button data-copy-qa="${idx}" class="copy-qa-btn text-[11px] px-2 py-0.5 rounded bg-white border border-[#dfd6c7] text-stone-600 hover:text-[#4c1321]">コピー</button>
+            </div>
+            <div class="whitespace-pre-line leading-relaxed">${esc(item.body)}</div>
+          </div>
+        </div>
+      </div>
+    `).join("");
+    hist.querySelectorAll(".copy-qa-btn").forEach(b => {
+      b.addEventListener("click", () => {
+        const it = state.qaHistory[Number(b.dataset.copyQa)];
+        navigator.clipboard?.writeText(`${it.title}\n${it.body}`).then(() => showToast("回答をコピーしました"));
+      });
+    });
+  }
+}
+
+function submitQa(q) {
+  const res = answerQuestion(q);
+  state.qaHistory.push({ q, ...res });
+  renderQaTab();
+}
+
+/* ---------- 記録タブ ---------- */
+function saveCurrentRecord() {
+  const a = state.lastAnalysis || compute();
+  const rec = {
+    id: Date.now(),
+    savedAt: new Date().toLocaleString("ja-JP"),
+    dateStr: state.dateStr,
+    timeStr: state.timeStr,
+    ziNext: state.ziNext,
+    manualCal: state.manualCal,
+    manualMonthBr: state.manualMonthBr,
+    manualDayIdx: state.manualDayIdx,
+    lines: state.lines.slice(),
+    topicId: state.topicId,
+    yongSel: state.yongSel,
+    question: state.question.trim() || a.topic.label,
+    summary: `${a.ben.name}${a.zhi ? " ➔ " + a.zhi.name : ""}｜${a.judge.rating}${a.judge.sub ? "(" + a.judge.sub + ")" : ""}`,
+    calText: `月建:${BR[a.M]} 日辰:${GZ(a.dayIdx)} 空亡:${BR[a.kong[0]]}${BR[a.kong[1]]}`,
+    qaHistory: state.qaHistory.slice()
+  };
+  state.records.unshift(rec);
+  persistRecords();
+  renderRecordsTab();
+  showToast("鑑定記録を保存しました");
+}
+
+function renderRecordsTab() {
+  const list = document.getElementById("recordsList");
+  if (state.records.length === 0) {
+    list.innerHTML = `<div class="bg-white rounded-2xl border border-[#e7e0d5] p-8 text-center text-sm text-stone-500">保存された鑑定記録はまだありません。鑑定画面の「記録する」から保存できます。</div>`;
+    return;
+  }
+  list.innerHTML = state.records.map((r, i) => `
+    <div class="bg-white rounded-2xl border border-[#e7e0d5] p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div class="space-y-1">
+        <div class="text-[11px] text-[#7a6d70]">${esc(r.savedAt)} ｜ ${esc(r.calText)}</div>
+        <div class="text-sm sm:text-base font-bold text-[#2c1219]">${esc(r.summary)}</div>
+        <div class="text-xs text-[#5c5053]">占的：${esc(r.question)}</div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button data-restore-idx="${i}" class="restore-rec-btn px-3 py-1.5 rounded-lg bg-[#4c1321] text-white text-xs font-medium hover:bg-[#661b2e]">鑑定画面に復元</button>
+        <button data-del-idx="${i}" class="del-rec-btn px-2.5 py-1.5 rounded-lg bg-stone-100 text-stone-600 text-xs hover:bg-rose-100 hover:text-rose-700">削除</button>
+      </div>
+    </div>
+  `).join("");
+  list.querySelectorAll(".restore-rec-btn").forEach(b => {
+    b.addEventListener("click", () => {
+      const r = state.records[Number(b.dataset.restoreIdx)];
+      Object.assign(state, {
+        dateStr: r.dateStr, timeStr: r.timeStr, ziNext: !!r.ziNext,
+        manualCal: !!r.manualCal, manualMonthBr: r.manualMonthBr ?? 0, manualDayIdx: r.manualDayIdx ?? 0,
+        lines: r.lines.slice(), topicId: r.topicId, yongSel: r.yongSel, question: r.question,
+        qaHistory: (r.qaHistory || []).slice(), isExample: false
+      });
+      syncInputsFromState();
+      switchTab("reading");
+      renderAll();
+      showToast("記録を鑑定画面に復元しました");
+    });
+  });
+  list.querySelectorAll(".del-rec-btn").forEach(b => {
+    b.addEventListener("click", () => {
+      state.records.splice(Number(b.dataset.delIdx), 1);
+      persistRecords();
+      renderRecordsTab();
+      showToast("記録を削除しました");
+    });
+  });
+}
+
+/* ---------- お客様表示モーダル ---------- */
+function openClientView() {
+  const a = state.lastAnalysis || compute();
+  const synth = buildSynthesis(a);
+  const rs = ratingStyle(a.judge.rating);
+  const qDisp = state.question.trim() || a.topic.label;
+  document.getElementById("clientModalBody").innerHTML = `
+    <div class="text-center pb-5 border-b border-[#e7dfd3]">
+      <div class="text-xs tracking-widest text-[#8b6829] font-bold">断易（五行易）鑑定書</div>
+      <h2 class="text-2xl font-bold font-serif-jp text-[#2c1219] mt-1">${esc(qDisp)}</h2>
+      <div class="text-xs text-[#7a6d70] mt-2">${state.dateStr} ／ 月建：${BR[a.M]}月 ／ 日辰：${GZ(a.dayIdx)} ／ 空亡：${BR[a.kong[0]]}・${BR[a.kong[1]]}</div>
+    </div>
+
+    <div class="my-5 flex flex-wrap items-center justify-center gap-4">
+      <div class="px-6 py-3 rounded-2xl border-2 text-center" style="background:${rs.bg};color:${rs.fg};border-color:${rs.bd}">
+        <div class="text-xs opacity-80">総合判定</div>
+        <div class="text-2xl font-extrabold font-serif-jp">${esc(a.judge.rating)}</div>
+        ${a.judge.sub ? `<div class="text-xs font-bold">${esc(a.judge.sub)}</div>` : ""}
+      </div>
+      <div class="p-3.5 rounded-2xl bg-[#faf7f2] border border-[#e7dfd3] text-sm">
+        <div><strong>本卦：</strong>${a.ben.name}（${a.ben.palaceName}・${a.ben.type}）</div>
+        ${a.zhi ? `<div><strong>之卦：</strong>${a.zhi.name}（${a.zhi.palaceName}・${a.zhi.type}）</div>` : `<div><strong>変化：</strong>静卦（動爻なし）</div>`}
+        <div class="text-xs text-[#6a5d60] mt-1">着目点（用神）：${POS_NAME[a.Y.pos] || ""}${a.Y.lq}（${brEl(a.Y.br)}）</div>
+      </div>
+    </div>
+
+    <div class="space-y-4 text-sm leading-relaxed text-[#2a2123]">
+      <div class="p-4 rounded-xl bg-white border border-[#e7dfd3]">
+        <h3 class="font-bold text-[#4c1321] mb-2">卦のメッセージ</h3>
+        <p>${esc(a.ben.point)}</p>
+        ${a.zhi ? `<p class="mt-2 text-[#5c5053]"><strong>変化先（${a.zhi.name}）：</strong>${esc(a.zhi.point)}</p>` : ""}
+      </div>
+      <div class="p-4 rounded-xl bg-white border border-[#e7dfd3] space-y-2.5">
+        <h3 class="font-bold text-[#4c1321]">総合リーディング</h3>
+        ${synth.paras.map(p => `<p>${esc(p)}</p>`).join("")}
+      </div>
+      ${a.yingqi.length ? `
+        <div class="p-4 rounded-xl bg-[#faf7f2] border border-[#e7dfd3]">
+          <h3 class="font-bold text-[#4c1321] mb-2">動きやすい時期の目安</h3>
+          <ul class="space-y-1 text-xs sm:text-sm list-disc pl-5">
+            ${a.yingqi.map(y => {
+              const nd = nextDatesForBranch(getBaseDateObj(), y.br, 1)[0];
+              return `<li><strong>${BR[y.br]}の日・月</strong>（${nd ? fmtDateJP(nd.date) + "頃 / " : ""}${nextMonthForBranch(getBaseDateObj(), y.br)}）：${esc(y.why)}</li>`;
+            }).join("")}
+          </ul>
+        </div>
+      ` : ""}
+    </div>
+  `;
+  document.getElementById("clientModal").classList.remove("hidden");
+  document.body.style.overflow = "hidden";
+}
+
+/* ---------- PNG 画像出力 ---------- */
+function exportPng() {
+  const a = state.lastAnalysis || compute();
+  const synth = buildSynthesis(a);
+  const W = 1080, pad = 56;
+  const c = document.createElement("canvas");
+  c.width = W; c.height = 1520;
+  const ctx = c.getContext("2d");
+
+  // 背景
+  ctx.fillStyle = "#f7f4ee"; ctx.fillRect(0, 0, W, c.height);
+  // ヘッダー
+  ctx.fillStyle = "#4c1321"; ctx.fillRect(0, 0, W, 170);
+  ctx.fillStyle = "#f5d388"; ctx.font = "bold 22px sans-serif";
+  ctx.fillText("断易（五行易）鑑定書", pad, 56);
+  ctx.fillStyle = "#ffffff"; ctx.font = "bold 36px serif";
+  const titleText = `${a.ben.name}${a.zhi ? " ➔ " + a.zhi.name : "（静卦）"}`;
+  ctx.fillText(titleText, pad, 108);
+  ctx.fillStyle = "rgba(255,245,232,0.85)"; ctx.font = "18px sans-serif";
+  ctx.fillText(`${state.dateStr} ｜ 月建:${BR[a.M]}月 ｜ 日辰:${GZ(a.dayIdx)} ｜ 空亡:${BR[a.kong[0]]}・${BR[a.kong[1]]}`, pad, 146);
+
+  // 吉凶バッジ
+  const rs = ratingStyle(a.judge.rating);
+  ctx.fillStyle = rs.bg; ctx.strokeStyle = rs.bd; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(W - pad - 240, 42, 240, 88, 16); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = rs.fg; ctx.font = "bold 34px serif"; ctx.textAlign = "center";
+  ctx.fillText(a.judge.rating, W - pad - 120, 92);
+  if (a.judge.sub) { ctx.font = "bold 15px sans-serif"; ctx.fillText(a.judge.sub, W - pad - 120, 118); }
+  ctx.textAlign = "left";
+
+  // 占的
+  let y = 212;
+  ctx.fillStyle = "#2c1219"; ctx.font = "bold 22px sans-serif";
+  ctx.fillText(`占的：${(state.question.trim() || a.topic.label).slice(0, 38)}`, pad, y);
+  y += 30;
+
+  // 卦盤ボックス
+  ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#e2d9cb"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(pad, y, W - pad * 2, 420, 18); ctx.fill(); ctx.stroke();
+  let ly = y + 48;
+  a.L.slice().reverse().forEach(l => {
+    const isYong = !a.Y.isFu && a.Y.pos === l.pos;
+    if (isYong) { ctx.fillStyle = "#fdf6ec"; ctx.fillRect(pad + 8, ly - 30, W - pad * 2 - 16, 56); }
+    ctx.fillStyle = "#5c5053"; ctx.font = "bold 18px sans-serif";
+    ctx.fillText(`${POS_NAME[l.pos]} ${l.beast}`, pad + 24, ly);
+    ctx.fillStyle = "#221b1d"; ctx.font = "bold 20px sans-serif";
+    ctx.fillText(`${l.lq} ${ST[l.stem]}${brEl(l.br)} ${l.isShi ? "世" : l.isYing ? "応" : ""}`, pad + 150, ly);
+    // 陰陽線
+    const bx = pad + 360;
+    ctx.fillStyle = l.moving ? "#8b1d36" : "#2b1f22";
+    if (l.yang) ctx.fillRect(bx, ly - 13, 120, 12);
+    else { ctx.fillRect(bx, ly - 13, 50, 12); ctx.fillRect(bx + 70, ly - 13, 50, 12); }
+    if (l.moving) { ctx.fillStyle = "#9f1239"; ctx.font = "bold 20px sans-serif"; ctx.fillText(l.yang ? "○" : "×", bx + 130, ly); }
+    // 月日＋化爻
+    ctx.fillStyle = "#5c5053"; ctx.font = "17px sans-serif";
+    const rightTxt = `[${l.rel.month}/${l.rel.day}${l.rel.kong ? "/空" : ""}]` + (l.moving ? ` ➔ ${l.hua.lq}${brEl(l.hua.br)} ${l.hua.tags.slice(0, 2).map(t => t.k).join("・")}` : "");
+    ctx.fillText(rightTxt, bx + 165, ly);
+    ly += 64;
+  });
+
+  // テキスト折り返し描画
+  function drawWrapped(text, x, startY, maxW, lineH) {
+    let curY = startY, line = "";
+    for (const ch of text) {
+      if (ctx.measureText(line + ch).width > maxW) {
+        ctx.fillText(line, x, curY); line = ch; curY += lineH;
+      } else line += ch;
+    }
+    if (line) { ctx.fillText(line, x, curY); curY += lineH; }
+    return curY;
+  }
+
+  y += 455;
+  ctx.fillStyle = "#4c1321"; ctx.font = "bold 24px serif";
+  ctx.fillText("総合鑑定", pad, y); y += 34;
+  ctx.fillStyle = "#2b2224"; ctx.font = "19px sans-serif";
+  synth.paras.forEach(p => { y = drawWrapped(p, pad, y, W - pad * 2, 30) + 12; });
+
+  y += 10;
+  ctx.fillStyle = "#4c1321"; ctx.font = "bold 22px serif";
+  ctx.fillText(`本卦「${a.ben.name}」ポイント`, pad, y); y += 32;
+  ctx.fillStyle = "#3d3235"; ctx.font = "18px sans-serif";
+  y = drawWrapped(a.ben.point, pad, y, W - pad * 2, 28) + 16;
+
+  if (a.effects.length) {
+    ctx.fillStyle = "#4c1321"; ctx.font = "bold 22px serif";
+    ctx.fillText("主な特殊効果", pad, y); y += 32;
+    ctx.fillStyle = "#3d3235"; ctx.font = "18px sans-serif";
+    const effLine = a.effects.slice(0, 8).map(e => `【${e.name}】`).join(" ");
+    drawWrapped(effLine, pad, y, W - pad * 2, 28);
+  }
+
+  const link = document.createElement("a");
+  link.download = `daneki-${state.dateStr}-${a.ben.name}.png`;
+  link.href = c.toDataURL("image/png");
+  link.click();
+  showToast("鑑定書画像を保存しました");
+}
+
+/* ---------- Word (.doc) 出力 ---------- */
+function exportWord() {
+  const a = state.lastAnalysis || compute();
+  const synth = buildSynthesis(a);
+  const qDisp = state.question.trim() || a.topic.label;
+  const rows = a.L.slice().reverse().map(l => `
+    <tr>
+      <td>${POS_NAME[l.pos]}</td><td>${l.beast}</td>
+      <td>${l.lq} ${ST[l.stem]}${brEl(l.br)} ${l.isShi ? "世" : ""}${l.isYing ? "応" : ""}（${l.role}）</td>
+      <td>${l.yang ? "━━━" : "━ ━"} ${l.moving ? (l.yang ? "○" : "×") : ""}</td>
+      <td>月:${l.rel.month} / 日:${l.rel.day}${l.rel.kong ? " / 空亡" : ""}</td>
+      <td>${l.moving ? `${l.hua.lq} ${ST[l.hua.stem]}${brEl(l.hua.br)} (${l.hua.tags.map(t => t.k).join("・")})` : "—"}</td>
+    </tr>
+  `).join("");
+  const html = `<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><style>
+    body{font-family:"Yu Mincho",serif;color:#222;line-height:1.7}
+    h1{color:#4c1321;border-bottom:2px solid #4c1321;padding-bottom:6px}
+    h2{color:#4c1321;margin-top:20px}
+    table{border-collapse:collapse;width:100%;font-size:11pt}
+    th,td{border:1px solid #bbb;padding:6px;text-align:left}
+    th{background:#f5efe6}
+  </style></head><body>
+    <h1>断易（五行易）鑑定書</h1>
+    <p><strong>占的：</strong>${esc(qDisp)}（分類：${esc(a.topic.label)}）<br>
+    <strong>占日：</strong>${state.dateStr} ／ 月建：${BR[a.M]}月 ／ 日辰：${GZ(a.dayIdx)} ／ 空亡：${BR[a.kong[0]]}・${BR[a.kong[1]]}<br>
+    <strong>卦名：</strong>${a.ben.name}（${a.ben.palaceName}・${a.ben.type}）${a.zhi ? ` ➔ ${a.zhi.name}（${a.zhi.palaceName}・${a.zhi.type}）` : "（静卦）"}<br>
+    <strong>総合判定：</strong>${esc(a.judge.rating)}${a.judge.sub ? `（${esc(a.judge.sub)}）` : ""}</p>
+    <h2>卦盤</h2>
+    <table><tr><th>爻位</th><th>六獣</th><th>六親・納甲</th><th>陰陽</th><th>月日作用</th><th>化爻</th></tr>${rows}</table>
+    <h2>総合鑑定</h2>${synth.paras.map(p => `<p>${esc(p)}</p>`).join("")}
+    <h2>卦の一言ポイント</h2>
+    <p><strong>${a.ben.name}：</strong>${esc(a.ben.point)}</p>
+    ${a.zhi ? `<p><strong>${a.zhi.name}：</strong>${esc(a.zhi.point)}</p>` : ""}
+    <h2>検出された特殊効果</h2>
+    <ul>${a.effects.map(e => `<li><strong>[${esc(e.cat)}] ${esc(e.name)}：</strong>${esc(e.text)}</li>`).join("")}</ul>
+  </body></html>`;
+  const blob = new Blob(["\ufeff", html], { type: "application/msword" });
+  const url = URL.createObjectURL(blob);
+  const aEl = document.createElement("a");
+  aEl.href = url; aEl.download = `daneki-${state.dateStr}-${a.ben.name}.doc`; aEl.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast("Word鑑定書を保存しました");
+}
+
+/* ---------- タブ切替・初期化 ---------- */
+function switchTab(t) {
+  state.tab = t;
+  ["reading", "hex64", "dict", "qa", "records"].forEach(id => {
+    document.getElementById(`panel_${id}`)?.classList.toggle("hidden", id !== t);
+  });
+  document.querySelectorAll(".nav-pill").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.tab === t);
+  });
+  if (t === "hex64") renderHexTab();
+  if (t === "dict") renderDictTab();
+  if (t === "qa") renderQaTab();
+  if (t === "records") renderRecordsTab();
+}
+
+function renderAll() {
+  renderReading();
+  if (state.tab === "qa") renderQaTab();
+}
+
+function syncInputsFromState() {
+  document.getElementById("dateInput").value = state.dateStr;
+  document.getElementById("timeInput").value = state.timeStr;
+  document.getElementById("ziNextChk").checked = state.ziNext;
+  document.getElementById("manualCalChk").checked = state.manualCal;
+  document.getElementById("manualCalBox").classList.toggle("hidden", !state.manualCal);
+  document.getElementById("manualMonthSel").value = state.manualMonthBr;
+  document.getElementById("manualDaySel").value = state.manualDayIdx;
+  document.getElementById("topicSelect").value = state.topicId;
+  document.getElementById("yongSelect").value = state.yongSel;
+  document.getElementById("questionInput").value = state.question;
+}
+
+function throwOneCoinSet() {
+  const coins = [0, 1, 2].map(() => Math.random() < 0.5 ? 3 : 2); // 表=3, 裏=2
+  const sum = coins[0] + coins[1] + coins[2]; // 6:老陰, 7:少陽, 8:少陰, 9:老陽
+  return { coins, sum };
+}
+
+function setNowDateTime() {
+  const now = new Date();
+  state.dateStr = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+  state.timeStr = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+  state.manualCal = false;
+  syncInputsFromState();
+}
+
+function init() {
+  loadRecords();
+  updateRecordBadge();
+
+  // セレクト初期化
+  const topicSel = document.getElementById("topicSelect");
+  topicSel.innerHTML = TOPICS.map(t => `<option value="${t.id}">${esc(t.label)}（用神:${t.yong}）</option>`).join("");
+
+  const mSel = document.getElementById("manualMonthSel");
+  mSel.innerHTML = BR.map((b, i) => `<option value="${i}">${b}月</option>`).join("");
+  const dSel = document.getElementById("manualDaySel");
+  dSel.innerHTML = Array.from({ length: 60 }, (_, i) => `<option value="${i}">${GZ(i)}（空:${BR[kongOf(i)[0]]}${BR[kongOf(i)[1]]}）</option>`).join("");
+
+  const triOpts = TRI.map((t, i) => `<option value="${i}">${t.n}（${t.x}）</option>`).join("");
+  document.getElementById("hexUpperSel").innerHTML = triOpts;
+  document.getElementById("hexLowerSel").innerHTML = triOpts;
+
+  const palSel = document.getElementById("hexPalaceFilter");
+  palSel.innerHTML = `<option value="all">すべての宮 (8宮)</option>` + TRI.map(t => `<option value="${t.n}宮">${t.n}宮（${EL[t.el]}）</option>`).join("");
+
+  syncInputsFromState();
+
+  // イベント
+  document.querySelectorAll(".nav-pill").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+  document.querySelectorAll(".mode-tab-btn").forEach(btn => btn.addEventListener("click", () => {
+    state.inputMode = btn.dataset.mode;
+    renderModeControls();
+  }));
+
+  document.getElementById("dateInput").addEventListener("change", e => { state.dateStr = e.target.value; state.isExample = false; renderAll(); });
+  document.getElementById("timeInput").addEventListener("change", e => { state.timeStr = e.target.value; state.isExample = false; renderAll(); });
+  document.getElementById("ziNextChk").addEventListener("change", e => { state.ziNext = e.target.checked; renderAll(); });
+  document.getElementById("nowBtn").addEventListener("click", () => { setNowDateTime(); state.isExample = false; renderAll(); showToast("現在日時に合わせました"); });
+
+  document.getElementById("manualCalChk").addEventListener("change", e => {
+    state.manualCal = e.target.checked;
+    if (state.manualCal) {
+      const c = getCal();
+      state.manualMonthBr = c.monthBr; state.manualDayIdx = c.dayIdx;
+      document.getElementById("manualMonthSel").value = state.manualMonthBr;
+      document.getElementById("manualDaySel").value = state.manualDayIdx;
+    }
+    document.getElementById("manualCalBox").classList.toggle("hidden", !state.manualCal);
+    renderAll();
+  });
+  mSel.addEventListener("change", e => { state.manualMonthBr = Number(e.target.value); renderAll(); });
+  dSel.addEventListener("change", e => { state.manualDayIdx = Number(e.target.value); renderAll(); });
+
+  topicSel.addEventListener("change", e => { state.topicId = e.target.value; renderAll(); });
+  document.getElementById("yongSelect").addEventListener("change", e => { state.yongSel = e.target.value; renderAll(); });
+  document.getElementById("questionInput").addEventListener("input", e => { state.question = e.target.value; if (state.question.trim()) state.isExample = false; renderReading(); });
+
+  // コイン一括振り
+  document.getElementById("castAllBtn").addEventListener("click", () => {
+    if (state.isExample) setNowDateTime();
+    state.coinThrows = Array.from({ length: 6 }, throwOneCoinSet);
+    state.lines = state.coinThrows.map(t => t.sum);
+    state.isExample = false;
+    state.qaHistory = [];
+    renderAll();
+    showToast("三銭法で6爻を立卦しました");
+  });
+  // コイン1爻ずつ振り
+  document.getElementById("castStepBtn").addEventListener("click", () => {
+    if (state.isExample) setNowDateTime();
+    if (state.coinThrows.length >= 6) state.coinThrows = [];
+    const t = throwOneCoinSet();
+    state.coinThrows.push(t);
+    state.lines[state.coinThrows.length - 1] = t.sum;
+    state.isExample = false;
+    state.qaHistory = [];
+    renderAll();
+    if (state.coinThrows.length === 6) showToast("6爻すべて揃いました！");
+  });
+
+  // 卦名・サイコロ適用
+  const applyHexMode = () => {
+    const up = Number(document.getElementById("hexUpperSel").value);
+    const lo = Number(document.getElementById("hexLowerSel").value);
+    const bits = bitsOf(lo, up);
+    state.lines = bits.map((b, i) => {
+      const mv = document.getElementById(`hexMove_${i}`)?.checked;
+      return mv ? (b ? 9 : 6) : (b ? 7 : 8);
+    });
+    state.isExample = false;
+    state.qaHistory = [];
+    renderAll();
+  };
+  document.getElementById("hexUpperSel").addEventListener("change", applyHexMode);
+  document.getElementById("hexLowerSel").addEventListener("change", applyHexMode);
+  for (let i = 0; i < 6; i++) document.getElementById(`hexMove_${i}`)?.addEventListener("change", applyHexMode);
+
+  // アクションボタン
+  document.getElementById("clientViewBtn").addEventListener("click", openClientView);
+  document.getElementById("saveRecordBtn").addEventListener("click", saveCurrentRecord);
+  document.getElementById("exportPngBtn").addEventListener("click", exportPng);
+  document.getElementById("exportWordBtn").addEventListener("click", exportWord);
+
+  // 64卦検索
+  document.getElementById("hexSearchInput").addEventListener("input", e => { state.hexSearch = e.target.value; renderHexTab(); });
+  palSel.addEventListener("change", e => { state.hexPalace = e.target.value; renderHexTab(); });
+  document.getElementById("hexSpecialFilter").addEventListener("change", e => { state.hexSpecial = e.target.value; renderHexTab(); });
+
+  // 辞典サブタブ
+  document.querySelectorAll(".dict-sub-btn").forEach(b => b.addEventListener("click", () => { state.dictSub = b.dataset.sub; renderDictTab(); }));
+
+  // QA送信
+  document.getElementById("qaForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const inp = document.getElementById("qaInput");
+    const v = inp.value.trim();
+    if (!v) return;
+    submitQa(v);
+    inp.value = "";
+  });
+  document.getElementById("qaClearBtn").addEventListener("click", () => { state.qaHistory = []; renderQaTab(); });
+
+  // 記録エクスポート・クリア
+  document.getElementById("exportRecordsBtn").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(state.records, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = `daneki-records-${state.dateStr}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("JSONファイルを書き出しました");
+  });
+  document.getElementById("clearRecordsBtn").addEventListener("click", () => {
+    if (!state.records.length) return;
+    state.records = []; persistRecords(); renderRecordsTab(); showToast("すべての記録を削除しました");
+  });
+
+  // モーダル閉じ
+  document.getElementById("closeLineModalBtn").addEventListener("click", () => {
+    const m = document.getElementById("lineModal"); m.classList.add("hidden"); m.classList.remove("flex");
+  });
+  document.getElementById("lineModal").addEventListener("click", e => {
+    if (e.target.id === "lineModal") { e.target.classList.add("hidden"); e.target.classList.remove("flex"); }
+  });
+  document.getElementById("closeClientModalBtn").addEventListener("click", () => {
+    document.getElementById("clientModal").classList.add("hidden");
+    document.body.style.overflow = "";
+  });
+
+  renderAll();
+}
+
+init();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+
+  </script>
+</body>
+</html>
