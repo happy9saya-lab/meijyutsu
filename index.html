@@ -3466,6 +3466,446 @@ const deg = Math.floor(d);
 const min = Math.floor((d - deg) * 60);
 return `${deg}°${String(min).padStart(2, "0")}'`;
 }
+function formatDMSInSign(lon) {
+const d = ((lon % 30) + 30) % 30;
+const deg = Math.floor(d);
+const mFloat = (d - deg) * 60;
+const min = Math.floor(mFloat);
+const sec = Math.floor((mFloat - min) * 60);
+return `${deg}°${String(min).padStart(2, "0")}'${String(sec).padStart(2, "0")}"`;
+}
+const VD_NAISARGIKA_GRAHA = {
+sun:       { core: "魂・父・権威",         constructive: "自信・責任感",       challenge: "自己中心性",   items: "魂（アートマン）、父、生命力、健康全般、骨、自尊心、政府・名誉、リーダーシップ" },
+moon:      { core: "心・母・感情",         constructive: "共感・受容",         challenge: "感情の揺れ",   items: "心（マナス）、母、感情・安心感、大衆・人気、水・食物、日常の生活感覚、旅行" },
+mars:      { core: "行動・勇気・弟妹",     constructive: "勇気・実行力",       challenge: "衝動性",       items: "弟妹、勇気・闘志、行動力、土地・不動産、技術、手術・事故、血液" },
+mercury:   { core: "知性・言語・商業",     constructive: "分析・対話",         challenge: "考えすぎ",     items: "知性・分析、言葉・会話、教育・学習、文書・計算、商取引、友人、皮膚" },
+jupiter:   { core: "知恵・子ども・師",     constructive: "寛容・知恵",         challenge: "過信",         items: "子ども、夫（女性の図）、師、知恵・高等教育、ダルマ・宗教・法律、財、幸運" },
+venus:     { core: "愛情・配偶者・芸術",   constructive: "調和・美意識",       challenge: "快楽への偏り", items: "妻（男性の図）、結婚・愛情、美・芸術、快楽、贅沢、乗り物・快適さ" },
+saturn:    { core: "時間・労働・制限",     constructive: "忍耐・継続",         challenge: "過度な制限",   items: "寿命、労働・義務、使用人・民衆、忍耐・継続、遅延・制限、老い、慢性的なもの" },
+northNode: { core: "欲望・拡大・異質なもの", constructive: "革新・探究",       challenge: "欲求の肥大",   items: "母方の祖父、外国・異文化、強い欲求・執着、型破りな発想、技術、新分野" },
+southNode: { core: "解放・離脱・精神性",   constructive: "内省・精神的探究",   challenge: "離脱・無関心", items: "父方の祖父、解脱（モークシャ）、霊性・内省、鋭い直観、代替医療、専門探究" }
+};
+const VD_BHAVA_KARAKA = [
+{ house: 1,  karakas: ["sun"],                                 label: "太陽", theme: "自己・身体・生命力" },
+{ house: 2,  karakas: ["jupiter"],                             label: "木星", theme: "家族・財・言葉" },
+{ house: 3,  karakas: ["mars"],                                label: "火星", theme: "弟妹・勇気・努力" },
+{ house: 4,  karakas: ["moon", "mercury", "venus", "mars"],    label: "月（教育は水星、乗り物は金星、土地・不動産は火星）", theme: "母・家庭・心の土台・住まい" },
+{ house: 5,  karakas: ["jupiter"],                             label: "木星", theme: "子ども・知性・過去世の徳" },
+{ house: 6,  karakas: ["mars", "saturn"],                      label: "火星・土星", theme: "敵・競争・病気・借入" },
+{ house: 7,  karakas: ["venus"],                               label: "金星（女性の図では木星も併用）", theme: "結婚・配偶者・契約" },
+{ house: 8,  karakas: ["saturn"],                              label: "土星", theme: "寿命・困難・突然の変化" },
+{ house: 9,  karakas: ["jupiter", "sun"],                      label: "木星（父については太陽）", theme: "師・宗教・幸運・父" },
+{ house: 10, karakas: ["sun", "mercury", "jupiter", "saturn"], label: "太陽・水星・木星・土星", theme: "仕事・地位・業績" },
+{ house: 11, karakas: ["jupiter"],                             label: "木星", theme: "利益・兄姉・願望" },
+{ house: 12, karakas: ["saturn", "southNode"],                 label: "土星（解放・解脱についてはケートゥ）", theme: "損失・出費・解放" }
+];
+const VD_CHARA_ROLES_8 = [
+{ code: "AK",  name: "アートマ・カラカ",   meaning: "魂・自我・今生の中心テーマ" },
+{ code: "AmK", name: "アマーティヤ・カラカ", meaning: "仕事・社会的役割・助言者、魂を支える手段" },
+{ code: "BK",  name: "ブラートリ・カラカ", meaning: "兄弟姉妹・協力者・勇気、師（一部流派）" },
+{ code: "MK",  name: "マートリ・カラカ",   meaning: "母・養育・教育・家" },
+{ code: "PiK", name: "ピトリ・カラカ",     meaning: "父・父性的な関わり・権威（8方式のみ）" },
+{ code: "PK",  name: "プトラ・カラカ",     meaning: "子ども・創造性・弟子・学び" },
+{ code: "GK",  name: "グナーティ・カラカ", meaning: "親族・競争・対立・病気・障害" },
+{ code: "DK",  name: "ダーラ・カラカ",     meaning: "配偶者・パートナー・取引の相手" }
+];
+const VD_CHARA_ROLES_7 = VD_CHARA_ROLES_8.filter(r => r.code !== "PiK");
+const VD_AK_PLANET_THEME = {
+sun:       "自我・自尊心・権威・責任。自分の力をどう使うか、誇りと謙虚さをどう両立するかが中心テーマです。",
+moon:      "心・感情・安心感・養育。他者を思いやることと自分自身を大切にすることのバランスが中心テーマです。",
+mars:      "行動力・勇気・競争・意志。強いエネルギーの使い方、衝動と冷静さの調和が中心テーマです。",
+mercury:   "知性・言葉・学習・商才。知識をどう活かすか、言葉に誠実であることが中心テーマです。",
+jupiter:   "知恵・教え・信念・倫理。掲げる信念と実際の行動を一致させ、師や法を敬う姿勢が中心テーマです。",
+venus:     "愛情・美・芸術・喜び。人生の楽しみや美しさを大切にしながら、それに振り回されない純粋さが中心テーマです。",
+saturn:    "責任・忍耐・労働・時間。困難や遅れに誠実に向き合い、地道な努力の意味を体得することが中心テーマです。",
+northNode: "欲望・野心・未知の世界・枠を越えること。何を強く求め、その欲求や執着とどう向き合うかが中心テーマです。"
+};
+const VD_AK_SIGN_KW = [
+"開拓・自立・行動", "安定・価値・所有", "知識・交流・言葉", "感情・保護・家庭",
+"自己表現・誇り・創造", "分析・奉仕・改善", "調和・関係・公平", "深さ・変容・探究",
+"理想・哲学・探求", "責任・社会・達成", "独創性・集団・改革", "共感・精神性・解放"
+];
+const VD_AK_HOUSE_THEME = {
+1: "自分自身・身体・自己認識", 2: "家族・言葉・価値観", 3: "努力・学習・勇気", 4: "心の安定・家庭・居場所",
+5: "創造・知性・学び", 6: "奉仕・課題・日常の努力", 7: "他者・協力・パートナーシップ", 8: "深い探究・変化・内面",
+9: "哲学・師・信念", 10: "社会的役割・仕事・責任", 11: "願望・仲間・達成", 12: "内省・手放し・精神性"
+};
+const VD_KL_H1_MAP = {
+sun:       { classic: "王・政府の仕事に従事する", modern: "公的機関、組織の中枢、管理職、権威ある立場の仕事" },
+moon:      { classic: "享楽を得る、学問によって生計を立てる（特に金星と同居・アスペクト）", modern: "教育・文化・芸術、人の心や暮らしを豊かにする仕事" },
+mars:      { classic: "金属を扱う、武器を持つ、火を用いて生計を立てる", modern: "技術職、工学、外科、警察・消防・安全、火や熱を使う仕事" },
+mercury:   { classic: "商人、織物職人、工芸家、取引・法に通じる者", modern: "商業、事務・会計、文章・発信、法律、手仕事・ものづくり" },
+jupiter:   { classic: "儀礼と知識に励む者、聖典に通じる者", modern: "教育、研究、宗教・哲学、相談・助言・指導の仕事" },
+venus:     { classic: "政府に関わる者、感覚の喜びを持つ者", modern: "行政・公的機関、美・芸術・接客、快適さを提供する仕事" },
+saturn:    { classic: "家業・世に知られた職業で生計を立てる", modern: "伝統産業、家業の継承、組織の中での継続的・堅実な労働" },
+northNode: { classic: "弓・毒・機械を扱う者（※古典の「盗賊」句は現代では読まない）", modern: "機械・IT・新技術、薬品・化学、外国・異文化との関わり" },
+southNode: { classic: "象の取引をする者（※古典の「盗賊」句は現代では読まない）", modern: "専門性の高い特殊な技能、精神的な探究・研究職" }
+};
+const VD_KL_H5_MAP = {
+jupiter:   { classic: "学識が深い、聖典・文学に通じる", modern: "研究・教育・執筆・指導に向く知性" },
+mercury:   { classic: "学識が深い、聖典・文学・分析に通じる", modern: "研究・教育・執筆・実務分析に向く知性" },
+sun:       { classic: "音楽や詩文に関わる", modern: "表現・芸術・創作の才" },
+moon:      { classic: "詩や文章に通じる", modern: "感性に根ざした豊かな表現力" },
+mars:      { classic: "論理・討論に強い", modern: "論証・議論・技術的思考力" },
+venus:     { classic: "詩人・雄弁家", modern: "言葉や美による洗練された表現力" },
+saturn:    { classic: "学問に遅れや制約が出やすい", modern: "時間をかけて熟達する堅実な学び方" },
+northNode: { classic: "天文・計算・機械に通じる", modern: "理系・IT・技術・数理への適性" },
+southNode: { classic: "数学・計算に通じる", modern: "専門分野を深く掘り下げる集中知性" }
+};
+const VD_KL_H12_DEITY = {
+sun:       { deity: "シヴァ", modern: "高潔な父性的存在・真理と威厳の象徴" },
+moon:      { deity: "ガウリー（パールヴァティー）", modern: "母性的な守り・慈愛と受容の象徴" },
+mars:      { deity: "スカンダ（ムルガン）", modern: "勇気と守護・困難を断ち切る意志の象徴" },
+mercury:   { deity: "ヴィシュヌ", modern: "調和と維持・知性と慈悲の象徴" },
+saturn:    { deity: "ヴィシュヌ", modern: "不動の秩序と忍耐・長期的守護の象徴" },
+jupiter:   { deity: "サーンバ・シヴァ（パールヴァティーを伴うシヴァ）", modern: "英知と慈悲が統合された師的存在の象徴" },
+venus:     { deity: "ラクシュミー", modern: "豊かさ・美・調和をもたらす恵みの象徴" },
+northNode: { deity: "ドゥルガー", modern: "迷いや障害を突破する力強い守護の象徴" },
+southNode: { deity: "ガネーシャまたはスカンダ", modern: "障害を取り除き解脱・直観へ導く象徴" }
+};
+function getRashiDrishtiTargets(signIdx) {
+const mod = signIdx % 3;
+if (mod === 0) { // 活動宮(0,3,6,9) → 隣接する固定宮((s+1)%12)を除く3つの固定宮
+const adj = (signIdx + 1) % 12;
+return [1, 4, 7, 10].filter(s => s !== adj);
+}
+if (mod === 1) { // 固定宮(1,4,7,10) → 隣接する活動宮((s+11)%12)を除く3つの活動宮
+const adj = (signIdx + 11) % 12;
+return [0, 3, 6, 9].filter(s => s !== adj);
+}
+// 柔軟宮(2,5,8,11) → 自分以外の3つの柔軟宮
+return [2, 5, 8, 11].filter(s => s !== signIdx);
+}
+function computeJaiminiScheme(grahas, schemeNum) {
+const is8 = schemeNum === 8;
+const roles = is8 ? VD_CHARA_ROLES_8 : VD_CHARA_ROLES_7;
+const sunG = grahas.find(g => g.key === "sun");
+const moonG = grahas.find(g => g.key === "moon");
+const moonFromSun = ((moonG.sidLon - sunG.sidLon) + 360) % 360;
+const isWaxingMoon = moonFromSun > 0 && moonFromSun <= 180; // シュクラ・パクシャ（満ちていく月・満月含む）
+const naturalBeneficSet = new Set(["jupiter", "venus"]);
+if (isWaxingMoon) naturalBeneficSet.add("moon");
+// 水星：生来的凶星（土・火・ラ・ケ・太・欠けていく月）と同居していなければ吉星扱い
+const mercG = grahas.find(g => g.key === "mercury");
+const maleficKeys = new Set(["saturn", "mars", "northNode", "southNode", "sun"]);
+if (!isWaxingMoon) maleficKeys.add("moon");
+const mercWithMalefic = grahas.some(g => g.key !== "mercury" && g.signIdx === mercG.signIdx && maleficKeys.has(g.key));
+if (!mercWithMalefic) naturalBeneficSet.add("mercury");
+const isBenefic = (g) => naturalBeneficSet.has(g.key);
+
+const pool = grahas
+.filter(g => g.key !== "southNode" && (is8 || g.key !== "northNode"))
+.map(g => {
+const rawDeg = ((g.sidLon % 30) + 30) % 30;
+const rankDeg = g.key === "northNode" ? (30 - rawDeg) : rawDeg;
+return {
+graha: g,
+rawDeg,
+rankDeg,
+rawDms: formatDMSInSign(g.sidLon),
+rankDms: g.key === "northNode" ? formatDMSInSign(30 - rawDeg) : formatDMSInSign(g.sidLon),
+isReversed: g.key === "northNode"
+};
+})
+.sort((a, b) => b.rankDeg - a.rankDeg);
+
+const list = pool.map((item, idx) => ({
+rank: idx + 1,
+...roles[idx],
+...item
+}));
+const byCode = {};
+const byPlanetKey = {};
+list.forEach(item => {
+byCode[item.code] = item;
+byPlanetKey[item.graha.key] = item;
+});
+const closePairs = [];
+for (let i = 0; i < list.length - 1; i++) {
+const diffDeg = Math.abs(list[i].rankDeg - list[i + 1].rankDeg);
+if (diffDeg <= 0.25) {
+closePairs.push({
+a: list[i],
+b: list[i + 1],
+diffMin: (diffDeg * 60).toFixed(1),
+exactTie: diffDeg < (1 / 3600)
+});
+}
+}
+const ak = byCode.AK;
+const amk = byCode.AmK;
+const dk = byCode.DK;
+const swamsaSignIdx = ak.graha.d9SignIdx;
+const karakamsaSignIdx = swamsaSignIdx;
+const karakamsaSign = VEDIC_SIGNS[karakamsaSignIdx];
+const isAkVargottama = ak.graha.signIdx === ak.graha.d9SignIdx;
+
+// カラカーンシャ12室（D1惑星配置をカラカーンシャ・ラグナから数え直す）
+const houses = [];
+for (let h = 1; h <= 12; h++) {
+const sIdx = (karakamsaSignIdx + h - 1) % 12;
+const sign = VEDIC_SIGNS[sIdx];
+const occupants = grahas.filter(g => g.signIdx === sIdx);
+const aspectingSigns = getRashiDrishtiTargets(sIdx); // Rashi Drishtiは相互対称
+const aspectingGrahas = grahas.filter(g => aspectingSigns.includes(g.signIdx));
+const benOcc = occupants.filter(isBenefic);
+const malOcc = occupants.filter(g => !isBenefic(g));
+const benAsp = aspectingGrahas.filter(isBenefic);
+const malAsp = aspectingGrahas.filter(g => !isBenefic(g));
+const lordG = grahas.find(g => g.ja === sign.ruler) || null;
+
+let theme = "";
+let classic = "";
+let modern = "";
+if (h === 1) {
+theme = "魂の素地と天職の方向";
+if (occupants.length > 0) {
+classic = occupants.map(g => `${g.ja}：${VD_KL_H1_MAP[g.key].classic}`).join(" ／ ");
+modern = occupants.map(g => `${g.ja}：${VD_KL_H1_MAP[g.key].modern}`).join(" ／ ");
+} else if (aspectingGrahas.length > 0) {
+classic = `在住星なし（サイン「${sign.ja}」とサイン・アスペクト星：${aspectingGrahas.map(g => g.ja).join("・")}から判定）`;
+modern = aspectingGrahas.slice(0, 2).map(g => `${g.ja}（視）：${VD_KL_H1_MAP[g.key].modern}`).join(" ／ ");
+} else {
+classic = `在住星・サイン視ともになし（${sign.ja}の性質から読む）`;
+modern = `サイン「${sign.ja}（${VD_AK_SIGN_KW[sIdx]}）」の方向性が魂の自然な活動の素地になります。`;
+}
+} else if (h === 2) {
+theme = "家族・言葉・蓄え";
+const hasKetu = occupants.some(g => g.key === "southNode");
+classic = hasKetu
+? "2室にケートゥがあると古典では言葉の癖や障りに言及される（注釈が割れるため単独断定不可）。"
+: benOcc.length >= malOcc.length && (benOcc.length > 0 || benAsp.length > 0)
+? "吉星の影響が優勢で、品位ある言葉と家族の支えを得やすい配置。"
+: malOcc.length > 0
+? "凶星が在住し、言葉の率直さや家族との距離感・緊張がテーマになりやすい配置。"
+: "在住星はなく、支配星とサイン・アスペクトから家族・言葉の質を読みます。";
+modern = benOcc.length > 0
+? `${benOcc.map(g => g.ja).join("・")}の吉作用により、言葉の信頼感と蓄財・家族の支えが育ちやすい傾向です。`
+: malOcc.length > 0
+? `${malOcc.map(g => g.ja).join("・")}の影響で歯に衣着せぬ発言になりやすいため、丁寧な言葉選びが財と人間関係を守ります。`
+: `支配星「${sign.ruler}」の状態と${aspectingGrahas.length ? aspectingGrahas.map(g => g.ja).join("・") + "のサイン視" : "D1の2室"}を合わせて判断します。`;
+} else if (h === 3 || h === 6) {
+theme = h === 3 ? "勇気と行動力（成長の部屋）" : "競争・課題の克服（成長の部屋）";
+if (malOcc.length > 0) {
+classic = `成長の部屋（ウパチャヤ）に凶星（${malOcc.map(g => g.ja).join("・")}）が在住。古典では地に足のついた実務や競争に勝つ吉配置とされる。`;
+modern = `行動力・競争に勝つ力・困難を越える粘り強さが発揮されやすく、実務能力の高さとして活きます。`;
+} else if (benOcc.length > 0) {
+classic = `成長の部屋に吉星（${benOcc.map(g => g.ja).join("・")}）が在住。古典では争いを好まない穏やかな気質とされる。`;
+modern = `穏やかで協調的ですが押しが弱くなりやすいため、意識的な主体性が力を引き出します。`;
+} else {
+classic = `在住星なし（アスペクト：${aspectingGrahas.map(g => g.ja).join("・") || "なし"}）。`;
+modern = `成長の部屋（ウパチャヤ）として、努力と継続を重ねるほど${h === 3 ? "行動力・発信力" : "実務力・課題解決力"}が伸びる領域です。`;
+}
+} else if (h === 4) {
+theme = "住まい・心の安定";
+const keys = new Set(occupants.map(g => g.key));
+const exalted = occupants.filter(g => g.dignity === "高揚");
+const notes = [];
+if (keys.has("moon") && keys.has("venus")) notes.push("月と金星：立派な館（快適で美しい住まい）");
+if (exalted.length) notes.push(`高揚星（${exalted.map(g => g.ja).join("・")}）：良い住まい`);
+if (keys.has("saturn") || keys.has("northNode")) notes.push("土星・ラーフ：石造り・堅牢で質実な住まい");
+if (keys.has("mars") || keys.has("southNode")) notes.push("火星・ケートゥ：れんが造り・火や土の気質を持つ住まい");
+if (keys.has("jupiter")) notes.push("木星：木造の温かみある住まい");
+if (keys.has("sun")) notes.push("太陽：草葺きの家（簡素な住まい）");
+classic = notes.length ? notes.join(" ／ ") : "在住星なし（4室支配星・アスペクトから住環境の質を読む）。";
+modern = notes.length
+? `現代では建築様式そのものではなく「住まいへの満足度・心が落ち着く居場所の質」として読みます（在住：${occupants.map(g => g.ja).join("・")}）。`
+: `住環境や心の拠り所は、支配星「${sign.ruler}」およびD1の4室・月と合わせて整えるのが鍵です。`;
+} else if (h === 5) {
+theme = "知性・学問・技能";
+if (occupants.length > 0) {
+classic = occupants.map(g => `${g.ja}：${VD_KL_H5_MAP[g.key].classic}`).join(" ／ ");
+modern = occupants.map(g => `${g.ja}：${VD_KL_H5_MAP[g.key].modern}`).join(" ／ ");
+} else if (aspectingGrahas.length > 0) {
+classic = `在住星なし（サイン・アスペクト星：${aspectingGrahas.map(g => g.ja).join("・")}から適性を読む）`;
+modern = aspectingGrahas.slice(0, 2).map(g => `${g.ja}（視）：${VD_KL_H5_MAP[g.key].modern}`).join(" ／ ");
+} else {
+classic = "在住星・サイン視ともになし（5室支配星から学問傾向を読む）。";
+modern = `支配星「${sign.ruler}」の象意を軸に、専門技能や学びのスタイルが育ちます。`;
+}
+} else if (h === 7) {
+theme = "配偶者の性質";
+const hasSat = occupants.some(g => g.key === "saturn");
+const hasHard = occupants.some(g => ["mars", "northNode", "southNode"].includes(g.key));
+if (benOcc.length > 0) {
+classic = `吉星（${benOcc.map(g => g.ja).join("・")}）が在住。魅力があり支えとなる配偶者の傾向。`;
+modern = `関係が穏やかに保たれやすい傾向です。必ずDK（${dk.graha.ja}）・D1の7室・D9と合わせて総合判断します。`;
+} else if (hasSat) {
+classic = "土星が在住。年上、または責任感が強く堅実な配偶者の傾向。";
+modern = `関係に落ち着きや責任感が出やすく、時間をかけて長く続く形も作れます（DK：${dk.graha.ja}・D9で要確認）。`;
+} else if (hasHard) {
+classic = `火星・ラーフ・ケートゥ（${occupants.filter(g => ["mars", "northNode", "southNode"].includes(g.key)).map(g => g.ja).join("・")}）が在住。`;
+modern = `個性が強い・生活背景が異なるパートナー像になりやすく、対話と尊重が鍵です（DK：${dk.graha.ja}・D9併用）。`;
+} else {
+classic = `在住星なし（サイン・アスペクト：${aspectingGrahas.map(g => g.ja).join("・") || "なし"}）。`;
+modern = `配偶者像はDK「${dk.graha.ja}（${dk.graha.sign.ja}）」、D1の7室、金星、D9と重ねて判断します。`;
+}
+} else if (h === 8) {
+theme = "変化と探究";
+classic = "経典の記述は少なく、寿命判定は別技法（三対の寿命判定）を用いるためここからは読まない。";
+modern = benOcc.length > 0
+? `吉星（${benOcc.map(g => g.ja).join("・")}）により、危機を乗り越える力や研究・深い調査への適性が出やすい傾向です。`
+: malOcc.length > 0
+? `凶星（${malOcc.map(g => g.ja).join("・")}）が集まり変化の節目が大きい傾向ですが、深い専門探究へ活かせます。`
+: "突然の変化や内面探究の領域。D1の8室やダシャーと合わせて確認します。";
+} else if (h === 9) {
+theme = "信念・師・精神的な支え";
+classic = benOcc.length > 0
+? `吉星（${benOcc.map(g => g.ja).join("・")}）が在住。良い師に恵まれ信念が人生を支える配置。`
+: malOcc.length > 0
+? `凶星（${malOcc.map(g => g.ja).join("・")}）が在住。信念の揺れや師・父との緊張を通じ、自力で道を切り開く配置。`
+: "在住星なし（SJC系では9室からダルマ・デーヴァターも参照）。";
+modern = benOcc.length > 0
+? "師や良き教えとの縁が人生の確かな支柱になりやすい配置です。"
+: malOcc.length > 0
+? "既存の枠に頼らず、自らの経験から納得できる信念を築く強さとして働きます。"
+: `支配星「${sign.ruler}」とアスペクト星（${aspectingGrahas.map(g => g.ja).join("・") || "なし"}）から信念の方向性を読みます。`;
+} else if (h === 10) {
+theme = "仕事・社会での行い";
+const hasBen = benOcc.length > 0 || benAsp.length > 0;
+if (benOcc.length > 0) {
+classic = `吉星（${benOcc.map(g => g.ja).join("・")}）が在住。仕事が安定し収入が途切れにくい配置。`;
+modern = "社会での評価や業務基盤が安定しやすく、1室・5室の資質を現実の業績へ結びつけやすい配置です。";
+} else if (malOcc.length > 0) {
+classic = `凶星（${malOcc.map(g => g.ja).join("・")}）が在住。変動や課題が多い一方、土星は継続努力・火星は実行力として現れる。`;
+modern = "変化や実務のハードルを越えながら、実行力や専門的粘り強さで社会的役割を築く配置です。";
+} else {
+classic = hasBen ? `在住星なし・吉星（${benAsp.map(g => g.ja).join("・")}）のサイン視あり。` : "在住星なし（10室支配星・アスペクトから社会での行いを読む）。";
+modern = hasBen
+? "吉星のサイン・アスペクトが社会活動の安定を後押しします。D1の10室・AmK・D10と照合します。"
+: `支配星「${sign.ruler}」およびAmK（${amk.graha.ja}）・D1の10室・D10と合わせて仕事運を判断します。`;
+}
+} else if (h === 11) {
+theme = "願望と収入";
+classic = "経典の記述は少なく、パラーシャラ式の11室（願望・収入・仲間）の読み方を準用する。";
+modern = occupants.length > 0
+? `${occupants.map(g => g.ja).join("・")}が願望実現・収入・人脈の窓口として働きます。`
+: `支配星「${sign.ruler}」の状態とD1の11室から収入・仲間運を確かめます。`;
+} else if (h === 12) {
+theme = "解放（モークシャ）・信仰の対象";
+const hasKetu = occupants.some(g => g.key === "southNode");
+const hasSun = occupants.some(g => g.key === "sun");
+const hasJup = occupants.some(g => g.key === "jupiter");
+const exaltedBen = benOcc.filter(g => g.dignity === "高揚");
+// イシュタ・デーヴァター判定（太陽＋ケートゥ同居はシヴァ優先、複数在住時は品位＞サイン内度数の最強星、空き室時は12室支配星 or サイン視）
+const digRank = (g) => g.dignity === "高揚" ? 4 : g.dignity === "自室" ? 3 : g.dignity === "通常" ? 2 : 1;
+const pickStrongest = (arr) => [...arr].sort((a, b) => (digRank(b) - digRank(a)) || ((b.sidLon % 30) - (a.sidLon % 30)))[0];
+const refGraha = occupants.length > 0
+? (hasSun && hasKetu ? occupants.find(g => g.key === "sun") : pickStrongest(occupants))
+: (lordG || (aspectingGrahas.length ? pickStrongest(aspectingGrahas) : ak.graha));
+const deityInfo = VD_KL_H12_DEITY[refGraha.key] || VD_KL_H12_DEITY.jupiter;
+const ketuNote = hasKetu
+? (hasJup ? "ケートゥと木星が同居し、解脱・精神的到達への志向が極めて強い吉配置。" : "ケートゥが在住し、解脱・精神的探究への志向が強い配置。")
+: "";
+const exNote = exaltedBen.length ? `高揚した吉星（${exaltedBen.map(g => g.ja).join("・")}）があり、精神的な充実を得やすい配置。` : "";
+classic = [ketuNote, exNote, `信仰の対象（イシュタ・デーヴァター目安：${refGraha.ja}${occupants.length === 0 ? "※12室支配星" : occupants.length > 1 ? "※最強在住星" : ""}→${deityInfo.deity}）`].filter(Boolean).join(" ");
+modern = `心の拠り所となる性質は「${deityInfo.modern}」。内省や祈り・手放しの時間を持つことで魂の調和が深まります。`;
+}
+houses.push({
+house: h,
+signIdx: sIdx,
+sign,
+theme,
+occupants,
+aspectingGrahas,
+lordG,
+classic,
+modern
+});
+}
+
+// 天職3点統合（1室・5室・10室）
+const h1 = houses[0], h5 = houses[4], h10 = houses[9], h7 = houses[6], h12 = houses[11];
+const digRank12 = (g) => g.dignity === "高揚" ? 4 : g.dignity === "自室" ? 3 : g.dignity === "通常" ? 2 : 1;
+const pickStrongest12 = (arr) => [...arr].sort((a, b) => (digRank12(b) - digRank12(a)) || ((b.sidLon % 30) - (a.sidLon % 30)))[0];
+const hasSun12 = h12.occupants.some(g => g.key === "sun");
+const hasKetu12 = h12.occupants.some(g => g.key === "southNode");
+const ishtaRefG = h12.occupants.length > 0
+? (hasSun12 && hasKetu12 ? h12.occupants.find(g => g.key === "sun") : pickStrongest12(h12.occupants))
+: (h12.lordG || (h12.aspectingGrahas.length ? pickStrongest12(h12.aspectingGrahas) : ak.graha));
+const ishtaDeity = {
+graha: ishtaRefG,
+basis: h12.occupants.length > 1 ? "12室最強在住星" : h12.occupants.length === 1 ? "12室在住星" : "12室支配星",
+...(VD_KL_H12_DEITY[ishtaRefG.key] || VD_KL_H12_DEITY.jupiter)
+};
+const careerSynthesis = `【1室（魂の方向：${h1.sign.ja}）】${h1.modern} ／ 【5室（技能：${h5.sign.ja}）】${h5.modern} ／ 【10室（社会での行い：${h10.sign.ja}）】${h10.modern} ／ 【AmK（支える手段）】${amk.graha.ja}（${amk.graha.sign.ja}・D1第${amk.graha.house}室）`;
+
+return {
+scheme: schemeNum,
+isWaxingMoon,
+list,
+byCode,
+byPlanetKey,
+closePairs,
+ak,
+amk,
+dk,
+akTheme: VD_AK_PLANET_THEME[ak.graha.key] || "",
+akSignKw: VD_AK_SIGN_KW[ak.graha.signIdx] || "",
+akHouseTheme: VD_AK_HOUSE_THEME[ak.graha.house] || "",
+isAkVargottama,
+swamsaSignIdx,
+karakamsaSignIdx,
+karakamsaSign,
+houses,
+ishtaDeity,
+careerSynthesis,
+keyHouses: { h1, h5, h7, h10, h12 }
+};
+}
+function buildKarakaReportSection(primary, alt) {
+const scLabel = primary.scheme === 7 ? "7方式（K.N.ラオ系）" : "8方式（SJC/標準・ラーフ平均ノード）";
+const altLabel = alt.scheme === 7 ? "7方式" : "8方式";
+return {
+num: 5,
+title: `ジャイミニ・カラカ＆カラカーンシャ鑑定（${primary.scheme}方式：AK ${primary.ak.graha.ja}／KL ${primary.karakamsaSign.ja}）`,
+plain: `ジャイミニ占星術のチャラ・カラカ（${scLabel}）では、魂の中心テーマを示すAK（アートマ・カラカ）が「${primary.ak.graha.ja}（${primary.ak.graha.sign.ja} ${primary.ak.rawDms}・D1第${primary.ak.graha.house}室${primary.isAkVargottama ? "・ヴァルゴッタマ" : ""}）」、仕事を支えるAmKが「${primary.amk.graha.ja}（${primary.amk.graha.sign.ja}）」、パートナーシップの指標DKが「${primary.dk.graha.ja}（${primary.dk.graha.sign.ja}）」となります。\n` +
+`・【AKの魂テーマ】${primary.akTheme} サイン性質は「${primary.akSignKw}」、D1第${primary.ak.graha.house}室（${primary.akHouseTheme}）を通じて深まります。\n` +
+`・【カラカーンシャ（KL：${primary.karakamsaSign.ja}）の天職3点】${primary.careerSynthesis}\n` +
+`・【KL第7室（配偶者：${primary.keyHouses.h7.sign.ja}）】${primary.keyHouses.h7.modern}\n` +
+`・【KL第12室（解放・心の拠り所：${primary.keyHouses.h12.sign.ja}）】${primary.keyHouses.h12.modern}（古典対応：${primary.ishtaDeity.deity}／${primary.ishtaDeity.graha.ja}・${primary.ishtaDeity.basis}）` +
+(primary.closePairs.length > 0 ? `\n※度数差が15分以内の近接ペア（${primary.closePairs.map(p => `${p.a.code}:${p.a.graha.ja}と${p.b.code}:${p.b.graha.ja}／差${p.diffMin}分`).join("、")}）があるため、出生時刻の微差で順位が入れ替わる可能性があります。` : ""),
+memo: `${primary.scheme}方式: ${primary.list.map(x => `${x.code}=${x.graha.ja}(${x.rankDms})`).join(" / ")} ｜ KL=${primary.karakamsaSign.ja} ｜ ${altLabel}AK=${alt.ak.graha.ja}(KL:${alt.karakamsaSign.ja})`
+};
+}
+function computeNaisargikaSummary(grahas, lagnaSignIdx) {
+const keyHouseNums = [1, 2, 4, 5, 7, 10];
+const threePointChecks = keyHouseNums.map(hNum => {
+const sIdx = (lagnaSignIdx + hNum - 1) % 12;
+const sign = VEDIC_SIGNS[sIdx];
+const lord = grahas.find(g => g.ja === sign.ruler) || null;
+const occupants = grahas.filter(g => g.house === hNum);
+const bk = VD_BHAVA_KARAKA.find(x => x.house === hNum);
+const karakaGrahas = bk.karakas.map(k => grahas.find(g => g.key === k)).filter(Boolean);
+return { house: hNum, sign, lord, occupants, karakaLabel: bk.label, karakaGrahas, theme: bk.theme };
+});
+// カーラカ・バーヴァ・ナーシャ検出（古典の代表例：5室木星、7室金星、4室月、3室火星、9室太陽、12室土星）
+const kbnPairs = [
+{ house: 3, key: "mars", note: "3室の火星" },
+{ house: 4, key: "moon", note: "4室の月" },
+{ house: 5, key: "jupiter", note: "5室の木星" },
+{ house: 7, key: "venus", note: "7室の金星" },
+{ house: 9, key: "sun", note: "9室の太陽" },
+{ house: 12, key: "saturn", note: "12室の土星" }
+];
+const kbnHits = [];
+for (const p of kbnPairs) {
+const g = grahas.find(x => x.key === p.key && x.house === p.house);
+if (g) {
+const protectedByDignity = g.dignity === "自室" || g.dignity === "高揚";
+kbnHits.push({
+house: p.house,
+graha: g,
+label: p.note,
+protected: protectedByDignity,
+comment: protectedByDignity
+? `${p.note}（${g.dignity}）に該当しますが、自室・高揚のため強く守られ、実務上は心配不要です。`
+: `${p.note}に該当（カーラカ・バーヴァ・ナーシャ）。機械的に凶とせず「その分野で理想が高く満足しにくい傾向」として穏やかに読みます。`
+});
+}
+}
+return { threePointChecks, kbnHits };
+}
 function computeVedic(ephem, birthYear, birthMonth, birthDay, { targetYear = 2027, timeUnknown = false } = {}) {
 const ayanamsa = ephem.ayanamsa;
 const lagnaLon = normDeg(ephem.angles.asc - ayanamsa);
@@ -3712,6 +4152,10 @@ const lagnaLordG = grahas.find(g => g.ja === VEDIC_SIGNS[lagnaSignIdx].ruler) ||
 healthSection.dhatuFocus = lagnaLordG.dhatu || "アスティ（骨・生命の芯）";
 healthSection.advice = `アーユルヴェーダ体質（ドーシャ）の傾向は「${primaryDosha}優勢（次点：${secondaryDosha}）」です。${DOSHA_ADVICE[primaryDosha]}\n` +
 `七ダートゥ（身体組織）の視点では、上昇宮支配星「${lagnaLordG.ja}」に対応する【${healthSection.dhatuFocus}】が体質管理の要所となり、苦の室・健康習慣の第6室は${sixthSign.ja}（支配星：${sixthSign.ruler}）にあたります。日々のルーティンとストレスケアを整えることが心身の安定に直結します。\n※占星術に基づく伝統的な体質傾向の読み解きであり、医学的診断ではありません。`;
+const karakaScheme8 = computeJaiminiScheme(grahas, 8);
+const karakaScheme7 = computeJaiminiScheme(grahas, 7);
+const naisargika = computeNaisargikaSummary(grahas, lagnaSignIdx);
+const karaka = { scheme8: karakaScheme8, scheme7: karakaScheme7, naisargika };
 const reportSections = [
 {
 num: 1,
@@ -3747,7 +4191,8 @@ plain: `今世で未知の領域へ拡大・挑戦するラーフ（北の交点
 ? `・【星座の支配星（ディスポジター）】ラーフの力を現実化する支配星は「${rahuDispositor.ja}（第${rahuDispositor.house}室・${rahuDispositor.sign.ja}${rahuDispositor.dignity !== "通常" ? "／" + rahuDispositor.dignity : ""}）」、ケートゥの支配星は「${ketuDispositor ? `${ketuDispositor.ja}（第${ketuDispositor.house}室・${ketuDispositor.sign.ja}）` : "—"}」です。`
 : ""),
 memo: `ラーフ：${rahuG.house}室(${rahuG.sign.ja}${rahuUpachaya ? "/成長の室" : ""}) 支配星=${rahuDispositor ? `${rahuDispositor.ja}(${rahuDispositor.house}室)` : "-"} ｜ ケートゥ：${ketuG.house}室(${ketuG.sign.ja}${ketuUpachaya ? "/成長の室" : ""}) 支配星=${ketuDispositor ? `${ketuDispositor.ja}(${ketuDispositor.house}室)` : "-"}`
-}
+},
+buildKarakaReportSection(karakaScheme8, karakaScheme7)
 ];
 return {
 ayanamsa,
@@ -3772,6 +4217,7 @@ yogas,
 mangalDosha,
 sadeSati,
 nodeAxis,
+karaka,
 healthSection,
 reportSections
 };
@@ -8472,17 +8918,18 @@ const note = strongLove
 : `「${m.lord}」の大枠の中で「${a.lord}」のテーマを整える時期であり、仕事や日常の充実を通じて落ち着いた誠実なご縁が育まれます。`;
 fiveYrLove.push(`【${yr}年（マハダシャー：${m.lord}期 ／ アンタルダシャー：${a.lord}期）】\n${note}`);
 }
+const k8 = v.karaka?.scheme8;
 const sections = [
 { num: 1, title: "父方・母方から受け継いだもの（第9室太陽・第4室月）", plain: `インド占星術では、父と精神的継承を「太陽（${sunG.sign.ja}・第${sunG.house}室）」および第9室（${h9Sign.ja}・支配星${h9Sign.ruler}）、母と心の土台を「月（${moonG.sign.ja}・第${moonG.house}室・${moonG.nakshatra.name}）」および第4室（${h4Sign.ja}・支配星${h4Sign.ruler}）から読み解きます。\n父方からは誇りと信念・社会的志を、母方からは豊かな情緒と「${moonG.nakshatra.theme}」という繊細な感性を受け継いでいます。`, memo: `太陽=${sunG.sign.ja}(${sunG.house}室) / 9室=${h9Sign.ja} ｜ 月=${moonG.sign.ja}(${moonG.house}室) / 4室=${h4Sign.ja}` },
-{ num: 2, title: "この人生で向き合う使命", plain: `上昇宮ラグナ「${v.lagnaSign.ja}（${v.lagnaSign.sa}）」と、今世の拡大軸を示すラーフ（第${v.nodeAxis.rahuHouse}室・${v.nodeAxis.rahuSign.ja}）があなたの魂の使命を指し示します。\n${v.nodeAxis.rahuTheme}に主体的に挑戦し、ラグナ支配星「${v.lagnaSign.ruler}」の持ち味を社会へ活かすことが人生の王道です。`, memo: `ラグナ=${v.lagnaSign.ja}(支配星:${v.lagnaSign.ruler}) ｜ ラーフ=${v.nodeAxis.rahuHouse}室` },
+{ num: 2, title: "この人生で向き合う使命", plain: `上昇宮ラグナ「${v.lagnaSign.ja}（${v.lagnaSign.sa}）」と、今世の拡大軸を示すラーフ（第${v.nodeAxis.rahuHouse}室・${v.nodeAxis.rahuSign.ja}）があなたの魂の使命を指し示します。\n${v.nodeAxis.rahuTheme}に主体的に挑戦し、ラグナ支配星「${v.lagnaSign.ruler}」の持ち味を社会へ活かすことが人生の王道です。` + (k8 ? `\nさらにジャイミニ占星術で魂の中心テーマを示すAK（アートマ・カラカ）は「${k8.ak.graha.ja}（${k8.ak.graha.sign.ja}・D1第${k8.ak.graha.house}室／D9スワーンシャ：${k8.karakamsaSign.ja}）」にあり、${k8.akTheme}` : ""), memo: `ラグナ=${v.lagnaSign.ja}(支配星:${v.lagnaSign.ruler}) ｜ ラーフ=${v.nodeAxis.rahuHouse}室` + (k8 ? ` ｜ AK=${k8.ak.graha.ja}(KL:${k8.karakamsaSign.ja})` : "") },
 { num: 3, title: "生まれ持った資質", plain: v.reportSections[0].plain, memo: v.reportSections[0].memo },
 { num: 4, title: "ラーフ・ケートゥのカルマ軸と解消方法", plain: v.reportSections[3].plain + `\n【解消と統合の鍵】ケートゥがある第${v.nodeAxis.ketuHouse}室の「慣れた安心領域」に閉じこもらず、ラーフのある第${v.nodeAxis.rahuHouse}室で未知の体験を一つずつ積み上げることで、過去からのカルマが今世の大きな実力へと昇華されます。`, memo: v.reportSections[3].memo },
 { num: 5, title: "何に幸福感を感じるか", plain: `心の満足と安らぎを司る第4室は「${h4Sign.ja}（支配星：${h4Sign.ruler}）」、喜びと美意識の金星は「${venG.sign.ja}（第${venG.house}室）」にあります。安心できる住まいや身近な人との温かい時間を整え、月ナクシャトラ「${moonG.nakshatra.name}」の感性を満たす暮らしが深い幸福感をもたらします。`, memo: `4室=${h4Sign.ja} / 金星=${venG.sign.ja}(${venG.house}室)` },
 { num: 6, title: "生まれ持った全体運", plain: v.reportSections[1].plain, memo: v.reportSections[1].memo },
 { num: 7, title: "生まれ持った健康運（医療占星術・アーユルヴェーダ）", plain: v.healthSection.advice, memo: v.healthSection.memo },
-{ num: 8, title: "生まれ持った仕事運・適職", plain: `天職と社会的達成を示す第10室（角の室・成長の室）は「${h10Sign.ja}（支配星：${h10Sign.ruler}、在住：${byHouse(10).map(g => g.ja).join("・") || "なし"}）」、職業の実力を裏づける十分割図（D10・ダシャムシャ）の上昇宮は「${v.lagnaD10Sign?.ja || "—"}」です。基本図の適性とD10の方向性を重ね、支配星「${h10Sign.ruler}」の専門性を軸に信用と実績を築くキャリアが最も安定します。`, memo: `10室=${h10Sign.ja}(支配星:${h10Sign.ruler}) / D10上昇宮=${v.lagnaD10Sign?.ja || "—"}` },
+{ num: 8, title: "生まれ持った仕事運・適職", plain: `天職と社会的達成を示す第10室（角の室・成長の室）は「${h10Sign.ja}（支配星：${h10Sign.ruler}、在住：${byHouse(10).map(g => g.ja).join("・") || "なし"}）」、職業の実力を裏づける十分割図（D10・ダシャムシャ）の上昇宮は「${v.lagnaD10Sign?.ja || "—"}」です。基本図の適性とD10の方向性を重ね、支配星「${h10Sign.ruler}」の専門性を軸に信用と実績を築くキャリアが最も安定します。` + (k8 ? `\nまた、カラカーンシャ（KL：${k8.karakamsaSign.ja}）の天職3点（1室・5室・10室）および仕事を支えるAmK（${k8.amk.graha.ja}）では、${k8.careerSynthesis}と読み解けます。` : ""), memo: `10室=${h10Sign.ja}(支配星:${h10Sign.ruler}) / D10上昇宮=${v.lagnaD10Sign?.ja || "—"}` + (k8 ? ` / AmK=${k8.amk.graha.ja} / KL=${k8.karakamsaSign.ja}` : "") },
 { num: 9, title: "生まれ持った金運", plain: `蓄財の第2室は「${h2Sign.ja}（支配星：${h2Sign.ruler}）」、収益と願望成就の第11室（成長の室）は「${h11Sign.ja}（支配星：${h11Sign.ruler}）」、繁栄の木星は「${jupG.sign.ja}（第${jupG.house}室${jupG.dignity !== "通常" ? "・" + jupG.dignity : ""}）」にあります。木星が照らす第${jupG.house}室の領域と信用・人脈を丁寧に育てるほど豊かさが拡大します。`, memo: `2室=${h2Sign.ja} / 11室=${h11Sign.ja} / 木星=${jupG.sign.ja}(${jupG.house}室)` },
-{ num: 10, title: "生まれ持った恋愛運・結婚運", plain: `結婚・パートナーの第7室は「${h7Sign.ja}（支配星：${h7Sign.ruler}→第${h7Lord?.house || "—"}室・${h7Lord?.sign.ja || "—"}）」、愛の金星は「${venG.sign.ja}（第${venG.house}室${venG.combust ? "・燃焼" : ""}）」、そして結婚の本質を映す九分割図（D9・ナヴァムシャ）の上昇宮は「${v.lagnaD9Sign.ja}」です。時間をかけて信頼と精神的成熟を深めるほど豊かなパートナーシップが育ちます。`, memo: `7室=${h7Sign.ja}(支配星:${h7Sign.ruler}@${h7Lord?.house || "-"}室) / D9上昇宮=${v.lagnaD9Sign.ja}` },
+{ num: 10, title: "生まれ持った恋愛運・結婚運", plain: `結婚・パートナーの第7室は「${h7Sign.ja}（支配星：${h7Sign.ruler}→第${h7Lord?.house || "—"}室・${h7Lord?.sign.ja || "—"}）」、愛の金星は「${venG.sign.ja}（第${venG.house}室${venG.combust ? "・燃焼" : ""}）」、そして結婚の本質を映す九分割図（D9・ナヴァムシャ）の上昇宮は「${v.lagnaD9Sign.ja}」です。時間をかけて信頼と精神的成熟を深めるほど豊かなパートナーシップが育ちます。` + (k8 ? `\nジャイミニ法のパートナー表示星DK（ダーラ・カラカ）は「${k8.dk.graha.ja}（${k8.dk.graha.sign.ja}・D9：${k8.dk.graha.d9Sign.ja}）」、カラカーンシャ第7室（${k8.keyHouses.h7.sign.ja}）は「${k8.keyHouses.h7.modern}」と示されます。` : ""), memo: `7室=${h7Sign.ja}(支配星:${h7Sign.ruler}@${h7Lord?.house || "-"}室) / D9上昇宮=${v.lagnaD9Sign.ja}` + (k8 ? ` / DK=${k8.dk.graha.ja}` : "") },
 { num: 11, title: "今年の全体運", plain: v.reportSections[2].plain, memo: v.reportSections[2].memo },
 { num: 12, title: "今年の健康運", plain: `${ty}年は「${v.activeMaha.lord}期 − ${v.activeAntar.lord}期」にあたります。体質傾向「${v.healthSection.primaryDosha}優勢」と七ダートゥ「${v.healthSection.dhatuFocus || "身体基盤"}」の養生を軸に、周期支配星のエネルギーが過剰にならないよう休息と食事リズムを整えることが健やかさを守ります。`, memo: `周期=${v.activeMaha.lord}-${v.activeAntar.lord} / ドーシャ=${v.healthSection.primaryDosha}` },
 { num: 13, title: "今年の仕事運", plain: `${ty}年の中周期（アンタルダシャー）「${v.activeAntar.lord}期」の力を仕事に活かす一年です。「${v.activeMaha.theme}」という長期方針とD10上昇宮「${v.lagnaD10Sign?.ja || "—"}」の方向性の上で、具体的な実務・学び・人脈形成を一歩ずつ形にすると確かな評価へ結びつきます。`, memo: `${ty}年周期仕事軸=${v.activeMaha.lord}/${v.activeAntar.lord}` },
@@ -8529,8 +8976,17 @@ return `・【サデサティ判定（${ty}年）】${v.sadeSati ? `${v.sadeSati
 })(),
 memo: `サデサティ=${v.sadeSati?.phase || "—"} / ヨーガ=${v.yogas.length}件`
 },
-{ num: 20, title: "その他の特筆すべき事項", plain: `・【検出ヨーガ】${v.yogas.map(y => `${y.name}：${y.desc}`).join("\n")}\n・【強い品位の惑星】${v.grahas.filter(g => g.dignity === "高揚" || g.dignity === "自室").map(g => `${g.ja}（${g.sign.ja}・${g.dignity}）`).join("、") || "各惑星が均衡よく作用する配置"}${v.combustGrahas?.length ? `\n・【燃焼（アスタンガタ）】${v.combustGrahas.map(g => g.ja).join("・")}が太陽に近く燃焼状態。内面での熟考を丁寧に行うほど実力が磨かれます。` : ""}`, memo: `ラヒリ歳差=${v.ayanamsa.toFixed(3)}°` },
-{ num: 21, title: "その他の補足事項", plain: `インド占星術は恒星式（ラヒリ歳差補正 ${v.ayanamsa.toFixed(2)}°）およびホールサイン方式で算出しています。九分割図（D9）は約13分、十分割図（D10）は約12分の時刻差で上昇宮が動くため、正確な出生時刻が分かる場合はさらに高精度に判定できます。`, memo: `方式=恒星式(ラヒリ) / ホールサイン / D9・D10算出` }
+...(k8 ? [{
+num: 20,
+specialty: true,
+specialtyTag: "インド占星術の得意分野",
+title: "ジャイミニ・カラカ＆カラカーンシャ12室鑑定（魂の方向・天職・精神性）",
+plain: v.reportSections[4].plain + `\n・【成長の室（KL 3室・6室）】3室（${k8.houses[2].sign.ja}）：${k8.houses[2].modern} ／ 6室（${k8.houses[5].sign.ja}）：${k8.houses[5].modern}` +
+`\n・【住まいと心の安定（KL 4室：${k8.houses[3].sign.ja}）】${k8.houses[3].modern}`,
+memo: v.reportSections[4].memo
+}] : []),
+{ num: k8 ? 21 : 20, title: "その他の特筆すべき事項", plain: `・【検出ヨーガ】${v.yogas.map(y => `${y.name}：${y.desc}`).join("\n")}\n・【強い品位の惑星】${v.grahas.filter(g => g.dignity === "高揚" || g.dignity === "自室").map(g => `${g.ja}（${g.sign.ja}・${g.dignity}）`).join("、") || "各惑星が均衡よく作用する配置"}${v.combustGrahas?.length ? `\n・【燃焼（アスタンガタ）】${v.combustGrahas.map(g => g.ja).join("・")}が太陽に近く燃焼状態。内面での熟考を丁寧に行うほど実力が磨かれます。` : ""}${v.karaka?.naisargika?.kbnHits?.length ? `\n・【カーラカ・バーヴァ・ナーシャ確認】${v.karaka.naisargika.kbnHits.map(x => x.comment).join(" ")}` : ""}`, memo: `ラヒリ歳差=${v.ayanamsa.toFixed(3)}°` },
+{ num: k8 ? 22 : 21, title: "その他の補足事項", plain: `インド占星術は恒星式（ラヒリ歳差補正 ${v.ayanamsa.toFixed(2)}°）およびホールサイン方式で算出しています。九分割図（D9）は約13分、十分割図（D10）は約12分の時刻差で上昇宮が動くため、正確な出生時刻が分かる場合はさらに高精度に判定できます。チャラ・カラカは8カラカ方式（SJC/ラオ標準）と7カラカ方式（K.N.ラオ系）の両方を画面上で切り替え可能です。`, memo: `方式=恒星式(ラヒリ) / ホールサイン / D9・D10・KL算出` }
 ];
 return { sections, charCount: countChars(sections) };
 }
@@ -11039,13 +11495,19 @@ const SOUTH_POS = [
 { s: 9,  r: 2, c: 0 },                                                { s: 4,  r: 2, c: 3 },
 { s: 8,  r: 3, c: 0 }, { s: 7,  r: 3, c: 1 }, { s: 6,  r: 3, c: 2 }, { s: 5,  r: 3, c: 3 }
 ];
-function renderVedicChartSVG(vedic, mode = "south", chartType = "D1") {
+function renderVedicChartSVG(vedic, mode = "south", chartType = "D1", karakaScheme = "8") {
 const bySign = Array.from({ length: 12 }, () => []);
-const lagnaIdx = chartType === "D1" ? vedic.lagnaSignIdx : Math.floor(vedic.lagnaLon / (10 / 3)) % 12;
-bySign[lagnaIdx].push("Lg");
+const kObj = vedic.karaka ? (karakaScheme === "7" ? vedic.karaka.scheme7 : vedic.karaka.scheme8) : null;
+const isKL = chartType === "KL" && kObj;
+const lagnaIdx = isKL
+? kObj.karakamsaSignIdx
+: (chartType === "D1" ? vedic.lagnaSignIdx : Math.floor(vedic.lagnaLon / (10 / 3)) % 12);
+const lagTag = isKL ? "KL" : "Lg";
+bySign[lagnaIdx].push(lagTag);
 for (const g of vedic.grahas) {
-const sIdx = chartType === "D1" ? g.signIdx : g.d9SignIdx;
-bySign[sIdx].push(g.short + (g.retrograde && g.key !== "northNode" && g.key !== "southNode" ? "R" : ""));
+const sIdx = chartType === "D9" ? g.d9SignIdx : g.signIdx;
+const akMark = isKL && kObj.ak.graha.key === g.key ? "(AK)" : "";
+bySign[sIdx].push(g.short + (g.retrograde && g.key !== "northNode" && g.key !== "southNode" ? "R" : "") + akMark);
 }
 const signShort = ["牡羊","牡牛","双子","蟹","獅子","乙女","天秤","蠍","射手","山羊","水瓶","魚"];
 if (mode === "north") {
@@ -11062,16 +11524,18 @@ return `
         <polygon points="160,4 316,160 160,316 4,160" fill="none" stroke="var(--border)" stroke-width="1.5" />
         ${houseCenters.map(([x, y], h) => {
           const sIdx = (lagnaIdx + h) % 12;
-          const items = bySign[sIdx].filter(x => x !== "Lg");
+          const items = bySign[sIdx].filter(x => x !== lagTag);
           return `
-<text x="${x}" y="${y - 8}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">${sIdx + 1}:${signShort[sIdx]}</text>
-<text x="${x}" y="${y + 10}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--primary)">${esc(items.join(" "))}</text>
+<text x="${x}" y="${y - 8}" text-anchor="middle" font-size="11.5" fill="var(--muted-foreground)">${h === 0 && isKL ? "KL:" : `${sIdx + 1}:`}${signShort[sIdx]}</text>
+<text x="${x}" y="${y + 10}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--primary)">${esc(items.join(" "))}</text>
 `;
         }).join("")}
       </svg>
     `;
 }
 const size = 80;
+const centerTitle = isKL ? "カラカーンシャ (KL)" : (chartType === "D1" ? "ラーシ盤 (D1)" : "ナヴァムシャ (D9)");
+const centerSub = isKL ? `D1投影 / ${karakaScheme}方式 (AK:${kObj.ak.graha.ja})` : "南インド式 / Lahiri";
 return `
     <svg viewBox="0 0 324 324" class="w-full max-w-[310px] lg:max-w-[360px] mx-auto block" role="img" aria-label="インド占星術 南インド式チャート">
       <rect x="2" y="2" width="320" height="320" fill="var(--card)" stroke="var(--border)" stroke-width="1.5" rx="6" />
@@ -11085,12 +11549,12 @@ return `
         return `
 <rect x="${x}" y="${y}" width="${size}" height="${size}" fill="${isLag ? "color-mix(in srgb, var(--primary) 10%, var(--card))" : "none"}" stroke="var(--border)" stroke-width="1" />
 <text x="${x + 6}" y="${y + 16}" font-size="12" fill="var(--muted-foreground)">${signShort[s]}</text>
-<text x="${x + 40}" y="${y + 42}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--primary)">${esc(line1)}</text>
-${line2 ? `<text x="${x + 40}" y="${y + 60}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">${esc(line2)}</text>` : ""}
+<text x="${x + 40}" y="${y + 42}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--primary)">${esc(line1)}</text>
+${line2 ? `<text x="${x + 40}" y="${y + 60}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">${esc(line2)}</text>` : ""}
 `;
       }).join("")}
-      <text x="162" y="154" text-anchor="middle" font-size="14" font-weight="700" fill="var(--foreground)">${chartType === "D1" ? "ラーシ盤 (D1)" : "ナヴァムシャ (D9)"}</text>
-      <text x="162" y="174" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">南インド式 / Lahiri</text>
+      <text x="162" y="154" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--foreground)">${esc(centerTitle)}</text>
+      <text x="162" y="174" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">${esc(centerSub)}</text>
     </svg>
   `;
 }
@@ -13825,7 +14289,8 @@ zwShowFlyingAll: false,
 zwShowArrows: true,
 zwShowSihuaFull: true,
 vedicChartStyle: "south", // "south" | "north"
-vedicChartDiv: "D1",      // "D1" | "D9"
+vedicChartDiv: "D1",      // "D1" | "D9" | "KL"
+vedicKarakaScheme: "8",   // "8" | "7"
 sanmeiCalYear: new Date().getFullYear(),
 sanmeiCalMonth: new Date().getMonth() + 1,
 exportSelected: new Set(["ziwei", "shichu", "western", "tengen", "synthesis"]),
@@ -14696,19 +15161,22 @@ return `
 }
 function renderVedicTab() {
 const v = state.reading.vedic;
+const kScheme = state.vedicKarakaScheme === "7" ? "7" : "8";
+const kData = v.karaka ? (kScheme === "7" ? v.karaka.scheme7 : v.karaka.scheme8) : null;
 return `
     <div class="space-y-4">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div class="p-3.5 rounded-xl border border-[var(--card-border)] bg-[var(--card)] space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-sm font-bold text-[var(--foreground)]">インド占星術チャート</h3>
-            <div class="flex gap-1 text-xs">
+            <div class="flex flex-wrap gap-1 text-xs">
               <button type="button" data-vedic-div="D1" class="vedic-div-btn px-2 py-1 rounded border cursor-pointer ${state.vedicChartDiv === "D1" ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]" : "border-[var(--border)] bg-[var(--content)]"}">D1(ラーシ)</button>
               <button type="button" data-vedic-div="D9" class="vedic-div-btn px-2 py-1 rounded border cursor-pointer ${state.vedicChartDiv === "D9" ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]" : "border-[var(--border)] bg-[var(--content)]"}">D9(ナヴァムシャ)</button>
+              ${kData ? `<button type="button" data-vedic-div="KL" class="vedic-div-btn px-2 py-1 rounded border cursor-pointer ${state.vedicChartDiv === "KL" ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]" : "border-[var(--border)] bg-[var(--content)]"}">KL(カラカーンシャ)</button>` : ""}
               <button type="button" data-vedic-style="${state.vedicChartStyle === "south" ? "north" : "south"}" class="vedic-style-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--content)] cursor-pointer">${state.vedicChartStyle === "south" ? "北式へ" : "南式へ"}</button>
             </div>
           </div>
-          ${renderVedicChartSVG(v, state.vedicChartStyle, state.vedicChartDiv)}
+          ${renderVedicChartSVG(v, state.vedicChartStyle, state.vedicChartDiv, kScheme)}
         </div>
 
         <div class="p-3.5 rounded-xl border border-[var(--card-border)] bg-[var(--card)] overflow-x-auto">
@@ -14731,15 +15199,19 @@ return `
                 <td class="py-1.5">${esc(v.lagnaNak.name)} P${v.lagnaNak.pada}</td>
                 <td class="py-1.5">${esc(v.lagnaD9Sign.ja)}</td>
               </tr>
-              ${v.grahas.map(g => `
+              ${v.grahas.map(g => {
+                const ck = kData?.byPlanetKey?.[g.key];
+                const ckBadge = ck ? ` <span class="px-1 py-0.5 rounded text-[10px] font-bold ${ck.code === "AK" ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "bg-[var(--content)] border border-[var(--border)] text-[var(--primary)]"}">${esc(ck.code)}</span>` : "";
+                return `
 <tr class="border-b border-[var(--card-border)]">
-<td class="py-1.5 font-semibold">${esc(g.ja)}${g.retrograde && g.key !== "northNode" && g.key !== "southNode" ? " <span style='color:var(--error)'>R</span>" : ""}</td>
+<td class="py-1.5 font-semibold">${esc(g.ja)}${g.retrograde && g.key !== "northNode" && g.key !== "southNode" ? " <span style='color:var(--error)'>R</span>" : ""}${ckBadge}</td>
 <td class="py-1.5">${esc(g.sign.ja)} ${esc(g.degStr)}${g.dignity !== "通常" ? ` <span class="font-semibold text-[var(--primary)]">[${esc(g.dignity)}]</span>` : ""}</td>
 <td class="py-1.5 text-center">${g.house}</td>
 <td class="py-1.5">${esc(g.nakshatra.name)} P${g.nakshatra.pada}</td>
 <td class="py-1.5">${esc(g.d9Sign.ja)}</td>
 </tr>
-`).join("")}
+`;
+              }).join("")}
             </tbody>
           </table>
         </div>
@@ -14835,7 +15307,125 @@ ${(v.nodeAxis.rahuUpachaya || v.nodeAxis.ketuUpachaya)
 </div>
 ` : ""}
 
-      ${renderSectionsHtml(v.reportSections)}
+      ${kData ? `
+<div class="p-3.5 rounded-xl border border-[var(--card-border)] bg-[var(--card)] space-y-3">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <h4 class="text-sm font-bold text-[var(--foreground)]">ジャイミニ・カラカ＆カラカーンシャ12室鑑定</h4>
+      <p class="text-[11px] text-[var(--muted-foreground)]">サイン内度数順位（チャラ・カラカ）とAKのD9サイン投影（カラカーンシャ・ラーシ・ドリシュティ対応）</p>
+    </div>
+    <div class="flex gap-1 text-xs">
+      <button type="button" data-karaka-scheme="8" class="vedic-karaka-scheme-btn px-2.5 py-1 rounded border cursor-pointer ${kScheme === "8" ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-bold" : "border-[var(--border)] bg-[var(--content)]"}">8方式（SJC/標準）</button>
+      <button type="button" data-karaka-scheme="7" class="vedic-karaka-scheme-btn px-2.5 py-1 rounded border cursor-pointer ${kScheme === "7" ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-bold" : "border-[var(--border)] bg-[var(--content)]"}">7方式（K.N.ラオ系）</button>
+    </div>
+  </div>
+
+  ${kData.closePairs.length > 0 ? `
+  <div class="p-2.5 rounded-lg border text-xs" style="border-color:var(--warning); background:color-mix(in srgb, var(--warning) 10%, var(--card));">
+    <span class="font-bold" style="color:var(--warning);">⚠ 近接度数（タイ注意）：</span>
+    ${kData.closePairs.map(p => `${esc(p.a.code)}(${esc(p.a.graha.ja)}) と ${esc(p.b.code)}(${esc(p.b.graha.ja)}) の差が ${esc(p.diffMin)}分${p.exactTie ? "（完全一致：欠落カラカは生来的表示星で補完）" : "（出生時刻差で順位が入れ替わる可能性あり）"}`).join(" ／ ")}
+  </div>
+  ` : ""}
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
+    <div class="p-3 rounded-lg border border-[var(--border)] bg-[var(--content)] space-y-1.5">
+      <div class="flex flex-wrap items-center justify-between gap-1">
+        <span class="font-bold text-[var(--primary)]">★ AK（アートマ・カラカ：魂の中心テーマ）</span>
+        <span class="px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] font-bold">${esc(kData.ak.graha.ja)} ${esc(kData.ak.rawDms)}${kData.isAkVargottama ? "・ヴァルゴッタマ" : ""}</span>
+      </div>
+      <div class="text-[var(--foreground)] leading-relaxed">${esc(kData.akTheme)}</div>
+      <div class="text-[var(--muted-foreground)]">D1：${esc(kData.ak.graha.sign.ja)}（${esc(kData.akSignKw)}）／ 第${kData.ak.graha.house}室（${esc(kData.akHouseTheme)}）</div>
+      <div class="text-[var(--foreground)] font-semibold">D9スワーンシャ／カラカーンシャ（KL）：<span class="text-[var(--primary)]">${esc(kData.karakamsaSign.ja)}（${esc(kData.karakamsaSign.sa)}）</span></div>
+    </div>
+
+    <div class="p-3 rounded-lg border border-[var(--border)] bg-[var(--content)] space-y-1.5">
+      <div class="font-bold text-[var(--foreground)]">カラカーンシャ重要テーマ（天職・配偶者・精神性）</div>
+      <div class="space-y-1 leading-relaxed text-[var(--foreground)]">
+        <div><strong class="text-[var(--primary)]">【天職3点（1・5・10室）× AmK:${esc(kData.amk.graha.ja)}】</strong>${esc(kData.keyHouses.h1.modern)} ／ 技能：${esc(kData.keyHouses.h5.modern)}</div>
+        <div><strong class="text-[var(--primary)]">【配偶者（7室:${esc(kData.keyHouses.h7.sign.ja)} × DK:${esc(kData.dk.graha.ja)}）】</strong>${esc(kData.keyHouses.h7.modern)}</div>
+        <div><strong class="text-[var(--primary)]">【12室（心の拠り所・解放）】</strong>${esc(kData.ishtaDeity.modern)}（古典対応：${esc(kData.ishtaDeity.deity)}／判定基準：${esc(kData.ishtaDeity.graha.ja)}・${esc(kData.ishtaDeity.basis)}）</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="overflow-x-auto">
+    <table class="w-full text-xs border-collapse min-w-[420px]">
+      <thead>
+        <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+          <th class="text-center py-1">順位</th>
+          <th class="text-left py-1">略号・名称</th>
+          <th class="text-left py-1">惑星</th>
+          <th class="text-left py-1">サイン内度数（順位用）</th>
+          <th class="text-left py-1">D1室／D9</th>
+          <th class="text-left py-1">主な象意</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${kData.list.map(item => `
+        <tr class="border-b border-[var(--card-border)] ${item.code === "AK" ? "bg-[var(--content)]" : ""}">
+          <td class="py-1.5 text-center font-mono">${item.rank}</td>
+          <td class="py-1.5 font-bold ${item.code === "AK" ? "text-[var(--primary)]" : ""}">${esc(item.code)} <span class="font-normal text-[var(--muted-foreground)]">${esc(item.name)}</span></td>
+          <td class="py-1.5 font-semibold">${esc(item.graha.ja)}${item.graha.dignity !== "通常" ? ` <span class="text-[10px] text-[var(--primary)]">[${esc(item.graha.dignity)}]</span>` : ""}</td>
+          <td class="py-1.5 font-mono">${esc(item.rawDms)}${item.isReversed ? ` → <strong>${esc(item.rankDms)}</strong>` : ""}</td>
+          <td class="py-1.5">${item.graha.house}室 ／ ${esc(item.graha.d9Sign.ja)}</td>
+          <td class="py-1.5 text-[var(--muted-foreground)]">${esc(item.meaning)}</td>
+        </tr>
+        `).join("")}
+      </tbody>
+    </table>
+  </div>
+
+  <details class="text-xs pt-1 border-t border-[var(--card-border)]" open>
+    <summary class="font-bold text-[var(--foreground)] cursor-pointer select-none">カラカーンシャ（KL：${esc(kData.karakamsaSign.ja)}）12室の詳細を読む（在住星・ラーシ・ドリシュティ・古典要旨＆現代翻訳）</summary>
+    <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+      ${kData.houses.map(h => {
+        const highlight = [1, 5, 7, 10, 12].includes(h.house);
+        const upachaya = h.house === 3 || h.house === 6;
+        return `
+      <div class="p-2.5 rounded-lg border ${highlight ? "border-[var(--primary)]" : "border-[var(--border)]"} bg-[var(--content)] space-y-1">
+        <div class="flex flex-wrap items-center justify-between gap-1">
+          <span class="font-bold ${highlight ? "text-[var(--primary)]" : "text-[var(--foreground)]"}">第${h.house}室（${esc(h.sign.ja)}）：${esc(h.theme)}</span>
+          ${upachaya ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold" style="background:color-mix(in srgb, var(--success) 15%, transparent); color:var(--success);">成長室</span>` : ""}
+        </div>
+        <div class="text-[11px] text-[var(--muted-foreground)]">
+          在住：<strong class="text-[var(--foreground)]">${h.occupants.length ? esc(h.occupants.map(g => g.ja).join("・")) : "なし"}</strong>
+          ／ サイン視：${h.aspectingGrahas.length ? esc(h.aspectingGrahas.map(g => g.ja).join("・")) : "なし"}
+        </div>
+        <div class="text-[var(--foreground)] leading-snug">${esc(h.modern)}</div>
+        <div class="text-[11px] text-[var(--muted-foreground)] leading-snug">古典要旨：${esc(h.classic)}</div>
+      </div>
+      `;
+      }).join("")}
+    </div>
+  </details>
+
+  ${v.karaka?.naisargika ? `
+  <details class="text-xs pt-1 border-t border-[var(--card-border)]">
+    <summary class="font-semibold text-[var(--muted-foreground)] cursor-pointer select-none">ナイサルギカ・カラカ（バーヴァ・カラカ三点確認＆カーラカ・バーヴァ・ナーシャ）</summary>
+    <div class="mt-2 space-y-2">
+      ${v.karaka.naisargika.kbnHits.length > 0 ? `
+      <div class="p-2 rounded-lg border border-[var(--border)] bg-[var(--content)] space-y-1">
+        <div class="font-bold text-[var(--foreground)]">カーラカ・バーヴァ・ナーシャ確認</div>
+        ${v.karaka.naisargika.kbnHits.map(hit => `<div class="text-[var(--foreground)]">・${esc(hit.comment)}</div>`).join("")}
+      </div>
+      ` : `<div class="text-[var(--muted-foreground)]">※代表的なカーラカ・バーヴァ・ナーシャ（5室木星・7室金星など）には該当していません。</div>`}
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+        ${v.karaka.naisargika.threePointChecks.map(c => `
+        <div class="p-2 rounded-lg border border-[var(--border)] bg-[var(--content)]">
+          <div class="font-bold text-[var(--foreground)]">第${c.house}室（${esc(c.theme)}）</div>
+          <div class="text-[11px] text-[var(--muted-foreground)]">①ハウス：${esc(c.sign.ja)}（在住：${c.occupants.map(g => g.ja).join("・") || "なし"}）</div>
+          <div class="text-[11px] text-[var(--muted-foreground)]">②支配星：${c.lord ? `${esc(c.lord.ja)}→第${c.lord.house}室(${esc(c.lord.sign.ja)})` : "—"}</div>
+          <div class="text-[11px] text-[var(--muted-foreground)]">③生来的表示星：${esc(c.karakaLabel)}</div>
+        </div>
+        `).join("")}
+      </div>
+    </div>
+  </details>
+  ` : ""}
+</div>
+` : ""}
+
+      ${renderSectionsHtml(kData ? [...v.reportSections.slice(0, 4), buildKarakaReportSection(kData, kScheme === "7" ? v.karaka.scheme8 : v.karaka.scheme7)] : v.reportSections)}
 
       <div class="p-3.5 rounded-xl border border-[var(--card-border)] bg-[var(--card)] space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -16867,6 +17457,12 @@ if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
 panel.querySelectorAll(".vedic-div-btn").forEach(btn => {
 btn.addEventListener("click", () => {
 state.vedicChartDiv = btn.dataset.vedicDiv;
+renderMainPanel();
+});
+});
+panel.querySelectorAll(".vedic-karaka-scheme-btn").forEach(btn => {
+btn.addEventListener("click", () => {
+state.vedicKarakaScheme = btn.dataset.karakaScheme === "7" ? "7" : "8";
 renderMainPanel();
 });
 });
