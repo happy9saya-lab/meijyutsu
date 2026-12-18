@@ -248,9 +248,23 @@
   <div id="panel_qa" class="hidden max-w-4xl mx-auto px-4 py-6 w-full space-y-4">
     <div class="bg-white rounded-2xl border border-[#e7e0d5] p-4 sm:p-6 shadow-sm space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#ede7dc]">
-        <h2 class="text-base sm:text-lg font-bold font-serif-jp text-[#2c1219]">鑑定結果への質問チャット</h2>
+        <div>
+          <h2 class="text-base sm:text-lg font-bold font-serif-jp text-[#2c1219]">✨ AI鑑定質問チャット</h2>
+          <p class="text-[11px] text-[#7a6d70] mt-0.5">定型文の引用ではなく、卦盤・用神・特殊効果・応期データからAIが新たに深掘り分析します。</p>
+        </div>
         <button id="qaClearBtn" type="button" class="text-xs px-3 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-600">会話をクリア</button>
       </div>
+      <details id="qaAiSettingsDetails" class="rounded-xl border border-[#e3d9c8] bg-[#faf7f2] px-3.5 py-2.5 text-xs">
+        <summary id="qaAiSettingsSummary" class="cursor-pointer select-none font-bold text-[#4c1321] flex items-center justify-between gap-2">
+          <span>⚙️ ✨ AI分析設定（Gemini APIキー・全3アプリ共通）</span>
+          <span class="text-[10px] text-[#7a6d70] font-normal">開閉</span>
+        </summary>
+        <div class="mt-2 flex flex-wrap items-center gap-1.5">
+          <input id="qaGeminiKeyInput" type="password" placeholder="Gemini API Key（この端末内のみ保存・全3アプリ共通）" class="flex-1 min-w-[200px] text-xs px-2.5 py-1.5 rounded-lg border border-[#dfd7ca] bg-white focus:outline-none focus:border-[#4c1321]" />
+          <button type="button" id="qaSaveKeyBtn" class="px-3 py-1.5 rounded-lg bg-[#4c1321] text-white text-xs font-bold hover:bg-[#661b2f]">保存</button>
+        </div>
+        <p class="text-[10.5px] text-[#7a6d70] mt-1">※ 1回設定すると命術・ルノルマン・断易すべてで自動共有されます。未設定でも外部AI用プロンプトコピーが使えます。</p>
+      </details>
       <div id="qaContextBar" class="p-3 rounded-xl bg-[#faf7f2] border border-[#e7dfd3]"></div>
       <div id="qaPresets" class="flex flex-wrap gap-1.5"></div>
       <div id="qaHistory" class="space-y-4 min-h-[160px]"></div>
@@ -1849,7 +1863,117 @@ function answerQuestion(q) {
   return { title, body: lines.join("\n") };
 }
 
+const SHARED_GEMINI_KEY_STORAGE = "meijyutsu_gemini_api_key_v1";
+function getSharedGeminiKey() {
+  try {
+    return (localStorage.getItem(SHARED_GEMINI_KEY_STORAGE) || localStorage.getItem("lenormand_gemini_api_key_v1") || "").trim();
+  } catch { return ""; }
+}
+function setSharedGeminiKey(val) {
+  const v = (val || "").trim();
+  try {
+    if (v) {
+      localStorage.setItem(SHARED_GEMINI_KEY_STORAGE, v);
+      localStorage.setItem("lenormand_gemini_api_key_v1", v);
+    } else {
+      localStorage.removeItem(SHARED_GEMINI_KEY_STORAGE);
+      localStorage.removeItem("lenormand_gemini_api_key_v1");
+    }
+  } catch {}
+  syncQaAiSettingsBar();
+}
+function syncQaAiSettingsBar() {
+  const det = document.getElementById("qaAiSettingsDetails");
+  const sum = document.getElementById("qaAiSettingsSummary");
+  const inp = document.getElementById("qaGeminiKeyInput");
+  const has = !!getSharedGeminiKey();
+  if (inp && !inp.value) inp.value = getSharedGeminiKey();
+  if (sum) {
+    sum.innerHTML = `<span>${has ? "✅ AI新規分析 ON（Gemini APIキー設定済み・全3アプリ共通）" : "⚙️ ✨ AI分析設定（Gemini APIキーを設定するとその場でAI新規分析）"}</span><span class="text-[10px] text-[#7a6d70] font-normal">開閉</span>`;
+  }
+  if (det && !has) det.setAttribute("open", "");
+  if (det && has) det.removeAttribute("open");
+}
+
+function buildDanekiQaAiPrompt(question, historyEntries) {
+  const a = state.lastAnalysis || compute();
+  const baseDate = getBaseDateObj();
+  const yaoLines = a.L.slice().reverse().map(l => {
+    const mark = (l.isShi ? "[世]" : "") + (l.isYing ? "[応]" : "");
+    const huaStr = l.moving ? ` ➔ 化爻:${l.hua.lq}${ST[l.hua.stem]}${brEl(l.hua.br)} (${l.hua.tags.map(t => t.k).join("・")})` : "";
+    const fuStr = l.fu ? ` / 伏神:${l.fu.lq}${ST[l.fu.stem]}${brEl(l.fu.br)}` : "";
+    return `・${POS_NAME[l.pos]} ${l.beast} ${l.lq}${ST[l.stem]}${brEl(l.br)}${mark}（${l.role}） 月:${l.rel.month} 日:${l.rel.day}${l.rel.kong ? " 空亡" : ""}${l.rel.riMu ? " 日墓" : ""}${l.rel.heZhu ? " 合住" : ""}${huaStr}${fuStr}`;
+  });
+  const effLines = a.effects.slice(0, 12).map(e => `・[${e.cat}] ${e.name}: ${e.text}`);
+  const yqLines = a.yingqi.slice(0, 5).map(y => {
+    const nd = nextDatesForBranch(baseDate, y.br, 1)[0];
+    return `・${BR[y.br]}（${y.why} / 近い日:${nd ? fmtDateJP(nd.date) + "(" + nd.gz + ")" : ""} / 月:${nextMonthForBranch(baseDate, y.br)}）`;
+  });
+  const lines = [
+    `【占的（相談内容）】${state.question.trim() || a.topic.label}`,
+    `【占的分類】${a.topic.label} ／ 【用神】${POS_NAME[a.Y.pos] || ""}${a.Y.lq}${brEl(a.Y.br)}${a.Y.isFu ? "（伏神）" : ""}`,
+    `【占日・暦】${state.dateStr} ／ 月建:${BR[a.M]}月 ／ 日辰:${GZ(a.dayIdx)} ／ 空亡:${BR[a.kong[0]]}・${BR[a.kong[1]]}（${XUN_NAME(a.dayIdx)}）`,
+    `【本卦】${a.ben.name}（${a.ben.palaceName}・${a.ben.type}${a.ben.liuchong ? "・六冲卦" : ""}${a.ben.liuhe ? "・六合卦" : ""}）`,
+    a.zhi ? `【之卦】${a.zhi.name}（${a.zhi.palaceName}・${a.zhi.type}${a.zhi.liuchong ? "・六冲卦" : ""}${a.zhi.liuhe ? "・六合卦" : ""}）` : "【之卦】静卦（動爻なし）",
+    `【吉凶判定】${a.judge.rating}${a.judge.sub ? "（" + a.judge.sub + "）" : ""}`,
+    "",
+    "【六爻卦盤（上爻→初爻）】",
+    ...yaoLines,
+    effLines.length ? "\n【検出された特殊効果】\n" + effLines.join("\n") : "",
+    yqLines.length ? "\n【応期候補】\n" + yqLines.join("\n") : ""
+  ];
+  const recent = (historyEntries || []).filter(h => !h.loading && !h.isGuide).slice(-4);
+  if (recent.length) {
+    lines.push("", "【直近の会話履歴】");
+    recent.forEach(h => {
+      lines.push(`Q: ${h.q}`);
+      lines.push(`A: ${(h.body || "").slice(0, 260)}`);
+    });
+  }
+  lines.push(
+    "",
+    "【今回の質問】",
+    question,
+    "",
+    "【回答作成の指示】",
+    "あなたは断易（五行易・六爻占術・増刪卜易・特殊効果37体系）の熟練プロ鑑定師です。",
+    "上記の卦盤・納甲・六親・六獣・用神/原神/忌神/仇神の生剋制化・特殊効果・応期データをもとに、相談者の質問に対して『新たに深く分析したオリジナル鑑定』を日本語で回答してください。",
+    "※重要：アプリ画面の定型文をそのままコピー・引用せず、この卦ならではの五行の力学・心理・状況変化・具体的な行動指針を自分の言葉で分かりやすく言語化してください。",
+    "見出しは『■ 結論・見立て』『■ 卦盤と五行力学からの深掘り分析』『■ 時期（応期）と具体的な行動アドバイス』の3部構成（Markdownの**や#は使わず読みやすいプレーンテキスト）で500〜900文字程度で回答してください。"
+  );
+  return lines.join("\n");
+}
+
+async function askGeminiDaneki(question, historyEntries) {
+  const key = getSharedGeminiKey();
+  const prompt = buildDanekiQaAiPrompt(question, historyEntries);
+  if (!key) {
+    return {
+      isAi: false,
+      isGuide: true,
+      title: "⚙️ AI分析ガイド",
+      aiPrompt: prompt,
+      body: "AI新規分析を行うには、上部の「✨ AI分析設定」に Gemini API キーを設定してください（1回設定すると命術・ルノルマン・断易の全3アプリで自動共有されます）。\n\nAPIキーなしですぐ分析したい場合は、下の「📋 質問＋卦盤データをコピー」を押して ChatGPT / Claude / Gemini にそのまま貼り付けてご利用いただけます。"
+    };
+  }
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+  const resp = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.75, maxOutputTokens: 2048 }
+    })
+  });
+  const data = await resp.json();
+  if (!resp.ok) throw new Error(data?.error?.message || `HTTP ${resp.status}`);
+  const aiText = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("\n").trim();
+  if (!aiText) throw new Error("AIからの回答が空でした");
+  return { isAi: true, title: "✨ AI新規分析", aiPrompt: prompt, body: aiText };
+}
+
 function renderQaTab() {
+  syncQaAiSettingsBar();
   const a = state.lastAnalysis || compute();
   document.getElementById("qaContextBar").innerHTML = `
     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1862,12 +1986,12 @@ function renderQaTab() {
     </div>
   `;
   const presets = [
-    "吉凶判定の根拠を教えて",
-    "いつ動きそう？（応期・時期）",
-    "今どう行動すべき？",
-    "相手の気持ち・立場は？",
-    "注意すべき障害・リスクは？",
-    "用神の六獣から見る人物像・場所は？"
+    "吉凶判定の根拠をさらに深掘りして",
+    "いつ頃どう動きそう？（応期と展開）",
+    "今取るべき具体的な行動と避けるべきことは？",
+    "相手の気持ち・裏の本音や立場は？",
+    "障害（忌神・特殊効果）をどう乗り越える？",
+    "用神の六獣から見る人物像・場所・特徴は？"
   ];
   document.getElementById("qaPresets").innerHTML = presets.map(p =>
     `<button class="qa-preset-btn text-xs px-3 py-1.5 rounded-full bg-[#f5efe6] hover:bg-[#4c1321] hover:text-white text-[#4c1321] border border-[#e3d9c9] transition-colors">${esc(p)}</button>`
@@ -1878,7 +2002,7 @@ function renderQaTab() {
 
   const hist = document.getElementById("qaHistory");
   if (state.qaHistory.length === 0) {
-    hist.innerHTML = `<div class="text-center py-8 text-xs text-stone-500">上の候補をタップするか、下の入力欄から現在の卦について自由に質問できます。</div>`;
+    hist.innerHTML = `<div class="text-center py-8 text-xs text-stone-500">上の候補をタップするか、下の入力欄から現在の卦について自由に質問すると、AIが卦盤データから新たに分析して回答します。</div>`;
   } else {
     hist.innerHTML = state.qaHistory.map((item, idx) => `
       <div class="space-y-2">
@@ -1886,12 +2010,18 @@ function renderQaTab() {
           <div class="max-w-[85%] px-3.5 py-2 rounded-2xl rounded-br-sm bg-[#4c1321] text-[#fdf6e7] text-xs sm:text-sm">${esc(item.q)}</div>
         </div>
         <div class="flex justify-start">
-          <div class="max-w-[92%] p-3.5 rounded-2xl rounded-bl-sm bg-[#faf7f2] border border-[#e7dfd3] text-xs sm:text-sm text-[#2c1219] space-y-1.5">
-            <div class="flex items-center justify-between gap-2">
-              <strong class="text-[#4c1321]">${esc(item.title)}</strong>
-              <button data-copy-qa="${idx}" class="copy-qa-btn text-[11px] px-2 py-0.5 rounded bg-white border border-[#dfd6c7] text-stone-600 hover:text-[#4c1321]">コピー</button>
-            </div>
-            <div class="whitespace-pre-line leading-relaxed">${esc(item.body)}</div>
+          <div class="max-w-[92%] p-3.5 rounded-2xl rounded-bl-sm bg-[#faf7f2] border border-[#e7dfd3] text-xs sm:text-sm text-[#2c1219] space-y-2">
+            ${item.loading ? `
+              <div class="text-xs text-[#7a6d70] animate-pulse">✨ AIが現在の卦盤・特殊効果・応期から新たに分析しています…</div>
+            ` : `
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${item.isAi ? "bg-[#f5ece0] text-[#4c1321]" : "bg-stone-200 text-stone-700"}">${esc(item.title || "✨ AI新規分析")}</span>
+                <button data-copy-qa="${idx}" class="copy-qa-btn text-[11px] px-2.5 py-0.5 rounded bg-white border border-[#dfd6c7] text-stone-600 hover:text-[#4c1321]">
+                  ${item.isAi ? "回答をコピー" : "📋 質問＋卦盤データをコピー（外部AI用）"}
+                </button>
+              </div>
+              <div class="whitespace-pre-line leading-relaxed">${esc(item.body)}</div>
+            `}
           </div>
         </div>
       </div>
@@ -1899,16 +2029,39 @@ function renderQaTab() {
     hist.querySelectorAll(".copy-qa-btn").forEach(b => {
       b.addEventListener("click", () => {
         const it = state.qaHistory[Number(b.dataset.copyQa)];
-        navigator.clipboard?.writeText(`${it.title}\n${it.body}`).then(() => showToast("回答をコピーしました"));
+        const txt = it.isAi ? `Q. ${it.q}\n\n${it.body}` : (it.aiPrompt || it.body);
+        navigator.clipboard?.writeText(txt).then(() => showToast(it.isAi ? "AI回答をコピーしました" : "質問＋卦盤データをコピーしました"));
       });
     });
   }
 }
 
-function submitQa(q) {
-  const res = answerQuestion(q);
-  state.qaHistory.push({ q, ...res });
+let danekiQaBusy = false;
+async function submitQa(q) {
+  const text = (q || "").trim();
+  if (!text || danekiQaBusy) return;
+  danekiQaBusy = true;
+  const prev = state.qaHistory.slice();
+  const pending = { q: text, loading: true, title: "", body: "" };
+  state.qaHistory.push(pending);
   renderQaTab();
+  try {
+    const res = await askGeminiDaneki(text, prev);
+    Object.assign(pending, res, { loading: false });
+  } catch (err) {
+    const prompt = buildDanekiQaAiPrompt(text, prev);
+    Object.assign(pending, {
+      loading: false,
+      isAi: false,
+      title: "⚠️ 分析エラー",
+      aiPrompt: prompt,
+      body: `AI分析の呼び出しに失敗しました（${err.message || "通信エラー"}）。APIキーや通信環境をご確認ください。\n\n下の「📋 質問＋卦盤データをコピー」から外部AIへ貼り付けて分析することもできます。`
+    });
+    showToast("AI分析でエラーが発生しました");
+  } finally {
+    danekiQaBusy = false;
+    renderQaTab();
+  }
 }
 
 /* ---------- 記録タブ ---------- */
@@ -2340,6 +2493,11 @@ function init() {
     inp.value = "";
   });
   document.getElementById("qaClearBtn").addEventListener("click", () => { state.qaHistory = []; renderQaTab(); });
+  document.getElementById("qaSaveKeyBtn")?.addEventListener("click", () => {
+    const v = (document.getElementById("qaGeminiKeyInput")?.value || "").trim();
+    setSharedGeminiKey(v);
+    showToast(v ? "Gemini APIキーを保存しました（命術・ルノルマン・断易で共通利用できます）" : "保存済みAPIキーを削除しました");
+  });
 
   // 記録エクスポート・クリア
   document.getElementById("exportRecordsBtn").addEventListener("click", () => {
