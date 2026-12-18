@@ -827,7 +827,7 @@
           </div>
         </div>
 
-        <div id="photoDetectedGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-2.5"></div>
+        <div id="photoDetectedGrid" class="w-full"></div>
 
         <!-- Optional Question + Apply CTA -->
         <div class="pt-3 border-t border-[#ede7dc] flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
@@ -3478,55 +3478,163 @@
       const spSel = document.getElementById("photoSpreadSelect");
       const sp = SPREADS.find(s => s.id === photoState.spreadId) || SPREADS[0];
 
-      countEl.textContent = `${photoState.detectedIds.length}枚`;
-      applyBtn.disabled = photoState.detectedIds.length === 0;
+      const filledCount = photoState.detectedIds.filter(id => id != null).length;
+      countEl.textContent = `${filledCount} / ${sp.count}枚`;
+      applyBtn.disabled = filledCount === 0;
       if (spSel && spSel.value !== photoState.spreadId) spSel.value = photoState.spreadId;
 
-      if (photoState.detectedIds.length === 0) {
-        grid.innerHTML = `<div class="col-span-full py-6 text-center text-xs text-[#7a6d70]">まだカードが読み取られていません。上の方法で読み取るか、「＋ カード追加」から手動で並べることもできます。</div>`;
+      if (filledCount === 0 && photoState.detectedIds.length === 0) {
+        grid.innerHTML = `<div class="py-6 text-center text-xs text-[#7a6d70]">まだカードが読み取られていません。上の方法で読み取るか、「＋ カード追加」から並べることもできます。</div>`;
         return;
       }
 
-      grid.innerHTML = photoState.detectedIds.map((cid, idx) => {
-        const card = CARDS.find(c => c.id === cid) || CARDS[0];
+      const isGt = sp.layout === "gt" || sp.layout === "gt9x4";
+      const renderSlot = (idx, compact = false) => {
+        const cid = photoState.detectedIds[idx] ?? null;
+        const card = cid ? CARDS.find(c => c.id === cid) : null;
         const posLabel = sp.positions[idx] || `カード ${idx + 1}`;
-        const opts = CARDS.map(c => `<option value="${c.id}" ${c.id === cid ? "selected" : ""}>${c.id} ${c.ja}</option>`).join("");
-        return `
-          <div class="p-2.5 rounded-xl border border-[#e7dfd3] bg-[#faf7f2] flex flex-col gap-2">
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-[10px] font-bold text-[#4c1321] truncate" title="${escapeHtml(posLabel)}">${escapeHtml(posLabel)}</span>
-              <button type="button" data-photo-rm="${idx}" class="photo-rm-btn text-[11px] text-[#9c2d3b] hover:bg-rose-100 rounded px-1" title="削除">✕</button>
-            </div>
-            <div class="flex items-center gap-2">
-              <img src="${card.img}" alt="${escapeHtml(card.ja)}" class="w-10 h-14 object-cover rounded border border-[#c8a258] shrink-0 cursor-pointer" data-card-id="${card.id}" />
-              <div class="min-w-0 flex-1">
-                <div class="text-xs font-bold text-[#221b1d] truncate">${card.id}. ${escapeHtml(card.ja)}</div>
-                <div class="text-[10px] text-[#7a6d70] truncate">${escapeHtml(card.en)}</div>
+        const shortLabel = isGt ? `H${idx + 1}` : posLabel;
+        const opts = `<option value="" ${!cid ? "selected" : ""}>-- 未設定 --</option>` +
+          CARDS.map(c => `<option value="${c.id}" ${c.id === cid ? "selected" : ""}>${c.id} ${c.ja}</option>`).join("");
+
+        if (!card) {
+          return `
+            <div class="${compact ? "p-1.5" : "p-2"} rounded-xl border-2 border-dashed border-[#d8cdbc] bg-[#fcfaf6] flex flex-col items-center justify-between gap-1.5 min-w-0">
+              <div class="w-full flex items-center justify-between gap-0.5">
+                <span class="text-[10px] font-bold text-[#7a6d70] truncate" title="${escapeHtml(posLabel)}">${escapeHtml(shortLabel)}</span>
               </div>
+              <div class="${compact ? "w-9 h-12 text-[10px]" : "w-12 h-[72px] sm:w-14 sm:h-[84px] text-xs"} rounded border border-dashed border-[#c8b9a3] bg-white/70 flex items-center justify-center text-[#9a8c8f] font-medium">
+                空き
+              </div>
+              <select data-photo-idx="${idx}" class="photo-card-sel w-full text-[10px] sm:text-[11px] px-1 py-1 rounded-lg border border-[#dfd7ca] bg-white text-[#5c5053]">
+                ${opts}
+              </select>
             </div>
-            <select data-photo-idx="${idx}" class="photo-card-sel w-full text-[11px] px-1.5 py-1 rounded-lg border border-[#dfd7ca] bg-white">
+          `;
+        }
+
+        return `
+          <div class="${compact ? "p-1.5" : "p-2"} rounded-xl border border-[#e3d9c8] bg-[#faf7f2] flex flex-col items-center justify-between gap-1.5 min-w-0 shadow-2xs">
+            <div class="w-full flex items-center justify-between gap-0.5">
+              <span class="text-[10px] font-bold text-[#4c1321] truncate" title="${escapeHtml(posLabel)}">${escapeHtml(shortLabel)}</span>
+              <button type="button" data-photo-rm="${idx}" class="photo-rm-btn text-[10px] text-[#9c2d3b] hover:bg-rose-100 rounded px-1 leading-none shrink-0" title="この位置をクリア">✕</button>
+            </div>
+            <img src="${card.img}" alt="${escapeHtml(card.ja)}" class="${compact ? "w-9 h-12" : "w-12 h-[72px] sm:w-14 sm:h-[84px]"} object-cover rounded border border-[#c8a258] cursor-pointer shadow-xs" data-card-id="${card.id}" />
+            <div class="w-full text-center leading-tight">
+              <div class="text-[10px] sm:text-[11px] font-bold text-[#221b1d] truncate">${card.id}. ${escapeHtml(card.ja)}</div>
+            </div>
+            <select data-photo-idx="${idx}" class="photo-card-sel w-full text-[10px] sm:text-[11px] px-1 py-1 rounded-lg border border-[#dfd7ca] bg-white">
               ${opts}
             </select>
           </div>
         `;
-      }).join("");
+      };
+
+      let boardHtml = "";
+      if (sp.layout === "grid3") {
+        // 3×3 ボックス（スマホでも必ず3列×3行）
+        boardHtml = `
+          <div class="grid grid-cols-3 gap-2 sm:gap-3 max-w-xl mx-auto">
+            ${Array.from({ length: 9 }, (_, i) => renderSlot(i)).join("")}
+          </div>
+        `;
+      } else if (sp.layout === "cross") {
+        // 5枚 十字型：SPREADS順は 0:中心, 1:上, 2:左, 3:右, 4:下
+        boardHtml = `
+          <div class="grid grid-cols-3 gap-2 sm:gap-3 max-w-xl mx-auto items-stretch">
+            <div></div>${renderSlot(1)}<div></div>
+            ${renderSlot(2)}${renderSlot(0)}${renderSlot(3)}
+            <div></div>${renderSlot(4)}<div></div>
+          </div>
+        `;
+      } else if (sp.layout === "triangle") {
+        // 3枚 トライアングル：0:上(核), 1:左下, 2:右下
+        boardHtml = `
+          <div class="space-y-2.5 max-w-md mx-auto">
+            <div class="w-1/2 mx-auto">${renderSlot(0)}</div>
+            <div class="grid grid-cols-2 gap-2.5">${renderSlot(1)}${renderSlot(2)}</div>
+          </div>
+        `;
+      } else if (sp.layout === "gt") {
+        // グランタブロー 8×4+4
+        boardHtml = `
+          <div class="text-[11px] text-[#7a6d70] mb-1.5">※ 8×4+4 の実展開配置です（左右にスクロールして全36ハウスを確認・修正できます）</div>
+          <div class="overflow-x-auto pb-2">
+            <div class="min-w-[740px] space-y-2">
+              <div class="grid grid-cols-8 gap-1.5">
+                ${Array.from({ length: 32 }, (_, i) => renderSlot(i, true)).join("")}
+              </div>
+              <div class="grid grid-cols-8 gap-1.5">
+                <div></div><div></div>
+                ${[32, 33, 34, 35].map(i => renderSlot(i, true)).join("")}
+                <div></div><div></div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (sp.layout === "gt9x4") {
+        // グランタブロー 9×4
+        boardHtml = `
+          <div class="text-[11px] text-[#7a6d70] mb-1.5">※ 9×4 の実展開配置です（左右にスクロールして全36ハウスを確認・修正できます）</div>
+          <div class="overflow-x-auto pb-2">
+            <div class="min-w-[820px] grid grid-cols-9 gap-1.5">
+              ${Array.from({ length: 36 }, (_, i) => renderSlot(i, true)).join("")}
+            </div>
+          </div>
+        `;
+      } else {
+        // row レイアウト（1〜5枚を実際の横一列通りに配置）
+        const n = sp.count;
+        if (n === 1) {
+          boardHtml = `<div class="max-w-[180px] mx-auto">${renderSlot(0)}</div>`;
+        } else if (n === 2) {
+          boardHtml = `<div class="grid grid-cols-2 gap-2.5 max-w-sm mx-auto">${renderSlot(0)}${renderSlot(1)}</div>`;
+        } else if (n === 3) {
+          boardHtml = `<div class="grid grid-cols-3 gap-2 sm:gap-3 max-w-xl mx-auto">${renderSlot(0)}${renderSlot(1)}${renderSlot(2)}</div>`;
+        } else {
+          const colsCls = n === 4 ? "grid-cols-4 min-w-[360px]" : "grid-cols-5 min-w-[460px]";
+          boardHtml = `
+            <div class="overflow-x-auto pb-1">
+              <div class="grid ${colsCls} gap-2 max-w-3xl mx-auto">
+                ${Array.from({ length: n }, (_, i) => renderSlot(i)).join("")}
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      // もしスプレッド枚数より多く検出された余剰カードがある場合
+      const extras = photoState.detectedIds.slice(sp.count).filter(id => id != null);
+      const extraHtml = extras.length > 0
+        ? `<div class="mt-3 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900">
+            ※ 現在のスプレッド（${sp.count}枚）を超える ${extras.length} 枚が検出されています（${extras.map(id => { const c = CARDS.find(x => x.id === id); return c ? `${c.id}.${c.ja}` : id; }).join("・")}）。必要に応じて上のスプレッド選択を変更してください。
+          </div>`
+        : "";
+
+      grid.innerHTML = boardHtml + extraHtml;
 
       grid.querySelectorAll(".photo-card-sel").forEach(sel => {
         sel.addEventListener("change", (e) => {
           const idx = Number(e.target.dataset.photoIdx);
-          const newId = Number(e.target.value);
-          const dupIdx = photoState.detectedIds.indexOf(newId);
-          if (dupIdx !== -1 && dupIdx !== idx) {
-            // Swap so duplicates never occur
-            photoState.detectedIds[dupIdx] = photoState.detectedIds[idx];
+          const rawVal = e.target.value;
+          while (photoState.detectedIds.length <= idx) photoState.detectedIds.push(null);
+          if (!rawVal) {
+            photoState.detectedIds[idx] = null;
+          } else {
+            const newId = Number(rawVal);
+            const dupIdx = photoState.detectedIds.indexOf(newId);
+            if (dupIdx !== -1 && dupIdx !== idx) {
+              photoState.detectedIds[dupIdx] = photoState.detectedIds[idx];
+            }
+            photoState.detectedIds[idx] = newId;
           }
-          photoState.detectedIds[idx] = newId;
           renderPhotoDetectedGrid();
         });
       });
       grid.querySelectorAll(".photo-rm-btn").forEach(btn => {
         btn.addEventListener("click", () => {
-          photoState.detectedIds.splice(Number(btn.dataset.photoRm), 1);
+          const idx = Number(btn.dataset.photoRm);
+          photoState.detectedIds[idx] = null;
           renderPhotoDetectedGrid();
         });
       });
@@ -3728,13 +3836,22 @@
       });
 
       document.getElementById("photoAddCardBtn").addEventListener("click", () => {
-        if (photoState.detectedIds.length >= 36) { showToast("最大36枚までです"); return; }
-        const nextCard = CARDS.find(c => !photoState.detectedIds.includes(c.id));
-        if (nextCard) {
+        const used = new Set(photoState.detectedIds.filter(id => id != null));
+        if (used.size >= 36) { showToast("最大36枚までです"); return; }
+        const nextCard = CARDS.find(c => !used.has(c.id));
+        if (!nextCard) return;
+        const emptyIdx = photoState.detectedIds.findIndex(id => id == null);
+        if (emptyIdx !== -1) {
+          photoState.detectedIds[emptyIdx] = nextCard.id;
+        } else {
           photoState.detectedIds.push(nextCard.id);
-          photoState.spreadId = suggestSpreadForCount(photoState.detectedIds.length);
-          renderPhotoDetectedGrid();
+          const filled = photoState.detectedIds.filter(id => id != null).length;
+          const curSp = SPREADS.find(s => s.id === photoState.spreadId);
+          if (!curSp || filled > curSp.count) {
+            photoState.spreadId = suggestSpreadForCount(filled);
+          }
         }
+        renderPhotoDetectedGrid();
       });
 
       document.getElementById("photoClearCardsBtn").addEventListener("click", () => {
@@ -3743,16 +3860,20 @@
       });
 
       document.getElementById("photoApplyToReadingBtn").addEventListener("click", () => {
-        if (photoState.detectedIds.length === 0) return;
+        const filled = photoState.detectedIds.filter(id => id != null);
+        if (filled.length === 0) return;
         const sp = SPREADS.find(s => s.id === photoState.spreadId) || SPREADS[0];
-        const finalIds = photoState.detectedIds.slice(0, sp.count);
-        // If detected count is smaller than spread count, pad with remaining unused cards
-        if (finalIds.length < sp.count) {
-          const rest = CARDS.map(c => c.id).filter(id => !finalIds.includes(id));
-          while (finalIds.length < sp.count && rest.length > 0) {
-            finalIds.push(rest.shift());
-          }
-          showToast(`不足分を補って ${sp.name} に反映しました（手動入力欄で調整できます）`);
+        const used = new Set(photoState.detectedIds.slice(0, sp.count).filter(id => id != null));
+        const rest = CARDS.map(c => c.id).filter(id => !used.has(id));
+        let padded = 0;
+        const finalIds = Array.from({ length: sp.count }, (_, i) => {
+          const cid = photoState.detectedIds[i];
+          if (cid != null) return cid;
+          padded++;
+          return rest.shift();
+        });
+        if (padded > 0) {
+          showToast(`未設定の ${padded} 枠を補って ${sp.name} に反映しました（手動入力欄で調整できます）`);
         } else {
           showToast(`${sp.name} に ${finalIds.length} 枚を反映しました`);
         }
