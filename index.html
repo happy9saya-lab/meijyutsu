@@ -15425,7 +15425,17 @@ ${(v.nodeAxis.rahuUpachaya || v.nodeAxis.ketuUpachaya)
 </div>
 ` : ""}
 
-      ${renderSectionsHtml(kData ? [...v.reportSections.slice(0, 4), buildKarakaReportSection(kData, kScheme === "7" ? v.karaka.scheme8 : v.karaka.scheme7)] : v.reportSections)}
+      ${renderSectionsHtml(kData && kScheme === "7" ? v.reportSections.map(s => {
+        if (s.specialty && s.title && s.title.includes("ジャイミニ・カラカ")) {
+          const sec7 = buildKarakaReportSection(kData, v.karaka.scheme8);
+          return {
+            ...s,
+            plain: sec7.plain + `\n・【成長の室（KL 3室・6室）】3室（${kData.houses[2].sign.ja}）：${kData.houses[2].modern} ／ 6室（${kData.houses[5].sign.ja}）：${kData.houses[5].modern}\n・【住まいと心の安定（KL 4室：${kData.houses[3].sign.ja}）】${kData.houses[3].modern}`,
+            memo: sec7.memo
+          };
+        }
+        return s;
+      }) : v.reportSections)}
 
       <div class="p-3.5 rounded-xl border border-[var(--card-border)] bg-[var(--card)] space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
