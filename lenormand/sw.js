@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lenormand-pwa-v6';
+const CACHE_NAME = 'lenormand-pwa-v7';
 const ASSETS = [
   './',
   './index.html',

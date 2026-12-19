@@ -2618,10 +2618,13 @@
         const c = CARDS.find(x => x.id === id);
         return c ? `${spread.positions[i] || `#${i + 1}`}: ${c.id}.${c.ja}(${c.en}) [${c.polarity}/${c.yesNo}]` : "";
       }).filter(Boolean);
-      const pairs = getActivePairs(spread, state.drawnIds).slice(0, 12).map(([a, b]) => {
-        const c1 = CARDS.find(x => x.id === state.drawnIds[a]);
-        const c2 = CARDS.find(x => x.id === state.drawnIds[b]);
-        return (c1 && c2) ? `${c1.ja}＋${c2.ja}` : "";
+      const pairs = getActivePairs(spread, state.drawnIds).slice(0, 12).map(p => {
+        if (Array.isArray(p)) {
+          const c1 = CARDS.find(x => x.id === state.drawnIds[p[0]]);
+          const c2 = CARDS.find(x => x.id === state.drawnIds[p[1]]);
+          return (c1 && c2) ? `${c1.ja}＋${c2.ja}` : "";
+        }
+        return (p && p.c1 && p.c2) ? `${p.c1.ja}＋${p.c2.ja}` : "";
       }).filter(Boolean);
       const lines = [
         `【占的（相談内容）】${qText}`,
@@ -2667,15 +2670,29 @@
       }
       const startedAt = Date.now();
       const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
-      const resp = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.75, maxOutputTokens: 2048, thinkingConfig: { thinkingBudget: 0 } }
-        })
-      });
-      const data = await resp.json();
+      const callApi = async (useThinkingZero) => {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 45000);
+        try {
+          const genCfg = useThinkingZero
+            ? { temperature: 0.75, maxOutputTokens: 2048, thinkingConfig: { thinkingBudget: 0 } }
+            : { temperature: 0.75, maxOutputTokens: 2048 };
+          const resp = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: ctrl.signal,
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: genCfg })
+          });
+          const data = await resp.json();
+          return { resp, data };
+        } finally {
+          clearTimeout(timer);
+        }
+      };
+      let { resp, data } = await callApi(true);
+      if (!resp.ok && resp.status === 400 && /thinking/i.test(data?.error?.message || "")) {
+        ({ resp, data } = await callApi(false));
+      }
       if (!resp.ok) throw new Error(data?.error?.message || `HTTP ${resp.status}`);
       const aiText = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("\n").trim();
       if (!aiText) throw new Error("AIからの回答が空でした");
@@ -2831,12 +2848,14 @@
         const res = await askGeminiLenormand(q, prev);
         Object.assign(pending, res, { loading: false });
       } catch (err) {
-        const prompt = buildLenormandQaAiPrompt(q, prev);
+        let prompt = "";
+        try { prompt = buildLenormandQaAiPrompt(q, prev); } catch {}
+        const msg = err?.name === "AbortError" ? "45秒タイムアウト" : (err?.message || "通信エラー");
         Object.assign(pending, {
           loading: false,
           isAi: false,
           aiPrompt: prompt,
-          aiText: `AI分析の呼び出しに失敗しました（${err.message || "通信エラー"}）。APIキーや通信環境をご確認ください。\n\n下の「📋 質問＋展開データをコピー」から外部AIへ貼り付けて分析することもできます。`
+          aiText: `AI分析の呼び出しに失敗しました（${msg}）。APIキーや通信環境をご確認ください。\n\n下の「📋 質問＋展開データをコピー」から外部AIへ貼り付けて分析することもできます。`
         });
         showToast("AI分析でエラーが発生しました");
       } finally {
