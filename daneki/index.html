@@ -1891,7 +1891,6 @@ function syncQaAiSettingsBar() {
   if (sum) {
     sum.innerHTML = `<span>${has ? "✅ AI新規分析 ON（Gemini APIキー設定済み・全3アプリ共通）" : "⚙️ ✨ AI分析設定（Gemini APIキーを設定するとその場でAI新規分析）"}</span><span class="text-[10px] text-[#7a6d70] font-normal">開閉</span>`;
   }
-  if (det && !has) det.setAttribute("open", "");
   if (det && has) det.removeAttribute("open");
 }
 
