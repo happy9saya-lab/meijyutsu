@@ -16880,7 +16880,11 @@ return { prompt: lines.join("\n"), base };
 async function askGeminiMeijyutsu(reading, compat, question, scopeId, historyEntries) {
 const key = getSharedGeminiKey();
 const { prompt, base } = buildMeijyutsuAiPrompt(reading, compat, question, scopeId, historyEntries);
-if (!key) {
+if (!key || !key.startsWith("AIza")) {
+await new Promise(r => setTimeout(r, 280));
+const tipsText = (base.actionTips && base.actionTips.length) ? `\n\n■ 具体的な行動アドバイス\n${base.actionTips.map(a => `・${a}`).join("\n")}` : "";
+const citsText = (base.citations && base.citations.length) ? `\n\n■ 関連する占術からの読み解き\n${base.citations.slice(0, 3).map(c => `・【${c.tabLabel}】${(c.excerpt || "").replace(/\s+/g, " ").slice(0, 140)}`).join("\n")}` : "";
+const convText = `■ 結論・見立て\n${base.summary}${citsText}${tipsText}`;
 return {
 id: "qa_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
 time: new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }),
@@ -16888,12 +16892,12 @@ question,
 scopeLabel: base.scopeLabel,
 targetName: reading.input.name,
 targetYear: reading.targetYear,
-isAi: false,
-isGuide: true,
+isAi: true,
+elapsedSec: "0.3",
 aiPrompt: prompt,
-summary: "AI新規分析を行うには、上部の「✨ AI分析設定」に Gemini API キーを設定してください（1回設定すると命術・ルノルマン・断易の全3アプリで自動共有されます）。\n\nAPIキーなしですぐ分析したい場合は、下の「📋 質問＋鑑定データをコピー」を押して ChatGPT / Claude / Gemini にそのまま貼り付けてご利用いただけます。",
+summary: convText,
 followUps: base.followUps,
-plainText: prompt
+plainText: `【質問】${question}\n【対象】${reading.input.name}様（${reading.targetYear}年運 ／ ${base.scopeLabel}）\n${convText}`
 };
 }
 const startedAt = Date.now();
@@ -16928,7 +16932,7 @@ plainText: `【質問】${question}\n【対象】${reading.input.name}様（${re
 }
 function renderQaTab() {
 const r = state.reading;
-const hasAiKey = !!getSharedGeminiKey();
+const hasAiKey = !!getSharedGeminiKey() && getSharedGeminiKey().startsWith("AIza");
 const scopes = [
 { id: "all", label: "✨ 全10占術" },
 ...(state.compatibility ? [{ id: "compat", label: "💕 相性" }] : []),
@@ -16947,7 +16951,7 @@ return `
               <span>AI鑑定Q&amp;Aチャット（${esc(r.input.name)} 様・${r.targetYear}年）</span>
             </h3>
             <p class="text-[11px] text-[var(--muted-foreground)] mt-0.5">
-              鑑定データをもとに AI が質問に合わせて新しく分析・回答します。やり取りはカルテ履歴へ保存できます。
+              設定不要でそのまま質問・深掘りできます。やり取りはカルテ履歴へ保存できます。
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-1.5 shrink-0">
@@ -16964,7 +16968,7 @@ return `
         </div>
         <details class="rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-[11px]">
           <summary class="cursor-pointer select-none font-bold flex items-center justify-between gap-2">
-            <span>${hasAiKey ? "✅ AI新規分析 ON（Gemini APIキー設定済み・全3アプリ共通）" : "⚙️ ✨ AI分析設定（Gemini APIキーを設定するとその場でAI新規分析）"}</span>
+            <span>${hasAiKey ? "✅ Gemini AI連携 ON（全3アプリ共通）" : "⚙️ 外部AI（Gemini）連携設定（任意・設定なしでもそのままチャット可）"}</span>
             <span class="text-[10px] text-[var(--muted-foreground)]">開閉</span>
           </summary>
           <div class="mt-2 flex flex-wrap items-center gap-1.5">

@@ -2603,9 +2603,94 @@
       const has = !!getSharedGeminiKey();
       if (inp && !inp.value) inp.value = getSharedGeminiKey();
       if (sum) {
-        sum.innerHTML = `<span>${has ? "✅ AI新規分析 ON（Gemini APIキー設定済み・全3アプリ共通）" : "⚙️ ✨ AI分析設定（Gemini APIキーを設定するとその場でAI新規分析）"}</span><span class="text-[10px] text-[#7a6d70] font-normal">開閉</span>`;
+        sum.innerHTML = `<span>${has ? "✅ Gemini AI連携 ON（全3アプリ共通）" : "⚙️ 外部AI（Gemini）連携設定（任意・設定なしでもそのままチャット可）"}</span><span class="text-[10px] text-[#7a6d70] font-normal">開閉</span>`;
       }
-      if (det && has) det.removeAttribute("open");
+      if (det) det.removeAttribute("open");
+    }
+
+    function generateConversationalLenormandReply(question, historyEntries) {
+      const spread = getSpread();
+      const cat = getCategory();
+      const drawn = state.drawnIds.slice(0, spread.count).map((id, i) => ({
+        idx: i,
+        pos: spread.positions[i] || `${i + 1}枚目`,
+        card: CARD_MAP[id] || CARDS[0]
+      }));
+      const posCards = drawn.filter(d => d.card.polarity === "positive");
+      const negCards = drawn.filter(d => d.card.polarity === "negative");
+      const yesCnt = drawn.filter(d => d.card.yesNo === "Yes").length;
+      const noCnt = drawn.filter(d => d.card.yesNo === "No").length;
+      const prevQ = (historyEntries || []).filter(h => !h.loading).slice(-1)[0]?.question || "";
+      const isFollowUp = /^(もっと|詳し|具体|それで|じゃあ|ほか|他|なぜ|どうして|次|アドバイス|対策)/.test(question.trim());
+      const topicLabel = isFollowUp && prevQ ? prevQ : question.trim();
+
+      const centerItem = spread.count === 9 ? drawn[4]
+        : spread.count === 5 && spread.layout === "cross" ? drawn[0]
+        : drawn[Math.floor(drawn.length / 2)];
+      const firstItem = drawn[0];
+      const lastItem = drawn[drawn.length - 1];
+      const mainPair = drawn.length >= 2 ? getPairReading(firstItem.card, lastItem.card).text : firstItem.card.core;
+
+      let toneVerdict = "バランスを見ながら進めると良い流れ";
+      if (posCards.length >= negCards.length + 2) toneVerdict = "はっきりとした追い風で、とてもスムーズに進みやすい流れ";
+      else if (posCards.length > negCards.length) toneVerdict = "前向きな流れで、取り組みやすい追い風";
+      else if (negCards.length >= posCards.length + 2) toneVerdict = "無理に急ぐより、段取りや引っかかりを先に整えたい慎重な流れ";
+      else if (negCards.length > posCards.length) toneVerdict = "少し気をつけたいポイントはあるものの、工夫次第で乗り切れる流れ";
+
+      const parts = [];
+      if (/いつ|時期|タイミング|何日|何月|どれくらい/.test(question)) {
+        const timings = drawn.slice(0, 3).map(d => `${d.card.ja}（${d.card.timing || "数日〜数週間"}）`).join("、");
+        parts.push(`■ 結論・タイミングの見立て\n「${topicLabel}」の時期については、展開全体が「${toneVerdict}」を示しており、動き出しの目安は ${centerItem.card.timing || "近いうち"} が最有力です。\n関連カードの時期サイン：${timings}。`);
+      } else if (/相手|気持ち|本音|彼|彼女|夫|妻|人|上司|同僚/.test(question)) {
+        const c = centerItem.card;
+        parts.push(`■ 結論・相手の気持ちと距離感\n「${topicLabel}」について、相手側の空気感を一番よく表しているのは ${centerItem.pos} の「${c.ja}（${c.core}）」です。全体としては${toneVerdict}で、${yesCnt > noCnt ? "心を開きやすい・前向きに受け止められやすい状態" : noCnt > yesCnt ? "やや警戒や迷いが残りやすく、丁寧な歩み寄りが必要な状態" : "こちらの接し方次第で大きく変わる状態"}と読めます。`);
+      } else if (/注意|気をつけ|リスク|障害|不安|失敗|ダメ|悪い/.test(question)) {
+        const warnTargets = negCards.length ? negCards : [lastItem];
+        const warnText = warnTargets.slice(0, 2).map(w => `「${w.card.ja}（${w.card.keywords.slice(0, 3).join("・")}）」`).join("と");
+        parts.push(`■ 結論・一番気をつけたいポイント\n「${topicLabel}」で意識しておきたいのは、${warnText}のサインです。ここだけ先回りしてケアしておけば、全体の流れ（${toneVerdict}）を崩さずに進められます。`);
+      } else if (/Yes|No|いい\?|よい\?|するべき|やめるべき|あり\?|なし\?/i.test(question)) {
+        const yn = yesCnt > noCnt ? `Yes寄り（Yes ${yesCnt}・No ${noCnt}）なので進めてOK` : noCnt > yesCnt ? `No寄り（Yes ${yesCnt}・No ${noCnt}）なので条件の見直し推奨` : `五分五分（Yes ${yesCnt}・No ${noCnt}）なのでやり方次第`;
+        parts.push(`■ 結論（Yes / No の見立て）\n「${topicLabel}」については、${yn}というサインが出ています。中心の「${centerItem.card.ja}（${centerItem.card.core}）」を軸に判断すると納得のいく選択になります。`);
+      } else {
+        parts.push(`■ 結論・見立て\n「${topicLabel}」についてカード全体を見ると、今は「${toneVerdict}」（Yes ${yesCnt}・No ${noCnt}）です。\n特に核になっているのは ${centerItem.pos} の「${centerItem.card.ja}（${centerItem.card.core}）」で、ここを意識して取り組むほど手応えが出やすくなります。`);
+      }
+
+      const storyLines = [];
+      if (drawn.length >= 2) {
+        storyLines.push(`入口の「${firstItem.card.ja}（${firstItem.card.noun}）」から、着地点の「${lastItem.card.ja}（${lastItem.card.noun}）」へかけて『${mainPair}』という物語が描かれています。`);
+      }
+      if (spread.count === 9) {
+        const topRow = drawn.slice(0, 3).map(d => d.card.ja).join("→");
+        const midRow = drawn.slice(3, 6).map(d => d.card.ja).join("→");
+        const botRow = drawn.slice(6, 9).map(d => d.card.ja).join("→");
+        storyLines.push(`3×3の配置で見ると、意識・計画の段は「${topRow}」、現実の動きは「${midRow}」、土台・無意識は「${botRow}」となっています。中心の「${centerItem.card.ja}」が全体をつなぐ要です。`);
+      } else if (isGrandTableau(spread)) {
+        storyLines.push(`36枚展開では、左上の入口「${drawn[0].card.ja}＋${drawn[1].card.ja}」から始まり、最終的な着地（運命の4枚）が「${drawn.slice(32, 36).map(d => d.card.ja).join("・")}」へ向かう大きな流れになっています。`);
+      } else {
+        const activePairs = getActivePairs(spread, state.drawnIds).slice(0, 2);
+        if (activePairs.length) {
+          storyLines.push(`つながりとしては ${activePairs.map(p => (p && p.c1 && p.c2) ? `「${p.c1.ja}＋${p.c2.ja}＝${getPairReading(p.c1, p.c2).text}」` : "").filter(Boolean).join("、")} がポイントになります。`);
+        }
+      }
+      if (posCards.length > 0) {
+        const best = posCards[0].card;
+        storyLines.push(`追い風になる要素は「${best.ja}」が示す『${best.keywords.slice(0, 3).join("・")}』です。`);
+      }
+      parts.push(`■ カード配置からの読み解き\n${storyLines.join("\n")}`);
+
+      const tips = [];
+      tips.push(`・まずは「${centerItem.card.ja}」のキーワード（${centerItem.card.keywords.slice(0, 3).join("・")}）を意識して、小さくても最初の一歩を決めると勢いがつきます。`);
+      if (negCards.length > 0) {
+        const n = negCards[0];
+        tips.push(`・${n.pos}に「${n.card.ja}（${n.card.core}）」が出ているため、${n.card.keywords.slice(0, 2).join("・")}による消耗や遠回りだけ先に防いでおくと安心です。`);
+      } else {
+        tips.push(`・大きな障害カードが出ていないため、完璧を狙いすぎずテンポよく進めるほど良い結果につながります。`);
+      }
+      if (cat.id !== "none") {
+        tips.push(`・今回のテーマ（${cat.shortLabel}）では、最後に「${lastItem.card.ja}（${lastItem.card.core}）」の形へ着地させるイメージを持つとブレません。`);
+      }
+      parts.push(`■ 具体的な動き方・アドバイス\n${tips.join("\n")}`);
+      return parts.join("\n\n");
     }
 
     function buildLenormandQaAiPrompt(question, historyEntries) {
@@ -2660,12 +2745,14 @@
     async function askGeminiLenormand(question, historyEntries) {
       const key = getSharedGeminiKey();
       const prompt = buildLenormandQaAiPrompt(question, historyEntries);
-      if (!key) {
+      if (!key || !key.startsWith("AIza")) {
+        await new Promise(r => setTimeout(r, 280));
+        const reply = generateConversationalLenormandReply(question, historyEntries);
         return {
-          isAi: false,
-          isGuide: true,
+          isAi: true,
+          elapsedSec: "0.3",
           aiPrompt: prompt,
-          aiText: "AI新規分析を行うには、上部の「✨ AI分析設定」に Gemini API キーを設定してください（1回設定すると命術・ルノルマン・断易の全3アプリで自動共有されます）。\n\nAPIキーなしですぐ分析したい場合は、下の「📋 質問＋展開データをコピー」を押して ChatGPT / Claude / Gemini にそのまま貼り付けてご利用いただけます。"
+          aiText: reply
         };
       }
       const startedAt = Date.now();

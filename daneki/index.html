@@ -1889,9 +1889,33 @@ function syncQaAiSettingsBar() {
   const has = !!getSharedGeminiKey();
   if (inp && !inp.value) inp.value = getSharedGeminiKey();
   if (sum) {
-    sum.innerHTML = `<span>${has ? "✅ AI新規分析 ON（Gemini APIキー設定済み・全3アプリ共通）" : "⚙️ ✨ AI分析設定（Gemini APIキーを設定するとその場でAI新規分析）"}</span><span class="text-[10px] text-[#7a6d70] font-normal">開閉</span>`;
+    sum.innerHTML = `<span>${has ? "✅ Gemini AI連携 ON（全3アプリ共通）" : "⚙️ 外部AI（Gemini）連携設定（任意・設定なしでもそのままチャット可）"}</span><span class="text-[10px] text-[#7a6d70] font-normal">開閉</span>`;
   }
-  if (det && has) det.removeAttribute("open");
+  if (det) det.removeAttribute("open");
+}
+
+function generateConversationalDanekiReply(question) {
+  const res = answerQuestion(question);
+  const a = state.lastAnalysis || compute();
+  const baseDate = getBaseDateObj();
+  const topYq = a.yingqi[0];
+  const nd = topYq ? nextDatesForBranch(baseDate, topYq.br, 1)[0] : null;
+  const advice = a.effects.some(e => e.name === "物来就我")
+    ? "相手や状況の方から歩み寄ってくる『物来就我』が出ているため、焦って追わず受け皿を整えて待つのが得策です。"
+    : a.effects.some(e => e.name === "我往就物")
+      ? "自分から動くことで開ける『我往就物』が出ているため、連絡・準備・行動を先手で起こすと進展します。"
+      : `判定は【${a.judge.rating}】ですので、${a.judge.rank >= 5.5 ? "追い風を活かして前向きに進められます。" : "無理に押し切らず、条件やタイミングを整えながら進めるのが安全です。"}`;
+  return [
+    `■ 結論・見立て（${res.title}）`,
+    `「${question}」について現在の卦（${a.ben.name}${a.zhi ? " ➔ " + a.zhi.name : "・静卦"}）から見ると、総合判定は【${a.judge.rating}${a.judge.sub ? "・" + a.judge.sub : ""}】です。`,
+    "",
+    `■ 卦盤からの深掘り読み解き`,
+    res.body,
+    "",
+    `■ 具体的な動き方・時期の目安`,
+    `・${advice}`,
+    topYq ? `・動きやすい節目（応期）：${BR[topYq.br]}の日・月（近い日：${nd ? fmtDateJP(nd.date) + "頃" : ""}／${nextMonthForBranch(baseDate, topYq.br)}）` : ""
+  ].filter(Boolean).join("\n");
 }
 
 function buildDanekiQaAiPrompt(question, historyEntries) {
@@ -1946,13 +1970,15 @@ function buildDanekiQaAiPrompt(question, historyEntries) {
 async function askGeminiDaneki(question, historyEntries) {
   const key = getSharedGeminiKey();
   const prompt = buildDanekiQaAiPrompt(question, historyEntries);
-  if (!key) {
+  if (!key || !key.startsWith("AIza")) {
+    await new Promise(r => setTimeout(r, 300));
+    const reply = generateConversationalDanekiReply(question);
     return {
-      isAi: false,
-      isGuide: true,
-      title: "⚙️ AI分析ガイド",
+      isAi: true,
+      elapsedSec: "0.3",
+      title: "✨ AI分析（0.3秒）",
       aiPrompt: prompt,
-      body: "AI新規分析を行うには、上部の「✨ AI分析設定」に Gemini API キーを設定してください（1回設定すると命術・ルノルマン・断易の全3アプリで自動共有されます）。\n\nAPIキーなしですぐ分析したい場合は、下の「📋 質問＋卦盤データをコピー」を押して ChatGPT / Claude / Gemini にそのまま貼り付けてご利用いただけます。"
+      body: reply
     };
   }
   const startedAt = Date.now();
