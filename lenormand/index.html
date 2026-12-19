@@ -889,7 +889,7 @@
     // =========================================================================
     // 2. CATEGORIES, KEY CARDS & SPREADS (from Google Drive Guide 2.6 & Ch.3)
     // =========================================================================
-    const CATEGORIES = [{"id": "work", "label": "仕事全般（錨）", "shortLabel": "仕事全般", "keyCard": 35, "keyName": "仕事（錨）"}, {"id": "love", "label": "恋愛全般（ハート）", "shortLabel": "恋愛全般", "keyCard": 24, "keyName": "恋愛（ハート）"}, {"id": "encounter", "label": "出会い（騎士）", "shortLabel": "出会い", "keyCard": 1, "keyName": "出会い（騎士）"}, {"id": "marriage", "label": "結婚（指輪）", "shortLabel": "結婚", "keyCard": 25, "keyName": "結婚（指輪）"}, {"id": "company", "label": "職場・会社・学校（塔）", "shortLabel": "職場・会社・学校", "keyCard": 19, "keyName": "組織（塔）"}, {"id": "workstyle", "label": "働き方・フリーランス（船）", "shortLabel": "働き方", "keyCard": 3, "keyName": "働き方（船）"}, {"id": "money", "label": "お金全般（魚）", "shortLabel": "お金全般", "keyCard": 34, "keyName": "お金（魚）"}, {"id": "inheritance", "label": "相続（棺）", "shortLabel": "相続", "keyCard": 8, "keyName": "相続（棺）"}, {"id": "home", "label": "不動産・親・実家（家）", "shortLabel": "不動産・実家", "keyCard": 4, "keyName": "家（家）"}, {"id": "child", "label": "子ども（子供）", "shortLabel": "子ども", "keyCard": 13, "keyName": "子ども（子供）"}, {"id": "friends", "label": "友人・同僚・ペット（犬）", "shortLabel": "友人・同僚", "keyCard": 18, "keyName": "友人・同僚（犬）"}, {"id": "boss", "label": "上司（熊）", "shortLabel": "上司", "keyCard": 15, "keyName": "上司（熊）"}, {"id": "rival", "label": "愛人・ライバル（ヘビ）", "shortLabel": "愛人・ライバル", "keyCard": 7, "keyName": "ライバル（ヘビ）"}, {"id": "social", "label": "交流・SNS（鳥）", "shortLabel": "交流・SNS", "keyCard": 12, "keyName": "交流（鳥）"}, {"id": "study", "label": "勉強・資格（本）", "shortLabel": "勉強・資格", "keyCard": 26, "keyName": "学び（本）"}, {"id": "care", "label": "介護・看護（ユリ）", "shortLabel": "介護・看護", "keyCard": 30, "keyName": "介護・看護（ユリ）"}, {"id": "health", "label": "健康（樹木）", "shortLabel": "健康", "keyCard": 5, "keyName": "健康（樹木）"}, {"id": "fortune", "label": "運勢（太陽）", "shortLabel": "運勢", "keyCard": 31, "keyName": "運勢（太陽）"}, {"id": "travel", "label": "旅行（船）", "shortLabel": "旅行", "keyCard": 3, "keyName": "旅行（船）"}, {"id": "reply", "label": "返事・連絡（手紙）", "shortLabel": "返事・連絡", "keyCard": 27, "keyName": "連絡（手紙）"}];
+    const CATEGORIES = [{"id": "none", "label": "なし", "shortLabel": "指定なし", "keyCard": 0, "keyName": "なし"}, {"id": "work", "label": "仕事全般（錨）", "shortLabel": "仕事全般", "keyCard": 35, "keyName": "仕事（錨）"}, {"id": "love", "label": "恋愛全般（ハート）", "shortLabel": "恋愛全般", "keyCard": 24, "keyName": "恋愛（ハート）"}, {"id": "encounter", "label": "出会い（騎士）", "shortLabel": "出会い", "keyCard": 1, "keyName": "出会い（騎士）"}, {"id": "marriage", "label": "結婚（指輪）", "shortLabel": "結婚", "keyCard": 25, "keyName": "結婚（指輪）"}, {"id": "company", "label": "職場・会社・学校（塔）", "shortLabel": "職場・会社・学校", "keyCard": 19, "keyName": "組織（塔）"}, {"id": "workstyle", "label": "働き方・フリーランス（船）", "shortLabel": "働き方", "keyCard": 3, "keyName": "働き方（船）"}, {"id": "money", "label": "お金全般（魚）", "shortLabel": "お金全般", "keyCard": 34, "keyName": "お金（魚）"}, {"id": "inheritance", "label": "相続（棺）", "shortLabel": "相続", "keyCard": 8, "keyName": "相続（棺）"}, {"id": "home", "label": "不動産・親・実家（家）", "shortLabel": "不動産・実家", "keyCard": 4, "keyName": "家（家）"}, {"id": "child", "label": "子ども（子供）", "shortLabel": "子ども", "keyCard": 13, "keyName": "子ども（子供）"}, {"id": "friends", "label": "友人・同僚・ペット（犬）", "shortLabel": "友人・同僚", "keyCard": 18, "keyName": "友人・同僚（犬）"}, {"id": "boss", "label": "上司（熊）", "shortLabel": "上司", "keyCard": 15, "keyName": "上司（熊）"}, {"id": "rival", "label": "愛人・ライバル（ヘビ）", "shortLabel": "愛人・ライバル", "keyCard": 7, "keyName": "ライバル（ヘビ）"}, {"id": "social", "label": "交流・SNS（鳥）", "shortLabel": "交流・SNS", "keyCard": 12, "keyName": "交流（鳥）"}, {"id": "study", "label": "勉強・資格（本）", "shortLabel": "勉強・資格", "keyCard": 26, "keyName": "学び（本）"}, {"id": "care", "label": "介護・看護（ユリ）", "shortLabel": "介護・看護", "keyCard": 30, "keyName": "介護・看護（ユリ）"}, {"id": "health", "label": "健康（樹木）", "shortLabel": "健康", "keyCard": 5, "keyName": "健康（樹木）"}, {"id": "fortune", "label": "運勢（太陽）", "shortLabel": "運勢", "keyCard": 31, "keyName": "運勢（太陽）"}, {"id": "travel", "label": "旅行（船）", "shortLabel": "旅行", "keyCard": 3, "keyName": "旅行（船）"}, {"id": "reply", "label": "返事・連絡（手紙）", "shortLabel": "返事・連絡", "keyCard": 27, "keyName": "連絡（手紙）"}];
     const SPREADS = [
       {
         id: "three_time",
@@ -1386,11 +1386,11 @@
       const is9x4 = spread.id === "grand_tableau_9x4";
       const cols = is9x4 ? 9 : 8;
       const gridLimit = is9x4 ? 36 : 32;
-      const keyCard = CARD_MAP[state.keyCardId];
+      const keyCard = state.keyCardId ? CARD_MAP[state.keyCardId] : null;
       const sigCard = state.sigId ? CARD_MAP[state.sigId] : null;
-      const anchorCard = sigCard || keyCard;
+      const anchorCard = sigCard || keyCard || CARD_MAP[drawnIds[0]];
       const anchorIdx = drawnIds.indexOf(anchorCard.id);
-      const keyIdx = drawnIds.indexOf(keyCard.id);
+      const keyIdx = keyCard ? drawnIds.indexOf(keyCard.id) : -1;
 
       const toRC = (idx) => {
         if (idx < 0) return null;
@@ -1510,7 +1510,7 @@
       }
 
       // 8) House Reading & Route Chain (ハウス周回)
-      const themeHouseGuestId = drawnIds[keyCard.id - 1];
+      const themeHouseGuestId = keyCard ? drawnIds[keyCard.id - 1] : null;
       const selfHouseIdx = drawnIds.map((id, i) => (id === i + 1 ? i : -1)).filter(i => i >= 0);
       const routeChain = [];
       const visitedHouse = new Set();
@@ -1655,7 +1655,7 @@
                   return `<div><span class="text-[#7a6d70]">[${b.lbl}]</span> <span class="font-semibold text-[#221b1d]">${c.ja}：</span>${r.text}</div>`;
                 }).join("")}
               </div>
-              ${chebDist !== null && keyIdx !== anchorIdx ? `
+              ${keyCard && chebDist !== null && keyIdx !== anchorIdx ? `
                 <div class="p-2.5 rounded-lg bg-white border border-[#e7dfd1] text-xs space-y-1">
                   <div><strong>キーカード（${keyCard.ja}）との距離：${chebDist}マス（${chebDist < 3 ? "近い＝影響が強く早い展開" : "遠い＝時間がかかる・優先度やや低め"}）</strong></div>
                   ${overlapIdx.length ? `<div><strong>周囲9マスの重なり（最重要アドバイス）：</strong>${overlapIdx.map(i => cardChip(drawnIds[i])).join(" ")}</div>` : `<div class="text-[#6d6063]">本人とキーカードの周囲9マスは重なっていません。</div>`}
@@ -1690,7 +1690,7 @@
             <div class="p-4 rounded-xl bg-[#faf8f4] border border-[#e7dfd1] space-y-2.5">
               <div class="font-bold text-sm text-[#4c1321]">⑧ ハウス読み ＆ ルート読み（ハウス周回）</div>
               <div class="text-xs space-y-1.5 text-[#3d3235]">
-                <div><strong>テーマのハウス（${keyCard.id}番 ${keyCard.ja}の部屋）：</strong>${cardChip(themeHouseGuestId)} が入っています（${CARD_MAP[themeHouseGuestId].core}）。</div>
+                ${keyCard && themeHouseGuestId ? `<div><strong>テーマのハウス（${keyCard.id}番 ${keyCard.ja}の部屋）：</strong>${cardChip(themeHouseGuestId)} が入っています（${CARD_MAP[themeHouseGuestId].core}）。</div>` : `<div class="text-[#6d6063]">テーマのキーカード：指定なし</div>`}
                 ${selfHouseIdx.length ? `<div><strong>ハウス一致（強調テーマ）：</strong>${selfHouseIdx.map(i => cardChip(drawnIds[i], `H${i + 1}`)).join(" ")}</div>` : `<div class="text-[#6d6063]">ハウス番号と一致したカードはありません。</div>`}
               </div>
               <div class="pt-1 border-t border-[#eae2d4] text-xs space-y-1.5">
@@ -1926,16 +1926,16 @@
     }
 
     function buildOverallSynthesis(spread, cat, drawnIds, pairs) {
-      const keyCard = CARD_MAP[state.keyCardId];
+      const keyCard = state.keyCardId ? CARD_MAP[state.keyCardId] : null;
       const sigCard = state.sigId ? CARD_MAP[state.sigId] : null;
-      const anchorCard = sigCard || keyCard;
-      const keyIdx = drawnIds.indexOf(state.keyCardId);
+      const anchorCard = sigCard || keyCard || CARD_MAP[drawnIds[0]];
+      const keyIdx = keyCard ? drawnIds.indexOf(keyCard.id) : -1;
       const sigIdx = sigCard ? drawnIds.indexOf(sigCard.id) : -1;
       const anchorIdx = drawnIds.indexOf(anchorCard.id);
       const cards = drawnIds.map(id => CARD_MAP[id]);
       const topic = state.question.trim()
-        ? `「${escapeHtml(state.question.trim())}」（${cat.shortLabel}）`
-        : `「${cat.shortLabel}」`;
+        ? (cat.id === "none" ? `「${escapeHtml(state.question.trim())}」` : `「${escapeHtml(state.question.trim())}」（${cat.shortLabel}）`)
+        : (cat.id === "none" ? "今回の展開全体" : `「${cat.shortLabel}」`);
 
       // Polarity & Yes/No evaluation
       const evalCards = isGrandTableau(spread)
@@ -1999,7 +1999,7 @@
         const pinPair2 = getPairReading(CARD_MAP[drawnIds[pinIdx[1]]], CARD_MAP[drawnIds[pinIdx[2]]]).text;
 
         const openPair = getPairReading(CARD_MAP[drawnIds[0]], CARD_MAP[drawnIds[1]]).text;
-        const themeHouseGuest = CARD_MAP[drawnIds[keyCard.id - 1]];
+        const themeHouseGuest = keyCard ? CARD_MAP[drawnIds[keyCard.id - 1]] : null;
 
         // Bottom line
         const rightHint = rightCard
@@ -2009,7 +2009,11 @@
 
         // Current situation
         const sitParts = [];
-        sitParts.push(`全体の入口（左上）では「${openPair}」という背景から物語が始まっており、${cat.shortLabel}の部屋（${keyCard.ja}のハウス）には「${themeHouseGuest.ja}（${themeHouseGuest.core}）」が入っているため、テーマ自体は『${themeHouseGuest.keywords.slice(0, 3).join("・")}』の空気を帯びています。`);
+        if (keyCard && themeHouseGuest) {
+          sitParts.push(`全体の入口（左上）では「${openPair}」という背景から物語が始まっており、${cat.shortLabel}の部屋（${keyCard.ja}のハウス）には「${themeHouseGuest.ja}（${themeHouseGuest.core}）」が入っているため、テーマ自体は『${themeHouseGuest.keywords.slice(0, 3).join("・")}』の空気を帯びています。`);
+        } else {
+          sitParts.push(`全体の入口（左上）では「${openPair}」という背景から物語が始まっています。`);
+        }
         if (leftCard) {
           sitParts.push(`直近の過去（左隣：${leftCard.ja}）では「${getPairReading(leftCard, anchorCard).text}」という流れを通ってきた状態です。`);
         }
@@ -3081,7 +3085,7 @@
 
     function renderGrandTableauBoardHtml(spread, drawnIds, getHighlight, showToggle = false) {
       const sigCard = state.sigId ? CARD_MAP[state.sigId] : null;
-      const keyCard = CARD_MAP[state.keyCardId];
+      const keyCard = state.keyCardId ? CARD_MAP[state.keyCardId] : null;
       const is9x4 = spread.layout === "gt9x4";
       const modeClass = state.gtZoom ? "gt-zoom" : "gt-fit";
 
@@ -3096,7 +3100,7 @@
           <div class="w-full space-y-2.5">
             <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-[11px] text-[#f0dde0]">
               ${sigCard ? `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#f5d388]"></span>本人カード：${sigCard.ja}</span>` : ""}
-              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#93d6c4]"></span>キーカード：${keyCard.ja}</span>
+              ${keyCard ? `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#93d6c4]"></span>キーカード：${keyCard.ja}</span>` : ""}
               <span class="opacity-80">9列 × 4段</span>
               ${toggleHtml}
             </div>
@@ -3122,7 +3126,7 @@
         <div class="w-full space-y-2.5">
           <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-[11px] text-[#f0dde0]">
             ${sigCard ? `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#f5d388]"></span>本人カード：${sigCard.ja}</span>` : ""}
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#93d6c4]"></span>キーカード：${keyCard.ja}</span>
+            ${keyCard ? `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#93d6c4]"></span>キーカード：${keyCard.ja}</span>` : ""}
             <span class="opacity-80">8列 × 4段 ＋ 運命4枚</span>
             ${toggleHtml}
           </div>
@@ -4110,7 +4114,7 @@
 
       // Populate Key Card Select
       const keySel = document.getElementById("keyCardSelect");
-      keySel.innerHTML = CARDS.map(c => `<option value="${c.id}">${c.ja}（${c.id}）</option>`).join("");
+      keySel.innerHTML = `<option value="0">なし</option>` + CARDS.map(c => `<option value="${c.id}">${c.ja}（${c.id}）</option>`).join("");
       keySel.value = state.keyCardId;
 
       // Populate Combo Selects
