@@ -1955,20 +1955,22 @@ async function askGeminiDaneki(question, historyEntries) {
       body: "AI新規分析を行うには、上部の「✨ AI分析設定」に Gemini API キーを設定してください（1回設定すると命術・ルノルマン・断易の全3アプリで自動共有されます）。\n\nAPIキーなしですぐ分析したい場合は、下の「📋 質問＋卦盤データをコピー」を押して ChatGPT / Claude / Gemini にそのまま貼り付けてご利用いただけます。"
     };
   }
+  const startedAt = Date.now();
   const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
   const resp = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.75, maxOutputTokens: 2048 }
+      generationConfig: { temperature: 0.75, maxOutputTokens: 2048, thinkingConfig: { thinkingBudget: 0 } }
     })
   });
   const data = await resp.json();
   if (!resp.ok) throw new Error(data?.error?.message || `HTTP ${resp.status}`);
   const aiText = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("\n").trim();
   if (!aiText) throw new Error("AIからの回答が空でした");
-  return { isAi: true, title: "✨ AI新規分析", aiPrompt: prompt, body: aiText };
+  const elapsedSec = ((Date.now() - startedAt) / 1000).toFixed(1);
+  return { isAi: true, elapsedSec, title: `✨ AI新規分析（${elapsedSec}秒）`, aiPrompt: prompt, body: aiText };
 }
 
 function renderQaTab() {
@@ -2011,7 +2013,16 @@ function renderQaTab() {
         <div class="flex justify-start">
           <div class="max-w-[92%] p-3.5 rounded-2xl rounded-bl-sm bg-[#faf7f2] border border-[#e7dfd3] text-xs sm:text-sm text-[#2c1219] space-y-2">
             ${item.loading ? `
-              <div class="text-xs text-[#7a6d70] animate-pulse">✨ AIが現在の卦盤・特殊効果・応期から新たに分析しています…</div>
+              <div class="space-y-2 py-0.5 min-w-[220px]">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span id="qa-ai-stage" class="font-bold text-[#4c1321]">✨ 卦盤・用神・特殊効果を読み込んでいます…</span>
+                  <span id="qa-ai-elapsed" class="text-[11px] font-semibold text-[#7a6d70] shrink-0">経過 0秒 ／ 目安 約5〜15秒</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-[#efe8dc] overflow-hidden border border-[#e3d9c8]">
+                  <div id="qa-ai-bar" class="h-full rounded-full bg-[#4c1321] transition-all duration-300" style="width:8%;"></div>
+                </div>
+                <div class="text-[10.5px] text-[#8a7d80]">※ 通信状況や質問内容によって前後する場合があります</div>
+              </div>
             ` : `
               <div class="flex items-center justify-between gap-2">
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${item.isAi ? "bg-[#f5ece0] text-[#4c1321]" : "bg-stone-200 text-stone-700"}">${esc(item.title || "✨ AI新規分析")}</span>
@@ -2044,6 +2055,21 @@ async function submitQa(q) {
   const pending = { q: text, loading: true, title: "", body: "" };
   state.qaHistory.push(pending);
   renderQaTab();
+  const t0 = Date.now();
+  const progressTimer = setInterval(() => {
+    const sec = (Date.now() - t0) / 1000;
+    const el = document.getElementById("qa-ai-elapsed");
+    const st = document.getElementById("qa-ai-stage");
+    const bar = document.getElementById("qa-ai-bar");
+    if (el) el.textContent = `経過 ${Math.floor(sec)}秒 ／ 目安 約5〜15秒`;
+    if (st) {
+      if (sec < 2.5) st.textContent = "✨ 卦盤・用神・特殊効果を読み込んでいます…";
+      else if (sec < 6) st.textContent = "✨ 五行の生剋制化・応期を深掘り分析中…";
+      else if (sec < 12) st.textContent = "✨ 質問に合わせたオリジナル鑑定文を作成中…";
+      else st.textContent = "✨ もう少しで完了します…（文章を整えています）";
+    }
+    if (bar) bar.style.width = `${Math.min(93, Math.round(8 + (1 - Math.exp(-sec / 7)) * 85))}%`;
+  }, 250);
   try {
     const res = await askGeminiDaneki(text, prev);
     Object.assign(pending, res, { loading: false });
@@ -2058,6 +2084,7 @@ async function submitQa(q) {
     });
     showToast("AI分析でエラーが発生しました");
   } finally {
+    clearInterval(progressTimer);
     danekiQaBusy = false;
     renderQaTab();
   }

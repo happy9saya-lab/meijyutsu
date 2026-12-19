@@ -2665,20 +2665,22 @@
           aiText: "AI新規分析を行うには、上部の「✨ AI分析設定」に Gemini API キーを設定してください（1回設定すると命術・ルノルマン・断易の全3アプリで自動共有されます）。\n\nAPIキーなしですぐ分析したい場合は、下の「📋 質問＋展開データをコピー」を押して ChatGPT / Claude / Gemini にそのまま貼り付けてご利用いただけます。"
         };
       }
+      const startedAt = Date.now();
       const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
       const resp = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.75, maxOutputTokens: 2048 }
+          generationConfig: { temperature: 0.75, maxOutputTokens: 2048, thinkingConfig: { thinkingBudget: 0 } }
         })
       });
       const data = await resp.json();
       if (!resp.ok) throw new Error(data?.error?.message || `HTTP ${resp.status}`);
       const aiText = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("\n").trim();
       if (!aiText) throw new Error("AIからの回答が空でした");
-      return { isAi: true, aiPrompt: prompt, aiText };
+      const elapsedSec = ((Date.now() - startedAt) / 1000).toFixed(1);
+      return { isAi: true, elapsedSec, aiPrompt: prompt, aiText };
     }
 
     function renderQaHistory() {
@@ -2702,12 +2704,23 @@
         const isLast = idx === state.qaHistory.length - 1;
         const followUps = isLast && !item.loading ? getFollowUpSuggestions(item.question, spread) : [];
         const bodyHtml = item.loading
-          ? `<div class="text-xs sm:text-[13px] text-[#7a6d70] animate-pulse">✨ AIが現在のカード展開から新たに分析しています…</div>`
+          ? `
+            <div class="space-y-2 py-0.5 min-w-[220px]">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span id="qa-ai-stage" class="font-bold text-[#4c1321]">✨ 展開カードの配置を読み込んでいます…</span>
+                <span id="qa-ai-elapsed" class="text-[11px] font-semibold text-[#7a6d70] shrink-0">経過 0秒 ／ 目安 約5〜15秒</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-[#efe8dc] overflow-hidden border border-[#e3d9c8]">
+                <div id="qa-ai-bar" class="h-full rounded-full bg-[#4c1321] transition-all duration-300" style="width:8%;"></div>
+              </div>
+              <div class="text-[10.5px] text-[#8a7d80]">※ 通信状況やスプレッド枚数によって前後する場合があります</div>
+            </div>
+          `
           : item.aiText
             ? `
               <div class="flex items-center gap-1.5">
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${item.isAi ? "bg-[#f5ece0] text-[#4c1321]" : "bg-stone-100 text-stone-600"}">
-                  ${item.isAi ? "✨ AI新規分析" : item.isGuide ? "⚙️ AI分析ガイド" : "⚠️ 分析エラー"}
+                  ${item.isAi ? `✨ AI新規分析${item.elapsedSec ? `（${item.elapsedSec}秒）` : ""}` : item.isGuide ? "⚙️ AI分析ガイド" : "⚠️ 分析エラー"}
                 </span>
               </div>
               <div class="whitespace-pre-line leading-relaxed">${escapeHtml(item.aiText)}</div>
@@ -2799,6 +2812,21 @@
       };
       state.qaHistory.push(pending);
       renderQaHistory();
+      const t0 = Date.now();
+      const progressTimer = setInterval(() => {
+        const sec = (Date.now() - t0) / 1000;
+        const el = document.getElementById("qa-ai-elapsed");
+        const st = document.getElementById("qa-ai-stage");
+        const bar = document.getElementById("qa-ai-bar");
+        if (el) el.textContent = `経過 ${Math.floor(sec)}秒 ／ 目安 約5〜15秒`;
+        if (st) {
+          if (sec < 2.5) st.textContent = "✨ 展開カードの配置を読み込んでいます…";
+          else if (sec < 6) st.textContent = "✨ カード同士の物語・距離・ハウスを深掘り分析中…";
+          else if (sec < 12) st.textContent = "✨ 質問に合わせたオリジナル鑑定文を作成中…";
+          else st.textContent = "✨ もう少しで完了します…（文章を整えています）";
+        }
+        if (bar) bar.style.width = `${Math.min(93, Math.round(8 + (1 - Math.exp(-sec / 7)) * 85))}%`;
+      }, 250);
       try {
         const res = await askGeminiLenormand(q, prev);
         Object.assign(pending, res, { loading: false });
@@ -2812,6 +2840,7 @@
         });
         showToast("AI分析でエラーが発生しました");
       } finally {
+        clearInterval(progressTimer);
         qaBusy = false;
         renderQaHistory();
         const inp = document.getElementById("qaQuestionInput");
