@@ -1,4 +1,4 @@
-const CACHE_NAME = 'daneki-pwa-v4';
+const CACHE_NAME = 'daneki-pwa-v5';
 const ASSETS = [
   './',
   './index.html',

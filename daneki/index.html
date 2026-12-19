@@ -179,7 +179,7 @@
         </div>
 
         <div id="modeManualPanel" class="hidden p-3 rounded-xl bg-black/20 border border-white/15">
-          <div id="manualLinesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+          <div id="manualLinesGrid" class="grid grid-cols-1 gap-1.5 max-w-md"></div>
         </div>
 
         <div id="modeHexPanel" class="hidden p-3 rounded-xl bg-black/20 border border-white/15 space-y-2.5">
@@ -1318,13 +1318,41 @@ function renderModeControls() {
     if (state.coinThrows.length === 0) {
       prog.innerHTML = `<span class="text-xs text-[#fdf4e8]/75">「6爻まとめて振る」または初爻から1回ずつコインを振って立卦できます。</span>`;
     } else {
-      const chips = state.coinThrows.map((t, i) => {
-        const lbl = t.sum === 9 ? "老陽○" : t.sum === 7 ? "少陽━" : t.sum === 8 ? "少陰╍" : "老陰×";
-        const cStr = t.coins.map(c => c === 3 ? "表" : "裏").join("");
-        return `<span class="px-2 py-0.5 rounded bg-white/15 text-[11px]">${POS_NAME[i]}:${cStr}→<strong>${lbl}</strong></span>`;
+      const rows = [5, 4, 3, 2, 1, 0].map(i => {
+        const t = state.coinThrows[i];
+        const isNext = i === state.coinThrows.length;
+        if (!t) {
+          return `
+            <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg border ${isNext ? "border-amber-300/60 bg-amber-400/10" : "border-white/10 bg-black/15"} text-xs">
+              <span class="font-bold w-9 shrink-0 ${isNext ? "text-amber-200" : "text-white/50"}">${POS_NAME[i]}</span>
+              <span class="text-[11px] ${isNext ? "text-amber-200" : "text-white/40"}">${isNext ? "← 次はこちらを振ります" : "未振り"}</span>
+            </div>
+          `;
+        }
+        const yang = (t.sum === 7 || t.sum === 9);
+        const moving = (t.sum === 6 || t.sum === 9);
+        const lbl = t.sum === 9 ? "老陽 ○（動）" : t.sum === 7 ? "少陽" : t.sum === 8 ? "少陰" : "老陰 ×（動）";
+        const cStr = t.coins.map(c => c === 3 ? "表" : "裏").join("・");
+        const bar = yang
+          ? `<div class="w-16 sm:w-20 h-2 rounded-sm ${moving ? "bg-[#f5d388]" : "bg-[#fbf6ee]"}"></div>`
+          : `<div class="w-16 sm:w-20 flex justify-between"><div class="w-[42%] h-2 rounded-sm ${moving ? "bg-[#f5d388]" : "bg-[#fbf6ee]"}"></div><div class="w-[42%] h-2 rounded-sm ${moving ? "bg-[#f5d388]" : "bg-[#fbf6ee]"}"></div></div>`;
+        return `
+          <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-white/10 border ${moving ? "border-[#f5d388]/60" : "border-white/15"} text-xs">
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-bold text-[#f5d388] w-9">${POS_NAME[i]}</span>
+              <span class="text-[11px] text-white/80">${cStr}</span>
+            </div>
+            <div class="flex items-center gap-2.5">
+              ${bar}
+              <strong class="text-[11px] w-20 text-right ${moving ? "text-[#f5d388]" : "text-white"}">${lbl}</strong>
+            </div>
+          </div>
+        `;
       }).join("");
-      const nextMsg = state.coinThrows.length < 6 ? `<span class="text-xs text-amber-200 ml-1">次は${POS_NAME[state.coinThrows.length]}</span>` : `<span class="text-xs text-emerald-200 ml-1">6爻完了！</span>`;
-      prog.innerHTML = `<div class="flex flex-wrap items-center gap-1.5">${chips}${nextMsg}</div>`;
+      const statusMsg = state.coinThrows.length < 6
+        ? `<div class="text-[11px] text-amber-200 mt-1.5">下（初爻）から上（上爻）へ積み上がります — 次は ${POS_NAME[state.coinThrows.length]}</div>`
+        : `<div class="text-[11px] text-emerald-200 font-bold mt-1.5">✓ 6爻すべて揃いました（上爻〜初爻）</div>`;
+      prog.innerHTML = `<div class="flex flex-col gap-1.5 max-w-md">${rows}</div>${statusMsg}`;
     }
   } else if (state.inputMode === "manual") {
     const grid = document.getElementById("manualLinesGrid");
